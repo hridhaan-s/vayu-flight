@@ -26,5 +26,9 @@
 {"id": 25, "text": "RADIO: the tower now talks to you. Take-off clearance, radar hand-off, landing clearance, gear checks, and other pilots on the frequency. Turn your sound on. Text shows top-left."},
 {"id": 26, "text": "FIXED: the landing gear no longer flies up over the jet. Each leg now folds forward into the body."},
 {"id": 27, "text": "COCKPIT VOICE: Airspeed alive, V1, Rotate, V2, Positive rate, altitude call-outs on approach (100, 50, 30, 20, 10), Minimums, Retard, Sink rate, Bank angle, Too low gear. V1 / R / 2 marks sit on the speed tape."},
-{"id": 28, "text": "TOWER: now panics when you go in. Shouted calls, crash siren, another pilot reporting smoke. Also a talk-down on finals: distance, glidepath, centreline."}
+{"id": 28, "text": "TOWER: now panics when you go in. Shouted calls, crash siren, another pilot reporting smoke. Also a talk-down on finals: distance, glidepath, centreline."},
+{"id": 29, "text": "COCKPIT: the panel is rebuilt as real hardware. A stick you can drag, throttle levers, a rudder bar, gear and flap levers, toggle switches, rotary knobs and warning lamps. Each control shows its keyboard key. N hides it."},
+{"id": 30, "text": "TWIN ENGINES: the Su-30MKI and Rafale now run two separate engines. Grab one throttle lever to split them, or shut one down with the , and . keys. The jet yaws toward the dead engine, like the real thing."},
+{"id": 31, "text": "AUTOPILOT: altitude hold has a selector knob ([ and ] keys) and there is a new heading hold on K with its own knob (- and = keys). Both show as bugs on the HUD."},
+{"id": 32, "text": "iPAD: on a tablet the panel switches to a touch layout. Stick under your right thumb, throttles under your left. Setup has a Cockpit panel option if you want to force either layout."}
 ]

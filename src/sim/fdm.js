@@ -95,6 +95,8 @@ export class Aircraft {
     this.rpm = o.engine === false ? 0 : 0.62 + 0.38 * (o.throttle ?? 0.7)
     this.ab = 0
     this.thrust = 0
+    this.leak = 0
+    this.eng = Array.from({length: s.engines || 1}, () => ({rpm: this.rpm, ab: 0, dry: 0, wet: 0, thrust: 0, run: o.engine !== false, out: false, fire: false, limit: 1}))
     this.omega.set(0, 0, 0)
     this.wow = false
     this.wowT = o.ground ? 1 : 0
@@ -207,22 +209,40 @@ export class Aircraft {
     const S = s.area, b = s.span, cbar = s.mac
     const sinA = Math.sin(alpha), cosA = Math.cos(alpha)
 
-    const run = c.engine && this.fuel > 0
-    if (run) {
-      if (this.rpm < 0.6) this.rpm = Math.min(0.62, this.rpm + dt * 0.085)
-      else {
-        const target = 0.62 + 0.38 * clamp(c.throttle, 0, 1)
-        this.rpm += clamp((target - this.rpm) / (target > this.rpm ? 1.15 : 0.85), -0.3, 0.26) * dt
-      }
-    } else this.rpm += (Math.min(0.14, mach * 0.3) - this.rpm) * Math.min(1, dt * 0.45)
-    const lit = run && c.ab && this.rpm > 0.983
-    this.ab = approach(this.ab, lit ? 1 : 0, dt * (lit ? 0.85 : 2.4))
-    const thrust = this.power(mach, atm, this.rpm, this.ab)
+    const count = this.eng.length, sf = Math.sqrt(atm.T / 288.15) * (1 + 0.25 * mach)
+    let thrust = 0, dry = 0, wet = 0, top = 0, glow = 0, flow = 0
+    for (let i = 0; i < count; i++) {
+      const e = this.eng[i]
+      const run = !!(Array.isArray(c.engine) ? c.engine[i] : c.engine) && this.fuel > 0 && !e.out
+      if (run) {
+        if (e.rpm < 0.6) e.rpm = Math.min(0.62, e.rpm + dt * 0.085)
+        else {
+          const target = 0.62 + 0.38 * clamp(Math.min(Array.isArray(c.throttle) ? c.throttle[i] : c.throttle, e.limit), 0, 1)
+          e.rpm += clamp((target - e.rpm) / (target > e.rpm ? 1.15 : 0.85), -0.3, 0.26) * dt
+        }
+      } else e.rpm += (Math.min(0.14, mach * 0.3) - e.rpm) * Math.min(1, dt * 0.45)
+      const lit = run && (Array.isArray(c.ab) ? c.ab[i] : c.ab) && e.rpm > 0.983 && e.limit >= 1
+      e.ab = approach(e.ab, lit ? 1 : 0, dt * (lit ? 0.85 : 2.4))
+      e.run = run
+      this.power(mach, atm, e.rpm, e.ab)
+      e.dry = this.dryThrust / count
+      e.wet = this.wetThrust / count
+      e.thrust = e.dry + e.wet
+      thrust += e.thrust
+      dry += e.dry
+      wet += e.wet
+      top = Math.max(top, e.rpm)
+      glow += e.ab / count
+      if (run) flow += Math.max(s.dry * s.sfc * 0.00008 / count, (s.sfc * Math.max(0, e.dry) + s.sfcAbInc * e.wet) * sf * 1e-6)
+    }
+    this.rpm = top
+    this.ab = glow
     this.thrust = thrust
-    const sf = Math.sqrt(atm.T / 288.15) * (1 + 0.25 * mach)
-    const flow = run ? Math.max(s.dry * s.sfc * 0.00008, (s.sfc * Math.max(0, this.dryThrust) + s.sfcAbInc * this.wetThrust) * sf * 1e-6) : 0
+    this.dryThrust = dry
+    this.wetThrust = wet
     this.flow = flow
-    this.fuel = Math.max(0, this.fuel - flow * dt)
+    this.fuel = Math.max(0, this.fuel - (flow + this.leak) * dt)
+    const split = count === 2 ? s.engArm * (this.eng[1].thrust - this.eng[0].thrust) : 0
 
     if (!(this.wow && this.gearDown)) this.gearDown = !!c.gear
     this.gearPos = approach(this.gearPos, this.gearDown ? 1 : 0, dt / 3.2)
@@ -266,7 +286,7 @@ export class Aircraft {
     const speed = this.vel.length()
     const sinG = speed > 5 ? this.vel.y / speed : 0, cosG = Math.sqrt(Math.max(0, 1 - sinG * sinG))
     let n0 = Math.max(nNeutral, 0)
-    if (c.assist && cosG > 0.3) {
+    if ((c.assist || c.turn != null) && cosG > 0.3) {
       const cosMu = nNeutral / cosG
       n0 = lerp(n0, cosG / Math.max(cosMu, 0.45), smooth(cosMu, 0.15, 0.45))
     }
@@ -277,7 +297,7 @@ export class Aircraft {
     const nTop = Math.min(s.gMax, Math.max(n0 + 0.15, this.lift(aLim, mach, this.flap, geL) * dyn + lift0))
     const nBot = Math.max(s.gMin, Math.min(n0 - 0.15, this.lift(-12 * D, mach, this.flap, geL) * dyn + lift0))
     let nCmd
-    if (c.hold != null || c.level) {
+    if (c.hold != null || c.level || c.turn != null) {
       const want = c.hold != null ? Math.asin(clamp(clamp((c.hold - this.pos.y) * 0.28, -70, 70) / Math.max(speed, 40), -0.5, 0.5)) : 0
       const upright = Math.max(0, up.y)
       nCmd = clamp(n0 + clamp((want - Math.asin(sinG)) * 1.3 * speed / G, -1.6, 3.2) * upright * upright, nBot, nTop)
@@ -298,7 +318,7 @@ export class Aircraft {
     let pMax = s.rollMax * (1 - 0.55 * smooth(alpha, 17 * D, 31 * D)) * (1 - 0.3 * this.gearPos)
     const rollIn = c.roll * (0.4 + 0.6 * Math.abs(c.roll))
     let pCmd = rollIn * pMax
-    if (!c.roll && (c.level || c.hold != null || c.autoLevel && Math.abs(bank) < 1.75)) pCmd = clamp(bank * 2, -1.7, 1.7)
+    if (!c.roll && (c.level || c.hold != null || c.turn != null || c.autoLevel && Math.abs(bank) < 1.75)) pCmd = clamp((bank - (c.turn || 0)) * 2, -1.7, 1.7)
     pCmd *= 1 - 0.85 * wowT
     const tauZ = -Iz * (pCmd * cosA - p) / 0.2 + (Iy - Ix) * om.x * om.y
     const lNat = qsb * (clbEff * beta + s.clp * phat + s.clr * rhat + s.cldr * this.dr)
@@ -327,7 +347,7 @@ export class Aircraft {
     fb.x += Yf
     fb.y -= thrust * sinT
     fb.z -= thrust * cosT
-    tb.set(live * cbar * Cm + s.tvArm * thrust * sinT, -live * b * Cn, -live * b * Cl)
+    tb.set(live * cbar * Cm + s.tvArm * thrust * sinT, split - live * b * Cn, -live * b * Cl)
 
     fw.copy(fb).applyQuaternion(q)
     tw.set(0, 0, 0)

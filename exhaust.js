@@ -28,20 +28,24 @@ export function nozzles(jet,flames){
    const port=new T.Group()
    port.position.copy(f.position)
    jet.add(port)
-   const ring=new T.Mesh(new T.CircleGeometry(radius,32),coreMat)
-   const mist=new T.Sprite(glowMat);mist.position.z=.16;mist.scale.setScalar(radius*6.6)
+   const core=coreMat.clone(),haze=glowMat.clone(),jetMat=plumeMat.clone()
+   jetMat.uniforms={power:{value:0},burn:{value:0},time}
+   const ring=new T.Mesh(new T.CircleGeometry(radius,32),core)
+   const mist=new T.Sprite(haze);mist.position.z=.16;mist.scale.setScalar(radius*6.6)
    const column=new T.CylinderGeometry(.12*radius,.96*radius,1,24,1,true)
    column.translate(0,.5,0);column.rotateX(Math.PI/2)
-   const plume=new T.Mesh(column,plumeMat)
-   port.add(plume,ring,mist);nodes.push({port,plume,radius})
+   const plume=new T.Mesh(column,jetMat)
+   port.add(plume,ring,mist);nodes.push({port,plume,radius,core,haze,jetMat})
  }
  return function(exhaust,after,t){
-   power.value=exhaust;burn.value=after;time.value=t
-   for(let n of nodes){
-     n.port.visible=exhaust>.001
-     n.plume.scale.z=n.radius*(.16+exhaust*.63+after*10)*(.96+.04*Math.sin(t*65))
-   }
-   glowMat.opacity=(.08+exhaust*.24+after*.6)*(.94+.06*Math.sin(t*43))
-   coreMat.opacity=exhaust*.69+after*.3
+   time.value=t
+   nodes.forEach((n,i)=>{
+     const e=Array.isArray(exhaust)?exhaust[Math.min(i,exhaust.length-1)]:exhaust,a=Array.isArray(after)?after[Math.min(i,after.length-1)]:after
+     n.jetMat.uniforms.power.value=e;n.jetMat.uniforms.burn.value=a
+     n.port.visible=e>.001
+     n.plume.scale.z=n.radius*(.16+e*.63+a*10)*(.96+.04*Math.sin(t*65))
+     n.haze.opacity=(.08+e*.24+a*.6)*(.94+.06*Math.sin(t*43))
+     n.core.opacity=e*.69+a*.3
+   })
  }
 }

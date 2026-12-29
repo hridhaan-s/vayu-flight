@@ -29,12 +29,14 @@ const base = {
   flapCl: 0,
   flapCd: 0,
   tvc: 0,
+  engines: 1,
+  engArm: 0,
   finFade: 0.8
 }
 
 const list = [
   {
-    name: 'Su-30MKI', length: 21.94, span: 14.7, area: 62, mac: 4.65, engines: 2,
+    name: 'Su-30MKI', length: 21.94, span: 14.7, area: 62, mac: 4.65, engines: 2, engArm: 1.3,
     empty: 18400, payload: 900, fuelMax: 9640, fuelStart: 5300,
     dry: 149, ab: 245.2, sfc: 21.3, sfcAb: 54.4, tr: 1.04, inlet: 0.05, abHot: 2.15,
     cla: 4.15, alphaStall: 36 * D, cd0: 0.0196, k: 0.118, wave: 1.3,
@@ -44,7 +46,7 @@ const list = [
     nose: [0, -2.461, -5.633], main: [1.633, -2.461, 1.245]
   },
   {
-    name: 'Rafale', length: 15.3, span: 10.9, area: 45.7, mac: 5.0, engines: 2,
+    name: 'Rafale', length: 15.3, span: 10.9, area: 45.7, mac: 5.0, engines: 2, engArm: 0.5,
     empty: 9850, payload: 650, fuelMax: 4700, fuelStart: 3300,
     dry: 100, ab: 150, sfc: 22.1, sfcAb: 47, tr: 1.05, abHot: 3.05,
     cla: 3.8, cl0: 0.05, alphaStall: 35 * D, cd0: 0.0188, k: 0.15, wave: 1.0,

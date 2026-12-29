@@ -1,7 +1,8 @@
 const GREEN = '#8dffb8', DIM = 'rgba(141,255,184,.62)', AMBER = '#ffbb55', RED = '#ff5d3f', RAD = Math.PI / 180
 
 export function createHud(c) {
-  let size = 1
+  let size = 1, lum = 1
+  const alpha = v => { c.globalAlpha = v * lum }
   const seg = (x, y, a, b) => { c.beginPath(); c.moveTo(x, y); c.lineTo(a, b); c.stroke() }
   const txt = (s, x, y, px = 15, align = 'center', col = GREEN) => { c.fillStyle = col; c.font = Math.round(px * size) + 'px C, sans-serif'; c.textAlign = align; c.fillText(s, x, y) }
   const plate = (x, y, w, h) => {
@@ -17,11 +18,19 @@ export function createHud(c) {
     const k = 6.4 * size, y = d.pit ? 30 : 24, hdg = d.hdg
     for (let a = Math.ceil((hdg - 30) / 5) * 5; a <= hdg + 30; a += 5) {
       const x = X + (a - hdg) * k, major = a % 10 === 0, v = (a % 360 + 360) % 360
-      c.globalAlpha = Math.min(1, (30 - Math.abs(a - hdg)) / 6)
+      alpha(Math.min(1, (30 - Math.abs(a - hdg)) / 6))
       seg(x, y + 8, x, y + (major ? 17 : 13))
       if (major) txt(v % 90 === 0 ? 'NESW'[v / 90] : String(v / 10).padStart(2, '0'), x, y + 3, v % 90 === 0 ? 15 : 13)
     }
-    c.globalAlpha = 1
+    alpha(1)
+    if (d.hdgBug) {
+      const off = ((d.hdgBug[0] - hdg) % 360 + 540) % 360 - 180, x = X + Math.max(-30, Math.min(30, off)) * k
+      c.strokeStyle = d.hdgBug[1] ? GREEN : AMBER
+      c.lineWidth = 2
+      c.beginPath(); c.moveTo(x - 7, y + 19); c.lineTo(x - 7, y + 13); c.lineTo(x - 3, y + 13); c.lineTo(x, y + 17); c.lineTo(x + 3, y + 13); c.lineTo(x + 7, y + 13); c.lineTo(x + 7, y + 19); c.stroke()
+      c.strokeStyle = GREEN
+      c.lineWidth = 1.6
+    }
     c.beginPath(); c.moveTo(X, y + 19); c.lineTo(X - 5, y + 26); c.lineTo(X + 5, y + 26); c.closePath(); c.stroke()
     plate(X - 26 * size, y + 28, 52 * size, 25 * size)
     txt(String(Math.round(hdg) % 360).padStart(3, '0'), X, y + 28 + 19 * size, 20)
@@ -70,7 +79,7 @@ export function createHud(c) {
       if (Math.abs(y) > reach + 20) continue
       if (i === 0) { seg(-reach, y, -44, y); seg(44, y, reach, y); continue }
       const inner = 46 * size, outer = (i % 10 ? 84 : 112) * size, dip = Math.sign(i) * 7 * size
-      c.globalAlpha = .82
+      alpha(.82)
       for (const s of [-1, 1]) {
         if (i > 0) seg(s * inner, y, s * outer, y)
         else { c.setLineDash([9 * size, 6 * size]); seg(s * inner, y, s * outer, y); c.setLineDash([]) }
@@ -78,7 +87,7 @@ export function createHud(c) {
         if (i % 10 === 0) txt(String(Math.abs(i)), s * (outer + 15 * size), y + 5 * size, 13)
       }
     }
-    c.globalAlpha = 1
+    alpha(1)
     c.restore()
     if (d.hud === 1) return
     const R = d.view * .3
@@ -93,7 +102,7 @@ export function createHud(c) {
   }
 
   function marks(d, X, Y) {
-    if (d.nose) { const {x, y} = d.nose; c.beginPath(); c.moveTo(x - 20, y); c.lineTo(x - 8, y); c.lineTo(x - 4, y + 6); c.lineTo(x, y); c.lineTo(x + 4, y + 6); c.lineTo(x + 8, y); c.lineTo(x + 20, y); c.globalAlpha = .7; c.stroke(); c.globalAlpha = 1 }
+    if (d.nose) { const {x, y} = d.nose; c.beginPath(); c.moveTo(x - 20, y); c.lineTo(x - 8, y); c.lineTo(x - 4, y + 6); c.lineTo(x, y); c.lineTo(x + 4, y + 6); c.lineTo(x + 8, y); c.lineTo(x + 20, y); alpha(.7); c.stroke(); alpha(1) }
     if (d.path) {
       const {x, y} = d.path
       c.beginPath(); c.arc(x, y, 7.5, 0, 7); c.stroke()
@@ -225,6 +234,7 @@ export function createHud(c) {
   function draw(d) {
     const {w, h} = d, X = w / 2, view = d.view = h - (d.deck || 0), Y = h / 2 - (d.lift || 0), full = !d.hud
     size = d.small ? .78 : 1
+    lum = d.dim || 1
     c.clearRect(0, 0, w, h)
     vision(d, X, Y)
     if (d.pit) frame(d)
@@ -236,14 +246,14 @@ export function createHud(c) {
       c.shadowBlur = c.shadowOffsetY = 0
       return
     }
-    c.lineWidth = 1.6; c.lineCap = 'butt'; c.setLineDash([]); c.globalAlpha = 1
+    c.lineWidth = 1.6; c.lineCap = 'butt'; c.setLineDash([]); alpha(1)
     c.shadowColor = 'rgba(2,12,8,.9)'; c.shadowBlur = 3; c.shadowOffsetY = 1
     c.strokeStyle = GREEN; c.fillStyle = GREEN
     const side = d.small ? Math.min(w * .34, 250) : Math.min(w * .29, d.pit ? h * .37 : 400)
     if (w > 520 && full) heading(d, X)
     if (!d.top && !d.free && !d.small) ladder(d, X, Y)
     const half = tape(d, X - side, Y, 1, d.speed, 10, 5, d.speedUnit === 'KM/H' ? .92 : 1.6, d.speedUnit, 74, d.bugs)
-    tape(d, X + side, Y, -1, d.alt, d.altUnit === 'M' ? 20 : 100, 5, d.altUnit === 'M' ? .44 : .135, 'ALT ' + d.altUnit, 88)
+    tape(d, X + side, Y, -1, d.alt, d.altUnit === 'M' ? 20 : 100, 5, d.altUnit === 'M' ? .44 : .135, 'ALT ' + d.altUnit, 88, d.altBug)
     const lx = X - side - 46 * size, rx = X + side + 46 * size, by = Y + half + 22 * size
     if (full) {
       txt('M ' + d.mach.toFixed(2), lx, by, 15, 'left')
@@ -255,11 +265,12 @@ export function createHud(c) {
     if (!d.top) marks(d, X, Y)
     if (d.warn && Math.floor(d.t * 4) % 2 === 0) txt(d.warn, X, Y - view * .2, 28, 'center', RED)
     else if (d.cue && !d.warn) {
-      c.globalAlpha = Math.max(0, Math.min(1, d.cue.left * 3))
+      alpha(Math.max(0, Math.min(1, d.cue.left * 3)))
       txt(d.cue.text, X, Y - view * .2, 22, 'center', d.cue.level > 2 ? RED : AMBER)
-      c.globalAlpha = 1
+      alpha(1)
     }
     if (!d.small && full && !d.deck) systems(d)
+    c.globalAlpha = 1
     if (d.report) card(d, X)
     talk(d.comms, w)
     c.shadowBlur = c.shadowOffsetY = 0
