@@ -13,8 +13,9 @@ import {combatFx} from './src/combat/fx.js'
 import {gci} from './src/combat/gci.js'
 import {jukebox,STATIONS} from './src/ui/music.js'
 import {trouble,FAILURES} from './src/sim/trouble.js'
-import {picker} from './atlas'
+import {picker,station as posting} from './atlas'
 import {world as realm} from './src/world/world.js'
+import {statue} from './src/world/base.js'
 import {createHud} from './src/ui/hud.js'
 import {minimap} from './src/ui/minimap.js'
 import {radio,controller} from './src/ui/radio.js'
@@ -179,6 +180,7 @@ function cycle(){
  lighting()
 }
 let plane=0
+const statues=[]
 function choosePlane(i){
  plane=i;scene.remove(jet);({jet,flames,spec,gear,plumes}=planes[i]);scene.add(jet);sim=sims[i]
  pos=jet.position;rot=jet.quaternion;gear.visible=false;labels();keep()
@@ -215,7 +217,7 @@ function depart(spot,back=()=>{}){
  engine()
  if(state==='home'&&spot.combat===undefined&&duel())spot={...spot,start:duel().setup===3?'ground':'over',combat:duel()}
  else if(state==='home'&&spot.crisis===undefined&&plight()&&spot.airport){const r=plight(),far=crisis.plan(r.kind);spot={...spot,start:far.ground?'ground':'far',crisis:{...r,plan:far}}}
- const newEarth=realm(scene,spot,{anisotropy:Math.min(8,renderer.capabilities.getMaxAnisotropy()),renderer,cover:()=>skies[weather][1]})
+ const newEarth=realm(scene,spot,{anisotropy:Math.min(8,renderer.capabilities.getMaxAnisotropy()),renderer,cover:()=>skies[weather][1],parked:i=>statues[i]||(statues[i]=statue(planes[i])),type:()=>plane,fleet:()=>planes.length,wind:()=>({x:windSpeed,z:0})})
  pending=newEarth
  function stop(){pending=null;newEarth.dispose();back()}
  modal('Loading '+spot.name.replace(/\s+·.*/,''),'<p>Fetching elevation and satellite imagery…</p>',[['Cancel',stop]])
@@ -285,6 +287,7 @@ function dynamics(dt,a,p,r){
  sim.events.length=0
  if(state==='air'&&env.hit(pos))wreck('Bridge strike')
  if(state==='air'&&earth&&!grounded&&agl<450&&(earth.hit(pos.x,pos.y,pos.z)||earth.hit(pos.x+forward.x*9,pos.y+forward.y*9,pos.z+forward.z*9)))wreck('Hit a building')
+ if(state==='air'&&earth&&agl<70){const what=earth.strike(pos.x,pos.y,pos.z)||earth.strike(pos.x+forward.x*8,pos.y+forward.y*8,pos.z+forward.z*8);if(what)wreck('Hit '+what)}
 }
 function happen(e){
  if(e.type==='crash')wreck(doomed?(crisis.live?'Lost to the fire':'Shot down'):e.kind==='water'?'Hit the water':e.part==='gear'?'Came down too hard':'Hit the ground',e.kind==='water')
@@ -378,7 +381,7 @@ function mishap(e){
  else if(e.type==='dry')atc.report('out of fuel, gliding.',{rate:1.1})
  else if(e.type==='lost'){lose();atc.say('you are burning! Eject! Eject! Eject!',{panic:true,now:true,pitch:1.32,rate:1.3})}
  else if(e.type==='voice')comms.call(e.key,e.text,{gap:5,level:e.level,show:''})
- else if(e.type==='mayday')atc.mayday(e,{...where(pos),over:earth?pos.y-earth.base:agl})
+ else if(e.type==='mayday'){earth?.crew(1);atc.mayday(e,{...where(pos),over:earth?pos.y-earth.base:agl})}
 }
 function struck(e){
  if(doomed||state!=='air')return
@@ -434,6 +437,7 @@ function wreck(reason,water){
  burst(1100,60,4.5,3.4)
  coach.innerHTML='<b>'+reason+'</b> &nbsp; '+Math.round(speed*3.6)+' km/h'+(coarse?'':'  ·  R  fly again  ·  M  map  ·  Esc  menu')
  cam.clearViewOffset();$('#flight').classList.add('down');$('#flight').classList.remove('done')
+ if(earth&&!water)earth.crew(2,pos.x,pos.z)
  atc.crashed(earth?{water,dist:Math.hypot(pos.x-earth.x,pos.z-earth.z),bearing:(Math.atan2(pos.x-earth.x,-(pos.z-earth.z))*deg+360)%360}:{water})
  $('#flight').classList.remove('pit')
 }
@@ -546,7 +550,7 @@ function plate(){
  $('#stats').innerHTML=rows.map(r=>'<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd><span style="--v:'+r[2].toFixed(3)+'"></span></div>').join('')
 }
 function labels(){
- plate();$('#place').textContent=bases[base][1].replace(/\s+·\s+/,' · ');$('#time span').textContent=night?'Night':day?'Daylight':'Golden hour';$('#weather span').textContent=skies[weather][0]
+ plate();$('#place').textContent=bases[base][1].replace(/\s+·\s+/,' · ');{const row=ports.find(p=>p[0]===bases[base][0]),kind=row?posting(row):'Base';$('#region i').textContent=kind==='Civil'?'Civil airport':kind}$('#time span').textContent=night?'Night':day?'Daylight':'Golden hour';$('#weather span').textContent=skies[weather][0]
  const s=sortie();$('#fly').classList.toggle('off',!!s.soon);$('#fly span').textContent=s.soon?'Not yet':'Fly'
  $('#region').hidden=!!s.mode
  setSound()
@@ -618,6 +622,7 @@ const trails=[-1,1].map(s=>{
  g.setAttribute('position',new T.BufferAttribute(a,3));g.setAttribute('color',new T.Float32BufferAttribute(c,4))
  let o=new T.Line(g,new T.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false}));o.frustumCulled=false;scene.add(o);return o})
 function start(){
+ earth?.crew(0)
  engine();wreckAt=null;seat.reset();ghost=null;screen('air');view=0;input.reset();deck.reset();$('#flight').classList.remove('down','done')
  env.corridor(!mode&&!earth&&zone===0)
  airborne=0;landing=null;report=null;strain=redout=vapour=0;machWas=9;marks=null;surge=0;casWas=0
@@ -933,7 +938,7 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
  {const on=fight.active&&fight.armed&&!mode&&coarse,a=$('#arms');if(a.hidden===on)a.hidden=!on;if(on){const t=fight.weapon==='GUN'?'GUN '+(endless?'∞':fight.rounds):fight.kit.ir.name+' ×'+fight.heaters,b=$('#wpn');if(b.textContent!==t)b.textContent=t}}
  if(!grounded)airborne+=dt
  if(landing&&!grounded&&airborne>3){landing=null;report=null}
- if(landing&&!report&&grounded&&speed<1.5){landing.roll=Math.hypot(pos.x-landing.x,pos.z-landing.z);if(crisis.live&&!crisis.over){report=rescue();crisis.finish();ding(880)}else report=debrief();reportAt=elapsed;atc.landed(report)}
+ if(landing&&!report&&grounded&&speed<1.5){landing.roll=Math.hypot(pos.x-landing.x,pos.z-landing.z);if(crisis.live&&!crisis.over){report=rescue();crisis.finish();ding(880);earth?.crew(2,pos.x,pos.z)}else{report=debrief();if(report.belly)earth?.crew(2,pos.x,pos.z)}reportAt=elapsed;atc.landed(report)}
  if(report&&report.done&&elapsed-reportAt>3&&$('#after').hidden){$('#after').hidden=false;$('#flight').classList.add('done')}
  if(speed>22&&$('#flight').classList.contains('done')){$('#after').hidden=true;$('#flight').classList.remove('done');report=null;landing=null}
  if(!mode&&earth){

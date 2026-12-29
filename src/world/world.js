@@ -3,13 +3,15 @@ import {city} from './city.js'
 import {shadows} from './shade.js'
 import {beacons} from './lights.js'
 import {clouds} from './clouds.js'
+import {airbase} from './base.js'
 
 export function world(scene, spot, options) {
   const row = spot.airport || null, pick = row ? row[10][spot.strip || 0] || row[10][0] : null
   let lat = spot.lat, lon = spot.lon
   if (pick) { lat = spot.end ? pick[4] : pick[1]; lon = spot.end ? pick[5] : pick[2] }
   const land = terrain(scene, {lat, lon, airport: row}, options)
-  const town = city(scene, land, options), shade = shadows(scene, land, town, town.reach), lamps = beacons(scene, land), sky = clouds(scene, land)
+  const town = city(scene, land, options), lamps = beacons(scene, land), sky = clouds(scene, land), yard = airbase(scene, land, lamps.material, options)
+  const shade = shadows(scene, land, {get stats() { const s = town.stats; s.version += yard.version * 4096; return s }}, town.reach)
   let sin = 0, cos = 1
   const self = {
     land, spot, angle: 0, length: 0, width: 0, ident: '', x: 0, z: 0,
@@ -18,9 +20,12 @@ export function world(scene, spot, options) {
     across: (x, z) => (x - self.x) * cos + (z - self.z) * sin,
     height: land.height,
     kind: land.surface,
-    tick(cam, focus, speed, clear, dt) { land.tick(cam, focus, speed); town.tick(cam, focus, dt); sky.tick(cam, clear, dt); lamps.tick(cam, options.renderer ? options.renderer.domElement.height : 768, 1 - sky.inside) },
+    tick(cam, focus, speed, clear, dt) { land.tick(cam, focus, speed); town.tick(cam, focus, dt); yard.tick(cam, dt); sky.tick(cam, clear, dt); lamps.tick(cam, options.renderer ? options.renderer.domElement.height : 768, 1 - sky.inside) },
     sky,
-    dispose() { sky.dispose(); lamps.dispose(); shade.dispose(); town.dispose(); land.dispose() },
+    dispose() { yard.dispose(); sky.dispose(); lamps.dispose(); shade.dispose(); town.dispose(); land.dispose() },
+    strike: yard.hit,
+    crew: yard.crew,
+    yard,
     shadow: shade.update,
     hit: town.hit,
     async prepare(distance, ground, side = 0) {
@@ -40,6 +45,7 @@ export function world(scene, spot, options) {
       await land.prepare({x, z, ground})
       sky.place(land.height(self.x, self.z), options.cover ? options.cover() : 1)
       await town.warm(x, z)
+      if (land.home) await Promise.race([yard.warm(land.home), new Promise(r => setTimeout(r, 2500))])
     },
     get base() { return land.height(self.x, self.z) },
     runway(x, z, vx, vz) {

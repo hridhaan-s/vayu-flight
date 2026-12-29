@@ -99,5 +99,5 @@ export function beacons(scene, land) {
     material.dispose()
   }
 
-  return {tick, dispose}
+  return {tick, dispose, material}
 }
