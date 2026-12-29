@@ -1,0 +1,62 @@
+import {terrain} from './terrain.js'
+import {city} from './city.js'
+import {shadows} from './shade.js'
+import {beacons} from './lights.js'
+import {clouds} from './clouds.js'
+
+export function world(scene, spot, options) {
+  const row = spot.airport || null, pick = row ? row[10][spot.strip || 0] || row[10][0] : null
+  let lat = spot.lat, lon = spot.lon
+  if (pick) { lat = spot.end ? pick[4] : pick[1]; lon = spot.end ? pick[5] : pick[2] }
+  const land = terrain(scene, {lat, lon, airport: row}, options)
+  const town = city(scene, land, options), shade = shadows(scene, land, town, town.reach), lamps = beacons(scene, land), sky = clouds(scene, land)
+  let sin = 0, cos = 1
+  const self = {
+    land, spot, angle: 0, length: 0, width: 0, ident: '', x: 0, z: 0,
+    shared: land.shared,
+    along: (x, z) => (x - self.x) * sin - (z - self.z) * cos,
+    across: (x, z) => (x - self.x) * cos + (z - self.z) * sin,
+    height: land.height,
+    kind: land.surface,
+    tick(cam, focus, speed, clear, dt) { land.tick(cam, focus, speed); town.tick(cam, focus, dt); sky.tick(cam, clear, dt); lamps.tick(cam, options.renderer ? options.renderer.domElement.height : 768, 1 - sky.inside) },
+    sky,
+    dispose() { sky.dispose(); lamps.dispose(); shade.dispose(); town.dispose(); land.dispose() },
+    shadow: shade.update,
+    hit: town.hit,
+    async prepare(distance, ground) {
+      if (land.home) {
+        await land.home.promise
+        const s = land.home.strips[spot.strip || 0] || land.home.strips[0], k = spot.end ? -1 : 1
+        self.angle = Math.atan2(k * s.ux, -k * s.uz)
+        self.length = s.len
+        self.width = s.half * 2
+        self.ident = s.ids[spot.end ? 1 : 0]
+        self.x = spot.end ? s.bx : s.ax
+        self.z = spot.end ? s.bz : s.az
+        sin = Math.sin(self.angle)
+        cos = Math.cos(self.angle)
+      }
+      const x = self.x - sin * distance, z = self.z + cos * distance
+      await land.prepare({x, z, ground})
+      sky.place(land.height(self.x, self.z), options.cover ? options.cover() : 1)
+      await town.warm(x, z)
+    },
+    get base() { return land.height(self.x, self.z) },
+    runway(x, z, vx, vz) {
+      for (const p of land.pads) {
+        if (!p.ready) continue
+        for (const s of p.strips) {
+          const dx = x - s.ax, dz = z - s.az, along = dx * s.ux + dz * s.uz, across = dx * s.uz - dz * s.ux
+          if (along < -80 || along > s.len + 80 || Math.abs(across) > s.half + 10) continue
+          const fwd = vx * s.ux + vz * s.uz >= 0, end = fwd ? 0 : 1
+          return {code: p.row[1] || p.row[0], ident: s.ids[end], past: (fwd ? along : s.len - along) - (s.inset[end] || 0), across, length: s.len, half: s.half, on: along >= 0 && along <= s.len && Math.abs(across) <= s.half}
+        }
+      }
+      return null
+    },
+    weather(amount) { sky.place(land.height(self.x, self.z), amount) },
+    get stats() { return {...land.stats, city: town.stats, clouds: sky.count} },
+    show(night) { land.shared.night.value = +night; land.show() }
+  }
+  return self
+}

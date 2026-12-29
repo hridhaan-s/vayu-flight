@@ -1,0 +1,11 @@
+{
+  "dependencies": {
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "esbuild": "^0.28.2",
+    "leaflet": "^1.9.4",
+    "playwright-core": "^1.66.1",
+    "three": "^0.180.0"
+  },
+  "type": "module"
+}
