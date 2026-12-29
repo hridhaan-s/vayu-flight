@@ -1,54 +1,207 @@
-# VAYU • Browser flight simulator
+# VAYU
 
-Open VAYU.html in Chrome with WebGL 2 and hardware acceleration. VAYU-v1.html preserves the original offline release. VAYU-v2.html preserves the previous simulator build. VAYU-playtest.html is the earlier V2 playtest.
+## What it is
 
-The game is an unofficial Indian Air Force inspired project. It is for entertainment. It is unsuitable for flight training or navigation.
+VAYU is a fighter jet flight simulator that runs in a web browser. In Free flight you fly a Su-30MKI, Rafale, Tejas Mk 1 or Mirage 2000 over the real Earth, drawn from satellite photos and real ground heights, and you can take off and land at about 6,400 real airports. It also has a flight academy with five lessons and a time trial through 14 gates, both on made-up terrain that works offline.
 
-## Quick start
+Fan-made. Not affiliated with the Indian Air Force.
 
-Select the current jet name to choose the Su-30MKI, Rafale, Tejas Mk 1 or Mirage 2000. Drag on the menu background to inspect the aircraft. Double-click the background to reset. Free flight in Ladakh opens on a low pass over a fictional river valley.
+For entertainment. Not for flight training or navigation.
 
-- Left-drag anywhere in the sky to steer. Drag up to climb and sideways to bank into turns. Release to centre the stick. Use L to level out.
-- Right-drag or Shift-drag to look around. Shift + wheel adjusts chase distance. Z resets the camera. C cycles views.
-- Move the THR lever, use the wheel, or press 0 through 9 to set throttle. 0 means idle and 9 means full dry thrust. Speed responds gradually to thrust, drag and gravity. AB and BRK toggle afterburner and braking. Space and B also work while held.
-- X releases a visual flare sequence. Each flight starts with twelve sequences.
-- The two circular gauges indicate speed and altitude. The cockpit adds an artificial horizon, engine and vertical speed instruments. AGL gives clearance above the terrain. The small green circle with wings shows the flight path.
-- With a standard mapped controller, fly with the left stick, look with the right stick, and adjust throttle with the triggers. On touchscreens, drag the left stick to fly and swipe the sky to look around.
+## How to play
 
-## Flying
+On the menu, pick an aircraft, an air base, the time of day and the clouds. Pick a mode (Free flight, Academy or Time trial), then press `Fly now` or Enter. `World map` lets you start at any airport or map point instead.
 
-Choose the aircraft and click the time of day to cycle golden hour, daylight and night. Setup changes wind, units, automatic levelling and engine state on runway starts.
+Free flight starts you on the runway. Hold Space for full power and steer with Q and E. Pull back with the Down arrow when you hear or see `ROTATE`, the call to lift the nose. Press G to raise the landing gear (the wheels) once you are climbing.
 
-- World map opens the location picker. Type a city and press Search, enter decimal latitude and longitude, or choose an airport from the scrollable results. Zoom and tap to move the pin. Fly over pin starts a local flight on approach to that point.
-- Choose an airport result for a runway start or a final approach. The directory includes 2,422 scheduled airports with eligible runway data. Each has one strip. The airport scenery uses an approximation of the runway over aerial imagery.
-- M opens the planner in flight. R repeats your start. Esc pauses. C cycles camera views, V looks down and T cycles lighting.
-- Use the down arrow to pull up, up to dive, A/D to roll and Q/E for rudder or ground steering. W/S change throttle. Hold Space for afterburner. B brakes. G operates the landing gear and F cycles flaps.
-- I toggles engine power and P toggles the parking brake on the ground. H toggles altitude hold. Brackets adjust pitch trim. L resets trim and commands level flight. Pilot input cancels altitude hold.
-- For a first runway start, use the default running engines. In the game, hold Space, pull back as you reach about 300 km/h and retract gear after climbing. Try a final approach with calm wind and the initial controls untouched. Brake with B after touchdown.
-- The original offline regions remain accessible from the terrain menu. Academy and time trial use assisted handling and fictional terrain. The world map always starts free flight.
-- Desktop keyboard is recommended. Touch support is limited to basic manoeuvring, power, gear and menu actions.
+| Key | What it does |
+| --- | --- |
+| Down arrow / Up arrow | Pitch: nose up / nose down |
+| A / D, or Left / Right arrow | Roll: tilt the wings left / right |
+| Q / E | Rudder: swing the nose left / right. On the ground this steers the nose wheel |
+| W / S | Throttle (engine power) up / down, while held |
+| 0 to 9 | Set the throttle in steps. 0 is idle, 9 is full |
+| Space | Afterburner (extra thrust that burns a lot of fuel), while held |
+| W again at 100% | Locks the afterburner on. S turns it off |
+| G | Landing gear up / down. Works in the air only |
+| F | Flaps (wing panels that add lift at low speed), three positions. Only the Su-30MKI has them in this model |
+| B | Brake, while held: wheel brakes on the ground, airbrake (a panel that opens to slow the jet) in the air |
+| L | Level the wings and fly level |
+| H | Hold the current altitude |
+| X | Release flares (bright decoys, only for show here). You get 12 per flight |
+| I | Engine start / stop |
+| P | Parking brake on the ground. Pause in the air |
+| C | Next camera: chase, cockpit, far chase |
+| V | Top view on / off |
+| Z | Reset the camera view |
+| M | Open the world map to fly somewhere else |
+| T | Time of day: golden hour, daylight, night |
+| O | Clouds: clear, few, scattered, broken |
+| U | HUD mode: full, declutter (fewer symbols), off. The HUD (head-up display) is the green flight data drawn over the view |
+| J | Radio calls on / off |
+| N | Instrument panel show / hide |
+| R | Restart the flight |
+| Esc | Pause menu |
+| ? | Pause and show the controls list |
 
-## Scope
+G, F, H and I work in Free flight only. Moving the stick cancels L and H.
 
-Free flight uses a simplified flight path model with gravity, atmospheric density, lift, induced and parasitic drag, throttle lag, fuel, wind, gear, flaps, angle of attack and load limits. The flight control system, masses, fuel, coefficients, field performance, operating limits and handling are estimates. There is no validated flight-test match, complete cockpit replication, or full rigid-body or engine simulation. The airframes use custom geometry with nominal length and span. See [HAL](https://hal-india.co.in/product/lca), [Dassault](https://www.dassault-aviation.com/en/defense/rafale/specifications-and-performance-data/) [Dassault Mirage 2000](https://www.dassault-aviation.com/en/defense/customer-support/operational-aircraft/mirage-2000/) and the [DRDO press digest](https://www.drdo.gov.in/drdo/sites/default/files/drdo-news-documents/NPC01March2022.pdf#page=22).
+- Mouse: left-drag to steer. Right-drag or Shift-drag to look around. The wheel changes the throttle. Shift + wheel zooms the camera.
+- Touch screen: a stick appears at the bottom left, and a throttle lever with AB (afterburner) and BRK (brake) buttons at the bottom right. Drag on the sky to look around.
+- Gamepad: the left stick flies, the right stick looks around, the triggers change the throttle.
+- The instrument panel needs a window at least 980 pixels wide. Its buttons do the same as the keys.
 
-The world map is a local flat projection scaled at the starting latitude, limited to starts within 78° of the equator. Imagery is draped over elevation, with no individual 3D buildings. Imagery dates, detail and coverage vary. Night lights are synthetic. Streaming can fall behind the aircraft or fail on a slow connection. Scenery and landing tests may differ from real features. Flight time is capped on very slow frames.
+## Run it yourself
 
-## Data and distribution
+You need Node.js (it runs JavaScript outside the browser and comes with `npm`, its package installer), Google Chrome and an internet connection. Run these in the project folder:
 
-Online flights send tile requests for the viewed area to Esri and AWS. Place searches use Open-Meteo / GeoNames. No GPS permission is required. The game does not save the pin to browser storage. OurAirports runway and airport data are bundled. The three fictional regions still work offline.
+1. `npm install` downloads the libraries into `node_modules/`. Do this once.
+2. `bash build.sh VAYU.html` builds `VAYU.html`, the whole game in one file.
+3. `node dev.mjs` serves `VAYU.html` at http://127.0.0.1:8790.
 
-- [Esri imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) and [attribution guidance](https://developers.arcgis.com/documentation/mapping-apis-and-services/deployment/basemap-attribution/)
-- [Mapzen elevation tiles](https://registry.opendata.aws/terrain-tiles/)
-- [Open-Meteo search](https://open-meteo.com/en/docs/geocoding-api)
-- [OurAirports](https://ourairports.com/data/)
+`bash build.sh` with no file name writes a test build to `build/dev.html` instead, so you can try a change without touching `VAYU.html`.
 
-Before public distribution, review service terms, attribution by region, permitted usage and quotas. No production hosting, commercial imagery access or official endorsement is provided.
+Open http://127.0.0.1:8790 in Chrome. Use that exact address, because the server refuses `localhost`. The page checks for a new build every 1.5 seconds. On the main menu it reloads by itself. In flight it shows a "New build ready" button instead. You can also open `VAYU.html` straight from disk.
 
-## Development
+The game needs WebGL2 (the browser feature for 3D drawing), which Chrome provides when hardware acceleration is on. Free flight needs the internet for map tiles (small square pieces of map that load as you move). Academy and Time trial work offline.
 
-Run `node preview.mjs` from this directory for a local preview at http://127.0.0.1:8787/. The preview refreshes on the main menu when a new standalone build is ready. In flight, reload using the update button when convenient. The current user service lasts for this login and can be stopped with `systemctl --user stop vayu-live`.
+The build has three steps. First esbuild, a bundler (a tool that joins many JavaScript files into one), packs `src/world/city.worker.js` into `build/city.worker.txt`. Then it packs `main.js` and everything it imports into `game.js`. Last, `standalone.mjs` copies `index.html` and puts the styles, fonts and `game.js` inside it. Git does not store `node_modules/`, `game.js`, `build/` or `VAYU.html`. The steps above make them.
 
-Run npm ci then bash build.sh to regenerate game.js and VAYU.html. The standalone build embeds Three.js, Leaflet, the airport directory, fonts and library licenses. Run node check.mjs to preview the standalone file in Chrome on Linux. Run node verify.mjs for scripted manoeuvre and flat-runway checks. airports.py regenerates the directory using the OurAirports airports.csv and runways.csv tables saved as /tmp/vayu-airports.csv and /tmp/vayu-runways.csv.
+Two checks you can run:
 
-Run `node controls-test.mjs` with the preview running to check mouse steering, the throttle, camera orbit, flare controls and cockpit switching. Run `node flytest.mjs` for Chrome frame timings and captures.
+- `node tools/fdm-check.mjs` runs the physics alone and prints numbers for each aircraft. It needs no browser.
+- `node tools/play.mjs fly wait:5000 info fps` opens `build/dev.html` in Chrome without a window, presses `Fly now`, waits, then prints the flight state and the frame rate (pictures drawn per second). It expects Chrome at `/usr/bin/google-chrome`.
+
+## Languages and tools
+
+Languages and file formats:
+
+- **JavaScript**: all the game code. The files are ES modules, which means they share code with `import` and `export`.
+- **GLSL**: the language for shaders. A shader is a small program that runs on the graphics card. Here the shaders are written as strings inside the JavaScript. They draw the terrain, runway paint, buildings, clouds, shadows, runway lights, sky and engine flames.
+- **HTML and CSS**: `index.html` is the page. `style.css` is its look: the menu, dialogs and buttons.
+- **JSON**: a plain text format for data. Used for the airport database, the notes and the package list.
+- **YAML**: another plain text format, used for settings. The deploy workflow is written in it.
+- **Bash**: the Linux command shell. `build.sh` is a Bash script.
+- **Python**: one old data script, `airports.py`.
+
+Tools and libraries (code from other people that this project uses):
+
+- **Node.js**: runs JavaScript outside the browser. The `.mjs` files are Node.js scripts: the build step, the local server and the test tools.
+- **Three.js**: draws 3D through WebGL. Every 3D object in the game is made with it.
+- **Leaflet**: an interactive map. It runs the world map in the flight planner.
+- **esbuild**: the bundler that makes `game.js`.
+- **playwright-core**: controls Chrome from a script, for automated tests.
+
+Browser features:
+
+- **WebGL2**: lets a page draw 3D with the graphics card.
+- **Web Audio**: makes sound from code. The engine, tyre squeal, radio static and crash siren are all made this way. There are no sound files.
+- **Web Speech**: turns text into speech. It speaks for the tower, the pilot and the cockpit warning voice.
+- **Canvas 2D**: flat drawing. Used for the HUD, the instrument panel and the minimap.
+- **Web Workers**: run code in the background, apart from the page, so heavy work does not freeze the game. Used to build the 3D buildings.
+
+## What each file does
+
+Game code in the root folder:
+
+- `index.html`: the page skeleton. Two canvases (drawing areas) for the 3D view and the HUD, the main menu, the in-flight buttons and one dialog.
+- `style.css`: all the styling. It also loads the fonts.
+- `main.js`: the game shell. Menu, game loop (the code that runs for every picture drawn), keyboard, camera, landing score, the Academy and Time trial modes, and the glue between all the other modules.
+- `input.js`: mouse steering, look-around, the throttle lever and wheel, and gamepad input.
+- `jet.js`: builds the 3D aircraft from simple shapes (Su-30MKI, Rafale, Tejas Mk 1), their landing gear, and the sky reflection on the metal.
+- `mirage.js`: the Mirage 2000 model.
+- `exhaust.js`: engine nozzle flames.
+- `effects.js`: flares and their smoke.
+- `sound.js`: engine and wind sound.
+- `scenery.js`: sky, sun, fog, water and the made-up terrain of the offline training range. It also gives the game the ground height at any point.
+- `valley.js`: a river valley with bridges, a road, houses and trees for the offline range.
+- `atlas.js`: the world map planner. Airport search, place search and runway choice.
+- `leaflet.css`: Leaflet's own stylesheet, copied in with its image links removed.
+- `barlow-latin-600-normal.woff2`, `barlow-condensed-latin-600-normal.woff2`, `barlow-condensed-latin-800-italic.woff2`: the font files.
+
+`src/sim/` (the physics):
+
+- `fdm.js`: the flight dynamics model, which is the physics. It works out the forces and torques (turning forces) on the jet, and it models the engine, fuel, landing gear springs, tyres and crashes. It also has the fly-by-wire logic: a computer between the stick and the control surfaces that keeps the jet inside safe limits.
+- `specs.js`: the numbers for each aircraft: size, mass, fuel, thrust, lift, drag and wheel positions.
+- `atmosphere.js`: the standard atmosphere. Air temperature, pressure and density at a given height, and the airspeed a cockpit gauge would show.
+
+`src/world/` (the real Earth):
+
+- `world.js`: ties the files below together for one location.
+- `terrain.js`: the ground. It streams elevation (ground height) and satellite tiles into a quadtree (a square split into four smaller squares again and again, so land near you gets more detail). It also flattens the ground under runways.
+- `surface.js`: the terrain shader. Haze, the curve of the Earth, shadows, shiny water, night lights, and the painted runways with their markings and numbers.
+- `aero.js`: fetches OpenStreetMap vector tiles (map data sent as shapes, not pictures) and uses their runway lines to correct runway positions.
+- `city.js`: loads the building tiles around the aircraft, draws them, and checks if you hit one.
+- `city.worker.js`: the Web Worker that builds the buildings in the background.
+- `blocks.js`: turns building outlines into 3D meshes (a mesh is a shape made of triangles) and takes roof colours from the satellite photo.
+- `mvt.js`: reads the vector tile file format.
+- `lights.js`: runway edge, threshold (runway start) and approach lights, and PAPI (four lights beside the runway that show if you are too high or too low).
+- `clouds.js`: the 3D clouds, the white-out inside them, and their shadows.
+- `shade.js`: shadows of the buildings and of the jet on the ground.
+- `geo.js`: map math. Turns latitude and longitude into local metres and tile numbers.
+- `airports.json`: the airport database. About 6,400 airports with their runways.
+
+`src/ui/` (the displays) and `src/fx/` (effects):
+
+- `src/ui/hud.js`: the green head-up display. Speed and altitude tapes, heading, pitch ladder, flight path marker, warnings, the landing score card and the radio text.
+- `src/ui/minimap.js`: the moving map, made of satellite tiles with nearby runways drawn on it.
+- `src/ui/radio.js`: tower and radar calls, other pilots on the radio, and the cockpit voice call-outs and warnings.
+- `src/ui/panel.js`: the instrument panel. Gauges, warning lamps and buttons you can click.
+- `src/fx/crash.js`: crash fire, smoke and debris. Also tyre smoke and sparks.
+
+Build and tools:
+
+- `build.sh`: the build script described above.
+- `standalone.mjs`: joins the page, styles, fonts and `game.js` into one HTML file and adds the library licences.
+- `dev.mjs`: the local live server. It serves `VAYU.html`, reloads the page after a new build, shows the notes, and writes page errors and frame rate to a log file.
+- `notes.json`: the "just landed" notes shown on the local live page.
+- `package.json`, `package-lock.json`: the libraries to install and their exact versions.
+- `.github/workflows/deploy.yml`: a GitHub Actions workflow, which is a list of steps that GitHub runs on its own computers. On every push to `main` it installs the libraries, builds the game into `site/index.html` and hands that folder to GitHub Pages (GitHub's website hosting).
+- `vercel.json`: build settings for Vercel, another website hosting service. Same install and build commands, same `site/` folder.
+- `.gitignore`: what git should not store.
+- `README.md`: this file.
+- `tools/play.mjs`: a headless test driver (headless means Chrome runs without a window). It takes steps such as `fly`, `map:<place>`, `press:<key>`, `info`, `fps` and `shot:<name>`.
+- `tools/fdm-check.mjs`: physics check. Prints top speed, turn, take-off and landing numbers for each aircraft.
+- `tools/trace.mjs`: physics check. Prints one Su-30MKI landing approach step by step.
+- `tools/airports.mjs`: downloads the OurAirports tables and builds `src/world/airports.json`.
+
+Older leftovers from the first version. The current build does not use them:
+
+- `instruments.js`: old round cockpit gauges. Nothing imports it.
+- `airports.json` (root folder): old airport list, 2,422 airports with one runway each. Replaced by `src/world/airports.json`.
+- `airports.py`: old Python script that made that list.
+- `preview.mjs`: old preview server on port 8787. Replaced by `dev.mjs`.
+- `check.mjs`: old script that opens `VAYU.html` in Chrome and saves a screenshot.
+- `controls-test.mjs`: old control checks against the port 8787 server.
+- `flytest.mjs`: old frame rate test with screenshots.
+- `verify.mjs`: old scripted checks of the lessons, gates, take-off and landing.
+
+## How the pieces fit
+
+For every new picture on the screen (a frame), usually 60 times a second, the browser calls `frame()` in `main.js`, which does these steps in order:
+
+1. Read the controls: held keys and the touch stick, plus mouse and gamepad through `input.js`.
+2. Step the physics: in Free flight `src/sim/fdm.js` works out the forces on the jet and moves it in fixed steps of 1/240 second, while Academy and Time trial use a simpler model inside `main.js`.
+3. Copy the new position to the 3D jet model and place the camera.
+4. Update the effects and the engine sound, and run the radio logic in `src/ui/radio.js`, which decides if the tower or the cockpit voice should speak.
+5. Redraw the HUD and the instrument panel on their 2D canvases.
+6. Let `src/world` load the terrain, buildings, clouds and runway lights needed around the aircraft, and update the shadows.
+7. Draw the 3D scene with Three.js.
+
+## Data and credits
+
+- Satellite imagery: Esri World Imagery.
+- Ground heights: Terrain Tiles, made by Mapzen and hosted on AWS.
+- Buildings and runway outlines: OpenStreetMap contributors, served as vector tiles by OpenFreeMap.
+- Airports and runways: OurAirports.
+- Place search in the planner: the Open-Meteo geocoding service (it turns a place name into coordinates), which uses GeoNames data.
+- Libraries: Three.js (MIT licence) and Leaflet (BSD 2-Clause licence).
+- Typeface: Barlow and Barlow Condensed (SIL Open Font License).
+
+The game shows this credit line during real-world flights:
+
+```
+Powered by Esri · Imagery © Esri, Maxar, Earthstar Geographics & contributors  ·  Elevation © Mapzen  ·  Map data © OpenStreetMap, OpenFreeMap  ·  OurAirports
+```
+
+Imagery and tile services have their own terms. Check them before hosting this publicly.
