@@ -256,8 +256,8 @@ export function panel(root, o) {
     return 54 * sc
   }
 
-  function dial(x, y, sc, w, label, legends, read, angle, turn) {
-    let acc = 0, px = 0, py = 0
+  function dial(x, y, sc, w, label, legends, read, angle, turn, tap) {
+    let acc = 0, px = 0, py = 0, moved = false
     part({x, y, s: sc, w, h: 42, cursor: 'ew-resize',
       still(g) {
         word(g, label, 3, 6.5, 8, FAINT, 'left')
@@ -268,10 +268,12 @@ export function panel(root, o) {
         turner(g, 16, 26, 10.5, angle(d))
         if (read) word(g, read(d), 31 + (w - 34) / 2, 21, 11.5, AMBER)
       },
-      down(lx, ly) { px = lx; py = ly; acc = 0 },
+      down(lx, ly) { px = lx; py = ly; acc = 0; moved = false },
+      up() { if (tap && !moved) tap() },
       move(lx, ly) {
         const step = lx - px - (ly - py)
         acc += step
+        if (Math.abs(acc) > 3) moved = true
         px = lx; py = ly
         const n = Math.trunc(acc / 4)
         if (n) { acc -= n * 4; turn(Math.abs(step) > 7 ? n * 4 : n) }
@@ -890,7 +892,7 @@ export function panel(root, o) {
     const chips = !touch
     H = touch ? 244 : 178
     top = touch ? 62 : 46
-    const sc = touch ? 1.3 : 1, gap = touch ? 13 : 8
+    const sc = touch ? 1.24 : 1, gap = touch ? 8 : 4
     let x = touch ? 280 : 158
     const y = touch ? 4 : 2
     if (twin) {
@@ -902,21 +904,21 @@ export function panel(root, o) {
     x += flick(x, y, sc, 'SPD BRK', null, d => d.airbrake, () => o.command('SpeedBrake'), 'brk')
     x += gap
     x += flick(x, y, sc, 'ALT', chips && 'H', d => d.hold, () => o.command('KeyH'), 'alt')
-    x += dial(x, y, sc, 74, 'ALT SEL', chips && ['[', ']'], d => String(Math.round(d.apAlt * (feet ? 3.28084 : 1) / (feet ? 100 : 10)) * (feet ? 100 : 10)).padStart(5, '0'), d => d.apAlt * .012, n => o.knob('alt', n))
+    x += dial(x, y, sc, 70, 'ALT SEL', chips && ['[', ']'], d => String(Math.round(d.apAlt * (feet ? 3.28084 : 1) / (feet ? 100 : 10)) * (feet ? 100 : 10)).padStart(5, '0'), d => d.apAlt * .012, n => o.knob('alt', n))
     x += flick(x, y, sc, 'HDG', chips && 'K', d => d.hdgHold, () => o.command('KeyK'), 'hdg')
-    x += dial(x, y, sc, 64, 'HDG SEL', chips && ['−', '='], d => String(Math.round(d.apHdg) % 360).padStart(3, '0'), d => d.apHdg * RAD, n => o.knob('hdg', n))
-    x += push(x, y, sc, 46, 'LEVEL', chips && 'L', d => d.level, GREEN, () => o.command('KeyL'))
+    x += dial(x, y, sc, 60, 'HDG SEL', chips && ['−', '='], d => String(Math.round(d.apHdg) % 360).padStart(3, '0'), d => d.apHdg * RAD, n => o.knob('hdg', n))
+    x += push(x, y, sc, 42, 'LEVEL', chips && 'L', d => d.level, GREEN, () => o.command('KeyL'))
     x += gap
     x += three(x, y, sc, 'HUD', chips && 'U', ['FULL', 'DCLT', 'OFF'], d => d.hud, () => o.command('KeyU'), 'hud')
     x += dial(x, y, sc, 40, 'BRT', null, null, d => -2.3 + (d.dim - .25) / .75 * 4.6, n => o.knob('brt', n))
     x += gap
-    x += flick(x, y, sc, 'RADIO', chips && 'J', d => d.radio, () => o.command('KeyJ'), 'radio')
-    x += flick(x, y, sc, feet ? 'KT · FT' : 'KM · M', null, d => d.feet, () => o.command('Units'), 'units')
-    x += dial(x, y, sc, 58, 'MAP RNG', null, () => String(spans[range] / 1000), () => (range - 1) * .7, n => { range = clamp(range + Math.sign(n), 0, spans.length - 1) })
+    x += dial(x, y, sc, 62, 'COMM', chips && ['J'], d => d.comm, d => (d.commAt - 1.5) * .8, n => o.knob('comm', Math.sign(n)), () => o.knob('comm', 1))
+    x += dial(x, y, sc, 64, 'MUSIC', chips && [';'], d => d.tune, d => (d.tuneAt - 2.5) * .6, n => o.knob('music', Math.sign(n)), () => o.knob('music', 1))
+    x += dial(x, y, sc, 54, 'MAP RNG', null, () => String(spans[range] / 1000), () => (range - 1) * .7, n => { range = clamp(range + Math.sign(n), 0, spans.length - 1) })
     if (!touch) {
       x += gap
-      x += push(x, y, sc, 50, d => 'FLARE ' + d.flares, 'X', d => d.flares < 1, AMBER, () => o.command('KeyX'))
-      x += push(x, y, sc, 50, 'BRAKE', 'B', d => d.brake, AMBER, null, on => o.hold('KeyB', on))
+      x += push(x, y, sc, 44, d => 'FLR ' + d.flares, 'X', d => d.flares < 1, AMBER, () => o.command('KeyX'))
+      x += push(x, y, sc, 44, 'BRAKE', 'B', d => d.brake, AMBER, null, on => o.hold('KeyB', on))
       x += flick(x, y, sc, 'ARM', 'Y', d => d.armed, () => o.command('KeyY'), 'arm')
       x += push(x, y, sc, 34, d => d.weapon || 'GUN', 'TAB', d => d.armed, GREEN, () => o.command('Tab'))
       x += push(x, y, sc, 36, 'FIRE', '↵', d => d.firing, RED, null, on => o.hold('Enter', on))

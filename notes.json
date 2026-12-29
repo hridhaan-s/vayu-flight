@@ -40,5 +40,7 @@
 {"id": 39, "text": "HUD in a fight: a box on every bandit with range and closure, an arrow to the one you lost, a gun pipper that already includes lead and bullet drop (put it on the target and fire), and a missile ring that says SHOOT when it has a lock in range."},
 {"id": 40, "text": "GETTING HIT: a fighter controller calls the fight on the radio and shouts when a missile is launched at you. Cut the afterburner, flares, break hard. Hits start fuel leaks, engine fires and heavy controls. Lose the jet and you have until it hits the ground to eject."},
 {"id": 41, "text": "Setup now has Ammunition: real load or unlimited."},
-{"id": 42, "text": "SCRAMBLE is live. You sit on the runway, engines running or cold, and a raid is 40 km out and coming for the base. Get airborne and stop them. If they reach the field first, it gets bombed, and the debrief says so."}
+{"id": 42, "text": "SCRAMBLE is live. You sit on the runway, engines running or cold, and a raid is 40 km out and coming for the base. Get airborne and stop them. If they reach the field first, it gets bombed, and the debrief says so."},
+{"id": 43, "text": "MUSIC is in. The MUSIC dial on the panel (or the ; key, or the note button on the home screen) picks a station: Auto, Afterburn, Thin Air, Yaman, or your own files. Auto stays calm while you cruise and switches to Afterburn when bandits show up. Music ducks under every radio call."},
+{"id": 44, "text": "RADIO CHANNELS: the COMM dial (or J) tunes All, Tower only, Fighter controller only, or Off. Missile warnings always get through. To play your own songs: Setup, Sound radio and music, My music. On a laptop you can also drop audio files onto the page."}
 ]

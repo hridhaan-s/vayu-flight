@@ -61,7 +61,8 @@ main strong{display:flex;align-items:baseline;gap:14px;font:34px/1 H;letter-spac
 main strong span{font:12px C;letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
 main aside{display:flex;gap:8px}
 main aside button{height:34px;padding:0 13px;font:14px C;letter-spacing:.08em;text-transform:uppercase}
-#sound{padding:0 9px}#sound svg{width:19px;height:19px}main kbd{border-color:var(--faint);font-size:12px}
+#sound{padding:0 9px}#sound svg{width:19px;height:19px}#music{display:flex;align-items:center;gap:7px;padding:0 12px 0 10px}#music svg{width:16px;height:16px;flex:none}#music.mute{color:var(--mute)}
+@media(max-width:480px){#music span{display:none}#music{padding:0 9px}#controls{font-size:0;padding:0 8px;gap:0}#controls kbd{font-size:12px;margin:0}}main kbd{border-color:var(--faint);font-size:12px}
 #bay{position:absolute;left:28px;top:78px;bottom:112px;width:clamp(300px,31vw,410px);display:flex;flex-direction:column;min-height:0}
 #bay h3{display:flex;justify-content:space-between;margin:0 0 8px;font:11px C;letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
 #strips{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;border-bottom:1px solid var(--faint);scrollbar-width:none}

@@ -11,6 +11,7 @@ import {fleet,reflections,hostile} from './jet'
 import {arena} from './src/combat/arena.js'
 import {combatFx} from './src/combat/fx.js'
 import {gci} from './src/combat/gci.js'
+import {jukebox,STATIONS} from './src/ui/music.js'
 import {picker} from './atlas'
 import {world as realm} from './src/world/world.js'
 import {createHud} from './src/ui/hud.js'
@@ -49,6 +50,7 @@ menu.onpointermove=e=>{
 menu.onlostpointercapture=()=>inspectDrag=null
 menu.ondblclick=e=>{if(e.target===menu)inspect=elevation=0}
 let hudMode=0,handX=0,handY=0,handR=0,padX=0,padY=0,padR=0,dim=1
+const tunes=jukebox({audio:()=>audio,enabled:()=>sound,say:t=>{note=t;noteUntil=elapsed+3}})
 const deck=panel($('#flight'),{
  command:c=>{if(state==='air')command(c,1)},
  hold:(c,on)=>{if(c==='Enter'){if(state==='air'||!on)fight.trigger(on);return}if(state==='air'||!on)keys[c]=on?1:0},
@@ -144,6 +146,8 @@ function power(i){
 }
 function knob(name,n){
  if(name==='brt'){dim=clamp(dim+n*.05,.25,1);trim();return}
+ if(name==='comm'){tune(comm+n);return}
+ if(name==='music'){tunes.set(tunes.station+n);save();return}
  if(mode)return
  if(name==='alt'){const st=aviation?30.48:50;apAlt=clamp((Math.round(apAlt/st)+n)*st,0,20000);altPinAt=elapsed;if(hold!==null)hold=apAlt}
  if(name==='hdg'){apHdg=((Math.round(apHdg)+n)%360+360)%360;hdgPinAt=elapsed}
@@ -160,11 +164,11 @@ const air={
 const sims=planes.map((p,i)=>new Aircraft(airframes[i],air))
 let sim=sims[0],ias=0,note='',noteUntil=0,wreckAt=null,crashTime=0
 const war=combatFx(scene),blips=[],missilesIn=[],aimPoint=new V()
-let endless=false,raid=false,hull=100,hydr=false,doomAt=0,doomed=false,doomRoll=0,jolt=0,gunNode=null,seek=null,beepAt=0,smokeAt=0
+let endless=false,raid=false,tense=0,hull=100,hydr=false,doomAt=0,doomed=false,doomRoll=0,jolt=0,gunNode=null,seek=null,beepAt=0,smokeAt=0
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
-window.vayu={spy:null,get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
+window.vayu={spy:null,jukebox,get tunes(){return tunes},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
 function lighting(){
  env.configure(zone,day,night);reflections(scene,night);earth?.show(night);labels()
 }
@@ -182,14 +186,25 @@ function setup(back){
  ['Return',back],
  ['Runway start  ·  '+(cold?'Cold & dark':'Engines running'),()=>{cold=!cold;setup(back)}],
  ['Wind from west  ·  '+(windSpeed?windSpeed+' m/s':'Calm'),()=>{windSpeed=(windSpeed+4)%16;setup(back)}],
- ['Flight units  ·  '+(aviation?'Knots / feet':'km/h / metres'),()=>{aviation=!aviation;setup(back)}],
  ['Auto level on release  ·  '+(assist?'On':'Off'),()=>{assist=!assist;setup(back)}],
- ['Radio calls  ·  '+(chatter?'On':'Off'),()=>{chatter=!chatter;if(!chatter)comms.reset();setup(back)}],
+ ['Sound, radio and music',()=>mixer(()=>setup(back))],
+ ['Flight units  ·  '+(aviation?'Knots / feet':'km/h / metres'),()=>{aviation=!aviation;setup(back)}],
  ['Ammunition  ·  '+(endless?'Unlimited':'Real load'),()=>{endless=!endless;setup(back)}],
  ['Cockpit panel  ·  '+({'':'Auto',desk:'Desktop',touch:'Tablet'})[deck.pick],()=>{deck.mode(deck.pick===''?'touch':deck.pick==='touch'?'desk':'');trim();setup(back)}]
  ])
 }
 $('#setup').onclick=()=>setup(()=>{})
+function mixer(back){
+ modal('Sound, radio and music','<p>Radio and music also sit on the cockpit panel: the COMM and MUSIC dials, or J and ; on a keyboard.</p>',[
+ ['Return',back],
+ ['All sound  ·  '+(sound?'On':'Off'),()=>{sound=!sound;labels();if(sound)engine();mixer(back)}],
+ ['Radio  ·  '+['Off','All channels','Tower only','Fighter controller only'][comm],()=>{tune(comm+1,1);mixer(back)}],
+ ['Music  ·  '+station(),()=>{tunes.set(tunes.station+1,1);if(sound)engine();save();labels();mixer(back)}],
+ ['Music volume  ·  '+Math.round(tunes.volume*100)+'%',()=>{tunes.volume=tunes.volume>=.99?.2:tunes.volume+.2;save();mixer(back)}],
+ ['My music  ·  '+(tunes.count?tunes.count+' loaded, choose again':'Choose audio files'),()=>{ownMusic(()=>{if(dialog.open)mixer(back)});mixer(back)}],
+ ...(tunes.station===5&&tunes.count>1?[['Next track  ·  '+tunes.label,()=>{tunes.skip();mixer(back)}]]:[])
+ ])
+}
 function changeGear(){
  if(mode||grounded)return
  gearDown=!gearDown;ding(gearDown?330:560)
@@ -217,7 +232,7 @@ function trip(){
 }
 function freeStart(){
  const runway=chosen?.start==='ground'&&!!earth,final=!!earth&&chosen.start==='final',p=sim.spec,combat=earth&&chosen.combat||null
- hull=100;hydr=false;doomAt=0;doomed=false;jolt=0
+ hull=100;hydr=false;doomAt=0;doomed=false;jolt=0;tense=0
  capacity=p.fuelMax;online=!(runway&&(combat&&combat.cold!=null?combat.cold:cold));parking=!online;engOn=[online,online];split=[0,0];leverBurn=[false,false];hdgHold=false;altPinAt=hdgPinAt=ejectAt=-99
  gearDown=runway||final;flaps=p.flapCl?(final?2:runway?1:0):0;flapFraction=flaps;hold=null;touchdown='';note='';noteUntil=0
  let a=earth?.angle||0,d=runway?-28:final?3500:earth?2600:0,x=(earth?.x||0)-Math.sin(a)*d,z=(earth?.z||0)+Math.cos(a)*d
@@ -422,7 +437,9 @@ function advice(){
  coach.textContent=msg
 }
 
+function station(){return tunes.station?tunes.label.replace(/\b([A-Z])([A-Z]+)/g,(m,a,b)=>a+b.toLowerCase()):'Off'}
 function setSound(){
+ $('#music span').textContent=station();$('#music').classList.toggle('mute',!tunes.station||!sound)
  $('#sound').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path d="'+(sound?'M16 8q4 4 0 8m3-11q6 7 0 14':'M17 9l5 6m0-6-5 6')+'"/></svg>'
  if(gain)gain.gain.setTargetAtTime(sound&&(state==='air'||state==='crash'||state==='eject')?.32:0,audio.currentTime,.09)
 }
@@ -499,10 +516,11 @@ function modal(title,copy,actions){
  if(!dialog.open)dialog.showModal()
 }
 function controls(){
- modal('Flight controls','<p>Steer and climb <b>Left drag toward sky</b><br>Free look / Reset <b>Right drag / Z</b><br>Zoom <b>Shift + wheel</b><br>Set throttle <b>Lever / wheel / 0–9</b><br>Flares <b>X</b><br>Pitch up / down <b>↓ / ↑</b><br>Roll left / right <b>A / D or ← / →</b><br>Rudder <b>Q / E</b><br>Throttle <b>W / S</b><br>Afterburner <b>Hold Space, or W at 100%</b><br>Air brake <b>Hold B</b><br>Level flight <b>L</b><br>Camera <b>C</b><br>Engine start / stop <b>I</b><br>Parking brake (ground) <b>P</b><br>Gear / Cycle flaps <b>G / F</b><br>Wheel brake <b>B</b><br>Altitude hold <b>H</b><br>Map / Teleport <b>M</b><br>Overhead view <b>V</b><br>Time of day <b>T</b><br>Clouds <b>O</b><br>Restart <b>R</b><br>Pause <b>Esc / P</b></p><p>Bank to turn. Pull back to tighten the turn. On touch, drag the left stick and hold +, − or AB for power.</p>',[['Back',()=>{if(state==='paused')pause()}],['Roll assist  ·  '+(assist?'On':'Off'),()=>{assist=!assist;controls()}]])
+ modal('Flight controls','<p>Steer and climb <b>Left drag toward sky</b><br>Free look / Reset <b>Right drag / Z</b><br>Zoom <b>Shift + wheel</b><br>Set throttle <b>Lever / wheel / 0–9</b><br>Fire / Next weapon <b>Enter / Tab</b><br>Master arm / Next target <b>Y / `</b><br>Flares <b>X</b><br>Eject <b>Backspace twice</b><br>Pitch up / down <b>↓ / ↑</b><br>Roll left / right <b>A / D or ← / →</b><br>Rudder <b>Q / E</b><br>Throttle <b>W / S</b><br>Afterburner <b>Hold Space, or W at 100%</b><br>Air brake <b>Hold B</b><br>Level flight <b>L</b><br>Camera <b>C</b><br>Engine start / stop <b>I</b><br>Parking brake (ground) <b>P</b><br>Gear / Cycle flaps <b>G / F</b><br>Wheel brake <b>B</b><br>Altitude hold <b>H</b><br>Map / Teleport <b>M</b><br>Overhead view <b>V</b><br>Time of day <b>T</b><br>Clouds <b>O</b><br>Radio channel <b>J</b><br>Music station / Next track <b>; / \'</b><br>HUD / Cockpit panel <b>U / N</b><br>Restart <b>R</b><br>Pause <b>Esc / P</b></p><p>Bank to turn. Pull back to tighten the turn. On touch, drag the left stick and hold +, − or AB for power.</p>',[['Back',()=>{if(state==='paused')pause()}],['Roll assist  ·  '+(assist?'On':'Off'),()=>{assist=!assist;controls()}]])
 }
 $('#controls').onclick=controls
 $('#sound').onclick=()=>{sound=!sound;labels();if(sound){engine();ding()}}
+$('#music').onclick=()=>{tunes.set(tunes.station+1,1);if(!sound)sound=true;engine();save();labels()}
 $('#region').onclick=()=>modal('Choose air base','<p>The sortie starts here. Use World map for any airport on Earth.</p>',bases.map((b,i)=>[b[1],()=>{base=i;zone=b[2];env.configure(zone,day,night);labels();keep()}]))
 $('#time').onclick=cycle
 const overcast=()=>{weather=(weather+1)%skies.length;earth?.weather(skies[weather][1]);labels();if(state==='air'){note=skies[weather][0];noteUntil=elapsed+3}}
@@ -533,7 +551,7 @@ function home(){
 function resume(){screen(seat.active?'eject':wreckAt?'crash':'air');try{speechSynthesis.resume()}catch{}}
 function pause(){
  screen('paused');try{speechSynthesis.pause()}catch{}
- modal('Flight paused','',[['Resume',resume],['Controls',controls],['World map / Teleport',trip],['Simulator setup',()=>setup(pause)],['Time of day',()=>{cycle();pause()}],['Audio  ·  '+(sound?'On':'Off'),()=>{sound=!sound;labels();pause()}],['Restart',start],['Main menu',home]])
+ modal('Flight paused','',[['Resume',resume],['Controls',controls],['World map / Teleport',trip],['Simulator setup',()=>setup(pause)],['Time of day',()=>{cycle();pause()}],['Sound, radio and music',()=>mixer(pause)],['Restart',start],['Main menu',home]])
 }
 $('#pause').onclick=pause
 document.querySelectorAll('#after button').forEach(b=>b.onclick=()=>({again:start,map:trip,menu:home})[b.dataset.act]())
@@ -686,7 +704,9 @@ function command(code,soft){
  if(code==='KeyO')overcast()
  if(code==='KeyV'){input.reset();view=view===3?0:3}
  if(code==='KeyU'){hudMode=(hudMode+1)%3;note=['HUD  ·  FULL','HUD  ·  DECLUTTER','HUD  ·  OFF'][hudMode];noteUntil=elapsed+2;trim()}
- if(code==='KeyJ'){chatter=!chatter;if(!chatter)comms.reset();note=chatter?'RADIO ON':'RADIO OFF';noteUntil=elapsed+2}
+ if(code==='KeyJ')tune(comm+1)
+ if(code==='Semicolon'){tunes.next();save()}
+ if(code==='Quote')tunes.skip()
  if(code==='KeyN'){deck.show(!deck.shown);trim()}
  if(!mode){
  if(code==='KeyG')changeGear()
@@ -841,6 +861,7 @@ function flight(dt){
 fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.update(dt)
  if(fight.active&&!mode){
   const hot=sim.eng.some(e=>e.fire),th=fight.threats(missilesIn).find(t=>t.live)
+  tense=th||fight.bandits.some(b=>b.state==='alive'&&b.body.pos.distanceTo(pos)<6000)?1:0
   if((hot||hull<60||sim.leak)&&elapsed>smokeAt){
    smokeAt=elapsed+.04
    const x=pos.x-forward.x*spec.length*.4,y=pos.y-forward.y*spec.length*.4,z=pos.z-forward.z*spec.length*.4,v=sim.vel
@@ -908,7 +929,14 @@ function vmarks(){
  const stop=Math.sqrt(Math.max(100,8.4*room/(1+4.2/Math.max(2,push))))
  return {v1:r5(Math.min(vr-20/3.6,stop)),vr,v2:r5(lof*1.08),ref:r5(Math.sqrt(q/sim.lift(.175,.2,flaps/2,1))*1.04)}
 }
-const comms=radio({audio:()=>audio,enabled:()=>sound,active:()=>chatter&&!mode&&!!earth&&(state==='air'||state==='crash'||state==='eject')}),atc=controller(comms),sentinel=gci(comms)
+const COMMS=['OFF','ALL','TWR','GCI']
+let comm=1
+const comms=radio({audio:()=>audio,enabled:()=>sound,channel:()=>COMMS[comm],active:()=>chatter&&!mode&&!!earth&&(state==='air'||state==='crash'||state==='eject')}),atc=controller(comms.on('TWR')),sentinel=gci(comms.on('GCI'))
+function save(){try{localStorage.vayuAudio=JSON.stringify({comm,music:tunes.station===5?1:tunes.station,vol:tunes.volume})}catch{}}
+function tune(i,quiet){comm=(i%4+4)%4;chatter=comm>0;if(!chatter)comms.reset();if(!quiet){note=['RADIO OFF','COMM  ·  ALL CHANNELS','COMM  ·  TOWER ONLY','COMM  ·  FIGHTER CONTROLLER ONLY'][comm];noteUntil=elapsed+2.5}save()}
+try{const m=JSON.parse(localStorage.vayuAudio||'{}');if(m.comm>=0&&m.comm<4)tune(m.comm,1);if(m.vol>=0)tunes.volume=m.vol;if(m.music>=0&&m.music<5)tunes.set(m.music,1)}catch{}
+$('#music span').textContent=station()
+function ownMusic(back){const f=document.createElement('input');f.type='file';f.accept='audio/*';f.multiple=true;f.hidden=true;document.body.append(f);f.onchange=()=>{const n=tunes.load(f.files);f.remove();if(n&&sound)engine();labels();back(n)};f.click()}
 function draw(){
  const pit=$('#flight').classList.contains('pit'),X=w/2,Y=h/2
  const sight=new V(0,0,-1).applyQuaternion(cam.quaternion),ct=new V(1,0,0).applyQuaternion(cam.quaternion),cu=new V(0,1,0).applyQuaternion(cam.quaternion)
@@ -976,7 +1004,7 @@ function draw(){
  stick:mode?{x:handX,y:handY}:{x:ctl.roll,y:ctl.pitch},rudder:mode?handR:ctl.yaw,keys,gear:mode?0:gearFraction,gearDown:!mode&&gearDown,flaps:mode?0:flaps,hasFlaps:!mode&&!!sim.spec.flapCl,
  brake:!!(airbrake||key('KeyB')),airbrake,spd:!!(airbrake||key('KeyB'))&&!grounded,grounded,parking,hold:hold!==null,level:!!level,hdgHold,apAlt,apHdg,altPin:elapsed-altPinAt<20,hdgPin:elapsed-hdgPinAt<20,
  gearWarn:!mode&&!gearDown&&!grounded&&agl<150&&ias<110&&vs<0,fire:!mode&&sim.eng.some(e=>e.fire),hyd:!mode&&hydr,armed:!mode&&fight.active&&fight.armed,weapon:fight.weapon,firing:fight.firing,eject:elapsed-ejectAt<3?1:0,
- warn,online,flares,hud:hudMode,dim,radio:chatter,view,nav,map:plot})
+ warn,online,flares,hud:hudMode,dim,radio:chatter,comm:COMMS[comm],commAt:comm,tune:['OFF','AUTO','M1','M2','M3','MY'][tunes.station],tuneAt:tunes.station,view,nav,map:plot})
  return
  }
  if(!wide)return
@@ -999,8 +1027,12 @@ function frame(now){
  let n=Math.ceil(dt*90)
  for(let i=0;i<n&&state==='air';i++)physics(dt/n)
  if(state==='air'){flight(dt);render()}}
+ tunes.sync(true,comms.busy,state==='air'?tense:0,state==='paused',(state==='air'||state==='paused')&&!mode&&fight.active&&fight.left>0,dt)
  requestAnimationFrame(frame)
 }
+for(const kind of ['pointerdown','pointerup','keydown'])addEventListener(kind,()=>{if(tunes.station&&sound)engine()})
+addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()})
+addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files;if(!f||!f.length)return;e.preventDefault();const n=tunes.load(f);if(n){if(sound)engine();labels();note='MY MUSIC  ·  '+n+' TRACK'+(n>1?'S':'')+' LOADED';noteUntil=elapsed+3}})
 requestAnimationFrame(frame)
 const map=document.createElement('canvas'),mc=map.getContext('2d')
 map.width=map.height=132

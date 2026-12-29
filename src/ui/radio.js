@@ -141,6 +141,8 @@ export function radio(options) {
 
   function tx(who, text, kind = 'tower', extra = {}) {
     if (!options.active()) return
+    const tuned = options.channel ? options.channel() : 'ALL'
+    if (extra.ch && tuned !== 'ALL' && tuned !== extra.ch && !extra.panic && !extra.now) return
     if (extra.now) {
       token++
       queue = []
@@ -198,14 +200,16 @@ export function radio(options) {
     return lines
   }
 
-  return {
+  const api = {
     tx, call, reset, tick, siren,
+    on(ch) { const f = Object.create(api); f.tx = (who, text, kind, extra = {}) => tx(who, text, kind, {ch, ...extra}); return f },
     warn: (key, text, gap = 5) => call(key, text, {gap, level: gap < 6 ? 3 : 2, show: ''}),
     get busy() { return busy || queue.length > 0 },
     get time() { return stamp },
     get cue() { return cue ? {text: cue.text, age: stamp - cue.born, left: cue.until - stamp, level: cue.level} : null },
     get voice() { return tower ? tower.name + ' ' + tower.lang : '' }
   }
+  return api
 }
 
 const TRAFFIC = ['Baaz', 'Toofan', 'Bijli', 'Cheetah', 'Sher']
