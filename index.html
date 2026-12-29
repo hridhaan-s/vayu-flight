@@ -2,17 +2,12 @@
 <link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css">
 <canvas id="world"></canvas><canvas id="hud"></canvas>
 <main>
-<header><strong><i></i> VAYU <b>/</b> FIGHTER FLIGHT SIMULATOR</strong><aside><button id="setup">Setup</button><button id="sound" aria-label="Toggle audio"></button><button id="controls">Controls <kbd>?</kbd></button></aside></header>
-<section><div class="eyebrow">REAL WORLD  ·  REAL PHYSICS</div><h1>VAYU</h1><div class="tricolor"></div></section>
-<footer>
-<div class="location"><button id="planner">World map</button><button id="plane"></button><button id="region"><svg viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1116 0q0 5-8 13Z"/><circle cx="12" cy="9" r="3"/></svg><span id="place"></span> <b>⌄</b></button><button id="time"></button><button id="weather"></button></div>
-<nav>
-<button class="mode active"><svg viewBox="0 0 40 40"><path d="M20 3q3 0 3 13l14 9v3l-14-4-1 8 5 4-7-1-7 1 5-4-1-8-14 4v-3l14-9Q17 3 20 3Z"/></svg><span>Free flight<small>Any runway on Earth</small></span></button>
-<button class="mode"><svg viewBox="0 0 40 40"><path d="m2 11 13 5 5-6 5 6 13-5-9 10-9 6-9-6Zm8 15 10 7 10-7"/></svg><span>Academy<small>Learn manoeuvres</small></span></button>
-<button class="mode"><svg viewBox="0 0 40 40"><circle cx="20" cy="23" r="14"/><path d="M15 3h10m-5 1v5m10 3 4-4m-14 15 7-8"/></svg><span>Time trial<small>Race the clock</small></span></button>
-<button id="fly">Fly now <svg viewBox="0 0 32 32"><path d="m6 5 10 11L6 27m10-22 10 11-10 11"/></svg></button></nav>
-<p class="fine">Fan-made. Not affiliated with the Indian Air Force.</p>
-</footer></main>
+<header><strong>VAYU <span>Fighter flight simulator</span></strong><aside><button id="setup">Setup</button><button id="sound" aria-label="Toggle audio"></button><button id="controls">Controls <kbd>?</kbd></button></aside></header>
+<section id="bay"><h3><span>Flying programme</span><span id="today"></span></h3><div id="strips"></div></section>
+<article id="plate"><div class="who"><div><h2 id="plane"></h2><p id="role"></p></div><button id="prev" aria-label="Previous aircraft">‹</button><button id="next" aria-label="Next aircraft">›</button></div><p id="quip"></p><dl id="stats"></dl></article>
+<footer><div class="location"><button id="region"><i>Base</i><span id="place"></span></button><button id="time"><i>Time</i><span></span></button><button id="weather"><i>Sky</i><span></span></button><button id="planner"><i>Anywhere</i><span>World map</span></button></div>
+<button id="fly"><span>Fly</span><svg viewBox="0 0 32 32"><path d="m6 5 10 11L6 27m10-22 10 11-10 11"/></svg></button></footer>
+<p class="fine">Fan-made. Not affiliated with the Indian Air Force.</p></main>
 <div id="flight" hidden><button id="pause">Ⅱ</button><button id="cam">CAM</button><button id="tele">MAP</button><button id="deck" hidden>PANEL</button><button id="gear">GEAR</button><div id="cursor" hidden><span id="knob"></span></div>
 <button id="center" hidden>Reset view · Z</button>
 <div id="powerbar"><button id="burn" title="Toggle afterburner or hold Space">AB</button>

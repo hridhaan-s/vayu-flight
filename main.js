@@ -70,10 +70,11 @@ function resize(){
 onresize=resize;resize()
 env.configure(zone,day)
 function hangar(t){
- let mobile=w/h<.94
+ const tall=h>w,small=!tall&&h<=480,bay=tall?0:small?Math.min(.46*w,340)+14:Math.min(410,Math.max(300,w*.31))+28,wide=!tall&&w>=1180
+ const left=bay+(tall?20:34),right=wide?w-354:w-(tall?20:34),cx=(left+right)/2,cy=tall?h*.2:wide?h*.47:small?h*.36:h*.3,fit=Math.max(160,right-left)
  jet.position.set(0,zone?1180:2980,0);jet.rotation.set(.045,.04*Math.sin(t*.23),.32)
- cam.fov=mobile?51:43;cam.setViewOffset(w,h,-w*(mobile?.035:.17),h*(mobile?0:-.027),w,h)
- cam.position.set(-22,3.3+Math.sin(t*.42)*.55,-13).multiplyScalar(Math.max(.99,(mobile?1.01:1.69)*h/w)*spec.length/21.94).add(jet.position)
+ cam.fov=tall?51:43;cam.setViewOffset(w,h,w/2-cx,h/2-cy,w,h)
+ cam.position.set(-22,3.3+Math.sin(t*.42)*.55,-13).multiplyScalar(Math.max(tall?1.28:small?1.5:wide?1.25:1.1,(tall?.832:1.007)*h/fit)*spec.length/21.94).add(jet.position)
  if(inspect||elevation){
    let radius=cam.position.distanceTo(jet.position)
    cam.position.setFromSphericalCoords(radius,Math.PI/2-.13-elevation,-2.105+inspect).add(jet.position)
@@ -163,9 +164,10 @@ function cycle(){
  if(day){day=false;night=true}else if(night)night=false;else day=true
  lighting()
 }
+let plane=0
 function choosePlane(i){
- scene.remove(jet);({jet,flames,spec,gear,plumes}=planes[i]);scene.add(jet);sim=sims[i]
- pos=jet.position;rot=jet.quaternion;gear.visible=false;labels()
+ plane=i;scene.remove(jet);({jet,flames,spec,gear,plumes}=planes[i]);scene.add(jet);sim=sims[i]
+ pos=jet.position;rot=jet.quaternion;gear.visible=false;labels();keep()
 }
 function setup(back){
  modal('Simulator setup','<p>Applies to free flight and world map flights. Academy and time trial keep their assisted controls.</p>',[
@@ -208,7 +210,7 @@ function freeStart(){
  capacity=p.fuelMax;online=!(runway&&cold);parking=!online;engOn=[online,online];split=[0,0];leverBurn=[false,false];hdgHold=false;altPinAt=hdgPinAt=ejectAt=-99
  gearDown=runway||final;flaps=p.flapCl?(final?2:runway?1:0):0;flapFraction=flaps;hold=null;touchdown='';note='';noteUntil=0
  let a=earth?.angle||0,d=runway?-28:final?3500:earth?2600:0,x=(earth?.x||0)-Math.sin(a)*d,z=(earth?.z||0)+Math.cos(a)*d
- let y=final?earth.base+202:earth?Math.max(height(x,z),earth.base)+(chosen.airport?365:900):zone?430:138,v=earth?216:268
+ let y=final?Math.max(earth.base+202,height(x,z)+170):earth?Math.max(height(x,z),earth.base)+(chosen.airport?365:900):zone?430:138,v=earth?216:268
  if(final){
   atmosphere(y,air0)
   v=Math.sqrt(2*(p.empty+p.payload+p.fuelStart)*9.80665/(air0.rho*p.area*sim.lift(.175,.2,flaps/2,1)))
@@ -344,12 +346,58 @@ function ding(freq=670){
  if(!sound||!audio)return
  let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=freq;g.gain.value=.06;g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(audio.destination);o.start();o.stop(t+.3)
 }
+const sorties=[
+ {key:'free',mode:0,name:'Free flight',brief:'Any runway on Earth. No tasking, no excuses.',opts:[['start','Start',['Runway','Final','Airborne']]]},
+ {key:'dogfight',mode:0,name:'Dogfight',brief:'Merge in forty seconds. One of you goes home.',soon:true},
+ {key:'scramble',mode:0,name:'Scramble',brief:'Bandits inbound. Cold jet, clock running.',soon:true},
+ {key:'emergency',mode:0,name:'Emergency',brief:'Something breaks at the worst moment. Bring it home.',soon:true},
+ {key:'missions',mode:0,name:'Missions',brief:'Tasked sorties with a proper debrief.',soon:true},
+ {key:'test',mode:0,name:'Test pilot',brief:'Change the jet. Fly the numbers.',soon:true},
+ {key:'academy',mode:1,name:'Academy',brief:'Five manoeuvres, taught properly.',opts:[['lesson','Lesson',lessons]]},
+ {key:'trial',mode:2,name:'Time trial',brief:'Fourteen gates against the clock.'}
+]
+const sheet={'Su-30MKI':['Twin-engine air dominance  ·  Thrust vectoring','Big, loud, and bends the rules at low speed.',2.25,305],'Rafale':['Twin-engine omnirole  ·  Canard delta','Does everything. Knows it.',1.87,281],'Tejas Mk 1':['Single-engine light fighter  ·  Tailless delta','Small jet, sharp turn, short legs.',1.55,191],'Mirage 2000':['Single-engine interceptor  ·  Delta','Fast in a straight line. Lands fast too.',2.07,277]}
+let pick=0,choice={start:0,lesson:0}
+const sortie=()=>sorties[pick]
+function keep(){try{localStorage.vayuHome=JSON.stringify({pick,choice,plane,base})}catch{}}
+function strips(){
+ const box=$('#strips'),at=box.scrollTop;box.textContent=''
+ sorties.forEach((s,i)=>{
+  const el=document.createElement('div'),head=document.createElement('button')
+  el.className='strip'+(i===pick?' on':'')+(s.soon?' soon':'')
+  head.innerHTML='<em>'+String(i+1).padStart(2,'0')+'</em><span>'+s.name+'</span>'+(s.soon?'<small>Being built</small>':'')
+  head.onclick=()=>{pick=i;mode=s.mode;strips();labels();keep();ding()}
+  el.append(head)
+  if(i===pick){
+   const more=document.createElement('div');more.className='more';more.innerHTML='<p>'+s.brief+'</p>'
+   for(const [key,label,list] of s.opts||[]){
+    const row=document.createElement('div');row.className='opt';row.innerHTML='<label>'+label+'</label>'
+    list.forEach((name,j)=>{const b=document.createElement('button');b.textContent=name;if((choice[key]||0)===j)b.className='sel';b.onclick=()=>{choice[key]=j;strips();keep();ding(560)};row.append(b)})
+    more.append(row)
+   }
+   el.append(more)
+  }
+  box.append(el)
+ })
+ box.scrollTop=at;box.onscroll=()=>box.classList.toggle('cut',box.scrollHeight-box.clientHeight-box.scrollTop>6);box.onscroll()
+ const on=box.querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})
+}
+function plate(){
+ const s=sim.spec,[role,quip,mach,climb]=sheet[s.name],all=sims.map(x=>x.spec),tw=x=>x.ab*1000/(x.refMass*9.80665),wl=x=>x.refMass/x.area,top=f=>Math.max(...all.map(f))
+ $('#plane').textContent=s.name;$('#role').textContent=role;$('#quip').textContent=quip
+ const rows=[['Thrust : weight',tw(s).toFixed(2),tw(s)/top(tw)],['Top speed','Mach '+mach.toFixed(2),mach/2.25],['Climb, sea level',climb+' m/s',climb/305],['Roll rate',Math.round(s.rollMax*deg)+'°/s',s.rollMax/top(x=>x.rollMax)],['Wing loading',Math.round(wl(s))+' kg/m²',wl(s)/top(wl)]]
+ $('#stats').innerHTML=rows.map(r=>'<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd><span style="--v:'+r[2].toFixed(3)+'"></span></div>').join('')
+}
 function labels(){
- $('#plane').textContent=spec.name+'  ⌄';$('#place').textContent=bases[base][1];$('#time').innerHTML=night?'☾ Night':(day?'☀ &nbsp; Daylight':'◒ &nbsp; Golden hour');$('#weather').textContent=skies[weather][0]
- document.querySelectorAll('.mode').forEach((b,i)=>b.classList.toggle('active',mode===i))
+ plate();$('#place').textContent=bases[base][1].replace(/\s+·\s+/,' · ');$('#time span').textContent=night?'Night':day?'Daylight':'Golden hour';$('#weather span').textContent=skies[weather][0]
+ const s=sortie();$('#fly').classList.toggle('off',!!s.soon);$('#fly span').textContent=s.soon?'Not yet':'Fly'
+ $('#region').hidden=!!s.mode
  setSound()
 }
-labels()
+try{const m=JSON.parse(localStorage.vayuHome||'{}');if(sorties[m.pick])pick=m.pick;Object.assign(choice,m.choice);if(bases[m.base]){base=m.base;zone=bases[base][2]}if(planes[m.plane]&&m.plane)choosePlane(m.plane)}catch{}
+mode=sortie().mode;env.configure(zone,day)
+$('#today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}).toUpperCase()
+strips();labels()
 function modal(title,copy,actions){
  dialog.innerHTML='<h2>'+title+'</h2>'+copy
  for(const [name,act] of actions){
@@ -361,21 +409,24 @@ function controls(){
 }
 $('#controls').onclick=controls
 $('#sound').onclick=()=>{sound=!sound;labels();if(sound){engine();ding()}}
-$('#region').onclick=()=>modal('Choose air base','<p>Free flight starts on the runway here. Use World map for any airport on Earth.</p>',bases.map((b,i)=>[b[1],()=>{base=i;zone=b[2];env.configure(zone,day,night);labels()}]))
+$('#region').onclick=()=>modal('Choose air base','<p>The sortie starts here. Use World map for any airport on Earth.</p>',bases.map((b,i)=>[b[1],()=>{base=i;zone=b[2];env.configure(zone,day,night);labels();keep()}]))
 $('#time').onclick=cycle
 const overcast=()=>{weather=(weather+1)%skies.length;earth?.weather(skies[weather][1]);labels();if(state==='air'){note=skies[weather][0];noteUntil=elapsed+3}}
 $('#weather').onclick=overcast
 $('#planner').onclick=$('#tele').onclick=trip
 $('#gear').onclick=changeGear
-$('#plane').onclick=()=>modal('Select aircraft','<p>Length × wingspan in metres</p>',planes.map(({spec:s},i)=>[s.name+'   ·   '+s.length+' × '+s.span,()=>choosePlane(i)]))
-document.querySelectorAll('.mode').forEach((b,i)=>b.onclick=()=>{mode=i;labels();ding()})
+$('#prev').onclick=()=>{choosePlane((plane+planes.length-1)%planes.length);ding(560)}
+$('#next').onclick=()=>{choosePlane((plane+1)%planes.length);ding(560)}
 function launch(){
+ const s=sortie()
+ if(s.soon){ding(220);return}
+ mode=s.mode
  if(mode===0){
  const b=bases[base],row=ports.find(p=>p[0]===b[0])
- if(row){depart({lat:row[5],lon:row[6],name:b[1],call:b[1].split('·')[0].trim(),airport:row,start:'ground',strip:0,end:b[3]});return}
+ if(row){depart({lat:row[5],lon:row[6],name:b[1],call:b[1].split('·')[0].trim(),airport:row,start:['ground','final','over'][choice.start]||'ground',strip:0,end:choice.start===1?1-b[3]:b[3]});return}
  }
- if(mode===1)modal('Flight academy','<p>Choose a guided manoeuvre. Follow the prompts in flight.</p>',lessons.map((name,i)=>[name,()=>{lesson=i;start()}]))
- else start()
+ if(mode===1)lesson=choice.lesson||0
+ start()
 }
 $('#fly').onclick=launch
 function screen(s){
@@ -393,7 +444,7 @@ $('#pause').onclick=pause
 document.querySelectorAll('#after button').forEach(b=>b.onclick=()=>({again:start,map:trip,menu:home})[b.dataset.act]())
 dialog.oncancel=e=>{e.preventDefault();if(pending){dialog.querySelector('button').click();return}dialog.close();if(state==='paused')resume();else if(state==='end')home()}
 function finish(title,msg){
- screen('end');ding(920);modal(title,'<p>'+msg+'</p>',[['Fly again',start],...(mode===1?[['Choose lesson',()=>{home();launch()}]]:[]),['Main menu',home]])
+ screen('end');ding(920);modal(title,'<p>'+msg+'</p>',[['Fly again',start],...(mode===1?[['Next lesson',()=>{lesson=choice.lesson=(lesson+1)%lessons.length;strips();keep();start()}]]:[]),['Main menu',home]])
 }
 const gates=new T.Group();scene.add(gates)
 const ringGeo=new T.TorusGeometry(145,4,8,80)
@@ -542,7 +593,7 @@ function command(code,soft){
 }
 onkeydown=e=>{
  if(dialog.open)return
- if(state==='home'){if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')launch();if(e.key==='?')controls();return}
+ if(state==='home'){if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')launch();if(e.key==='?')controls();if(e.code==='ArrowDown'||e.code==='ArrowUp'){pick=(pick+(e.code==='ArrowDown'?1:sorties.length-1))%sorties.length;mode=sortie().mode;strips();labels();keep();ding()}if(e.code==='ArrowLeft')$('#prev').click();if(e.code==='ArrowRight')$('#next').click();return}
  if(state==='crash'||state==='eject'){if(e.code==='KeyR')start();if(e.code==='KeyM')trip();if(e.code==='Escape')pause();return}
  if(state!=='air')return
  e.preventDefault();keys[e.code]=1;if(e.repeat&&!/^(Minus|Equal|Bracket)/.test(e.code))return
