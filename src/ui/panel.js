@@ -762,8 +762,8 @@ export function panel(root, o) {
         g.beginPath(); g.arc(12.5, ly, 4.8, 0, 7); g.fill()
         g.fillStyle = '#15181b'
         g.beginPath(); g.arc(12.5, ly, 1.5, 0, 7); g.fill()
-        for (const [lx, lamp] of [[17, 92], [9, 108], [25, 108]]) {
-          g.fillStyle = moving ? RED : d.gear >= .98 ? GREEN : '#161b1f'
+        for (const [lx, lamp, leg] of [[17, 92, 0], [9, 108, 1], [25, 108, 2]]) {
+          g.fillStyle = moving || d.jam === leg && d.gear > .02 ? RED : d.gear >= .98 ? GREEN : '#161b1f'
           g.beginPath(); g.arc(lx, lamp, 4.4, 0, 7); g.fill()
           g.fillStyle = 'rgba(255,255,255,.22)'
           g.beginPath(); g.arc(lx - 1.3, lamp - 1.4, 1.3, 0, 7); g.fill()

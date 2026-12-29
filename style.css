@@ -49,6 +49,7 @@ main{cursor:grab}main:active{cursor:grabbing}main>*{cursor:auto}
 #credits{bottom:calc(var(--deck,0px) + 2px)}
 #flight.down{--deck:0px!important}
 #flight.down #panel,#flight.down #touch,#flight.down #powerbar,#flight.down #gear,#flight.down #flare,#flight.down #deck,#flight.down #cam,#flight.down #tele{display:none}
+#flight.done #after{bottom:calc(var(--deck,0px) + 14px)}
 #after{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);display:flex;gap:10px;z-index:3}
 #after button{height:44px;padding:0 20px;font:15px C;letter-spacing:.09em;text-transform:uppercase;background:#04101ae0;border-color:#8dffb84d;color:#e6fff1;white-space:nowrap}
 #after button:first-child{background:#ff9f3a;border-color:#ff9f3a;color:#10202d}

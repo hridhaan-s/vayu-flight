@@ -23,7 +23,7 @@ export function world(scene, spot, options) {
     dispose() { sky.dispose(); lamps.dispose(); shade.dispose(); town.dispose(); land.dispose() },
     shadow: shade.update,
     hit: town.hit,
-    async prepare(distance, ground) {
+    async prepare(distance, ground, side = 0) {
       if (land.home) {
         await land.home.promise
         const s = land.home.strips[spot.strip || 0] || land.home.strips[0], k = spot.end ? -1 : 1
@@ -36,7 +36,7 @@ export function world(scene, spot, options) {
         sin = Math.sin(self.angle)
         cos = Math.cos(self.angle)
       }
-      const x = self.x - sin * distance, z = self.z + cos * distance
+      const x = self.x - sin * distance + cos * side, z = self.z + cos * distance + sin * side
       await land.prepare({x, z, ground})
       sky.place(land.height(self.x, self.z), options.cover ? options.cover() : 1)
       await town.warm(x, z)

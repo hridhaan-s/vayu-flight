@@ -96,6 +96,7 @@ export class Aircraft {
     this.ab = 0
     this.thrust = 0
     this.leak = 0
+    this.fail = {flaps: false, airbrake: false, gear: 1, jam: null, brakes: 1, steer: 1}
     this.eng = Array.from({length: s.engines || 1}, () => ({rpm: this.rpm, ab: 0, dry: 0, wet: 0, thrust: 0, run: o.engine !== false, out: false, fire: false, limit: 1}))
     this.omega.set(0, 0, 0)
     this.wow = false
@@ -244,10 +245,11 @@ export class Aircraft {
     this.fuel = Math.max(0, this.fuel - (flow + this.leak) * dt)
     const split = count === 2 ? s.engArm * (this.eng[1].thrust - this.eng[0].thrust) : 0
 
+    const fail = this.fail
     if (!(this.wow && this.gearDown)) this.gearDown = !!c.gear
-    this.gearPos = approach(this.gearPos, this.gearDown ? 1 : 0, dt / 3.2)
-    this.flap = s.flapCl ? approach(this.flap, clamp(c.flaps, 0, 1), dt / 2.5) : 0
-    this.brakePos = approach(this.brakePos, clamp(c.airbrake, 0, 1), dt * 2.5)
+    this.gearPos = approach(this.gearPos, this.gearDown ? fail.jam && fail.jam.limit != null ? fail.jam.limit : 1 : 0, dt / 3.2 * fail.gear)
+    this.flap = s.flapCl ? fail.flaps ? this.flap : approach(this.flap, clamp(c.flaps, 0, 1), dt / 2.5) : 0
+    this.brakePos = approach(this.brakePos, fail.airbrake ? 0 : clamp(c.airbrake, 0, 1), dt * 2.5)
 
     const hb = Math.max(0.5, this.agl + this.ride * 0.6) / b
     const phi = 256 * hb * hb / (1 + 256 * hb * hb)
@@ -320,7 +322,7 @@ export class Aircraft {
     const rollIn = c.roll * (0.4 + 0.6 * Math.abs(c.roll))
     let pCmd = rollIn * pMax
     if (!c.roll && (c.level || c.hold != null || c.turn != null || c.autoLevel && Math.abs(bank) < 1.75)) pCmd = clamp((bank - (c.turn || 0)) * 2, -1.7, 1.7)
-    pCmd *= 1 - 0.85 * wowT
+    pCmd *= 1 - 0.85 * wowT * (fail.jam && fail.jam.leg != null ? 0.1 : 1)
     const tauZ = -Iz * (pCmd * cosA - p) / 0.2 + (Iy - Ix) * om.x * om.y
     const lNat = qsb * (clbEff * beta + s.clp * phat + s.clr * rhat + s.cldr * this.dr)
     const daCmd = clamp((-tauZ - lNat) / (qsb * cldaEff), -s.daMax, s.daMax)
@@ -409,15 +411,15 @@ export class Aircraft {
     const gz = world.ground(pos.x, pos.z + e) - world.ground(pos.x, pos.z - e)
     nrm.set(-gx / (2 * e), 1, -gz / (2 * e)).normalize()
     ow.copy(this.omega).applyQuaternion(q)
-    const brake = c.parking ? 1 : clamp(c.brake, 0, 1)
-    const steer = -c.yaw * clamp(0.62 * (1 - speed / 38), 0.045, 0.62)
-    const active = this.gearPos > 0.92
+    const brake = c.parking ? 1 : clamp(c.brake, 0, 1) * this.fail.brakes
+    const steer = -c.yaw * clamp(0.62 * (1 - speed / 38), 0.045, 0.62) * this.fail.steer
+    const active = this.gearPos > 0.92, stuck = this.fail.jam && this.fail.jam.leg != null ? this.wheels[this.fail.jam.leg] : null
 
     for (const w of this.wheels) {
       const was = w.on
       w.on = false
       w.force = 0
-      if (!active || w.failed) continue
+      if (!active || w.failed || w === stuck) continue
       rw.copy(w.r).applyQuaternion(q)
       const px = pos.x + rw.x, pz = pos.z + rw.z
       const kind = world.surface(px, pz)
@@ -463,6 +465,7 @@ export class Aircraft {
       w.skid = Math.abs(side) / N
     }
 
+    const sliding = this.points.some(p => p.on && p.name === 'belly')
     for (const p of this.points) {
       const was = p.on
       p.on = false
@@ -475,8 +478,8 @@ export class Aircraft {
       const vn = vc.dot(nrm)
       if (world.surface(px, pz) === 2) { this.crash('water', speed, p.name); return }
       if (!was) {
-        const limit = p.hard ? 3.2 : 5.5
-        if (vn < -limit || p.hard && speed > 38 || p.name === 'wing' && speed > 62 || nrm.y < 0.72 && speed > 25) { this.crash('impact', speed, p.name); return }
+        const limit = p.hard ? 3.2 : stuck && p.name === 'wing' ? 13 : 5.5, soft = sliding && (p.name === 'wing' || p.name === 'nose' || p.name === 'tail') || stuck && p.name === 'wing'
+        if (vn < -limit || !soft && (p.hard && speed > 38 || p.name === 'wing' && speed > 62) || nrm.y < 0.72 && speed > 25) { this.crash('impact', speed, p.name); return }
         this.damaged = true
         this.events.push({type: 'scrape', part: p.name, speed})
       }
@@ -490,13 +493,14 @@ export class Aircraft {
       if (slide > 8) this.events.push({type: 'sparks', x: px, y: hg, z: pz, slide})
     }
 
-    if (loaded && !this.wow) {
+    const belly = !loaded && this.points.some(p => p.on && p.name === 'belly')
+    if ((loaded || belly) && !this.wow) {
       if (this.airTime > 1.5) {
         this.touch = {sink: -this.vel.y, speed, time: this.time, g: 1}
-        this.events.push({type: 'touchdown', sink: -this.vel.y, speed})
+        this.events.push({type: 'touchdown', sink: -this.vel.y, speed, belly})
       }
     }
-    this.wow = loaded
+    this.wow = loaded || belly
   }
 }
 

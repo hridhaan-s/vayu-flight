@@ -34,7 +34,7 @@
 {"id": 33, "text": "EJECT: pull the yellow handle twice, or press Backspace twice. The canopy goes, the seat rocket fires, then the drogue and the main chute. The tower scrambles the rescue helicopter and your jet flies on without you. It works from the runway too. Too low, too fast or upside down and it does not end well."},
 {"id": 34, "text": "After a crash or an ejection there are now Fly again, World map and Main menu buttons, so a tablet needs no keyboard."},
 {"id": 35, "text": "HOME: rebuilt as a flying programme. Sorties down the left, the jet and its data plate on the right, base, time and sky along the bottom. Free flight can now start on the runway, on final approach or already airborne. Arrow keys work, and it fits a phone held either way."},
-{"id": 36, "text": "ON THE BOARD, being built next: Emergency, Missions and Test pilot."},
+{"id": 36, "text": "ON THE BOARD, being built next: Missions and Test pilot."},
 {"id": 37, "text": "DOGFIGHT is live. Pick one to three bandits, how well they fly (Rookie, Veteran, Ace) and how it starts: head-on, on their six, or with one already behind you. They fly the same physics you do, they shoot, they launch heat-seekers and they flare yours."},
 {"id": 38, "text": "WEAPONS: Enter fires. Tab swaps between the gun and the heat-seekers. X drops flares. The key next to 1 picks the next bandit. Y is master arm. Each jet carries its real gun and round count, and its real short-range missile. On a tablet a FIRE button sits by your left thumb."},
 {"id": 39, "text": "HUD in a fight: a box on every bandit with range and closure, an arrow to the one you lost, a gun pipper that already includes lead and bullet drop (put it on the target and fire), and a missile ring that says SHOOT when it has a lock in range."},
@@ -42,5 +42,7 @@
 {"id": 41, "text": "Setup now has Ammunition: real load or unlimited."},
 {"id": 42, "text": "SCRAMBLE is live. You sit on the runway, engines running or cold, and a raid is 40 km out and coming for the base. Get airborne and stop them. If they reach the field first, it gets bombed, and the debrief says so."},
 {"id": 43, "text": "MUSIC is in. The MUSIC dial on the panel (or the ; key, or the note button on the home screen) picks a station: Auto, Afterburn, Thin Air, Yaman, or your own files. Auto stays calm while you cruise and switches to Afterburn when bandits show up. Music ducks under every radio call."},
-{"id": 44, "text": "RADIO CHANNELS: the COMM dial (or J) tunes All, Tower only, Fighter controller only, or Off. Missile warnings always get through. To play your own songs: Setup, Sound radio and music, My music. On a laptop you can also drop audio files onto the page."}
+{"id": 44, "text": "RADIO CHANNELS: the COMM dial (or J) tunes All, Tower only, Fighter controller only, or Off. Missile warnings always get through. To play your own songs: Setup, Sound radio and music, My music. On a laptop you can also drop audio files onto the page."},
+{"id": 45, "text": "EMERGENCY is live. Pick what breaks: engine fire, dead stick, hydraulics, gear jam, fuel leak, battle damage, or Surprise. You call Mayday, the Tower clears the circuit and talks you home, and the debrief tells you how you did."},
+{"id": 46, "text": "EMERGENCY tips: with an engine fire, shut down the burning engine (, or . on a twin) before it spreads. With both engines out, hold best glide speed and put the gear down late. If the gear will not come down, land on the belly, slow and flat. You can walk away from that."}
 ]

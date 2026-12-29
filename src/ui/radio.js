@@ -222,7 +222,7 @@ const LEAN = {slight: 'slightly ', well: 'well '}
 export function controller(set) {
   const CALL = 'Vayu 1'
   let field = null, phase = '', said = {}, clock = 0, far = 0, gap = 40, approach = 0, lastDist = 0, closing = 0, passes = 0
-  let roll = null, was = null, dive = 0, flown = 0
+  let roll = null, was = null, dive = 0, flown = 0, crisis = null
   const once = (key, fn) => { if (!said[key]) { said[key] = 1; fn() } }
   const wind = () => field.wind.kt < 2 ? 'wind calm' : 'wind ' + String(Math.round(field.wind.dir / 10) * 10).padStart(3, '0') + '° ' + Math.round(field.wind.kt) + ' kt'
   const cap = s => s[0].toUpperCase() + s.slice(1)
@@ -244,6 +244,7 @@ export function controller(set) {
     roll = null
     was = null
     dive = 0
+    crisis = null
     flown = field.start === 'ground' ? 0 : 20
     if (field.quiet) { phase = 'area'; return }
     if (!field.hasField) {
@@ -354,6 +355,50 @@ export function controller(set) {
     set.tx(par(), mark === 1 ? CALL + ', 1 km, ' + glide + ', ' + line + '. Look ahead and land.' : CALL + ', ' + mark + ' km from touchdown, ' + glide + ', ' + line + '.' + fix)
   }
 
+  const steer = s => String(Math.round((s.bearing + 180) % 360 / 5) * 5 % 360 || 360).padStart(3, '0')
+  const run = s => s.dist < 1500 ? 'overhead' : Math.max(1, Math.round(s.dist / 1000)) + ' km'
+
+  function mayday(m, s) {
+    if (!field) return
+    const word = m.pan ? 'Pan-pan' : 'Mayday'
+    crisis = {kind: m.reply, next: clock + 22, pan: !!m.pan, belly: false}
+    me(word + ', ' + word + ', ' + word + '. ' + (field.hasField ? field.name + ' Tower, ' : '') + CALL + ', ' + m.say + '.', 1.06, {rate: 1.14, now: true})
+    if (!field.hasField) { set.tx('CONTROL', CALL + ', Control, ' + word + ' copied. No runway near you that I know of. Squawk emergency.', 'tower', {pitch: 1.1, rate: 1.12}); return }
+    phase = 'emergency'
+    approach++
+    const fix = 'The field is ' + run(s) + ', steer ' + steer(s) + '. ', rwy = (field.start === 'ground' ? 'The runway is yours, either direction, ' : 'RWY ' + field.runway + ' is yours, ') + wind() + '. '
+    const reply = {
+      fire: rwy + 'Shut down the engine that is burning, then land when ready.',
+      bird: rwy + 'Land when ready.',
+      deadstick: fix + 'Land in any direction, ' + wind() + '.',
+      hydraulics: rwy + 'Full length is available.',
+      gear: 'Recycle the gear and say what you see.',
+      leak: fix + 'Straight in approved.',
+      damage: fix + rwy + 'Say when you have the field in sight.'
+    }[m.reply] || rwy
+    set.tx(twr(), CALL + ', ' + field.name + ' Tower, ' + word + ' copied. ' + reply, 'tower', {pitch: 1.1, rate: 1.14})
+    set.tx(twr(), 'All stations, ' + field.name + ' Tower. Emergency in progress. Clear the circuit and hold. Crash crew, take position.', 'tower', {pitch: 1.08, rate: 1.12})
+  }
+
+  function guide(s) {
+    const k = 'e' + approach
+    if (s.cone && s.dist < 7000 && s.agl < 900 && s.vs > -30) {
+      once(k + 'land', () => set.tx(twr(), CALL + ', cleared to land, ' + wind() + '. Crash crew is in position.', 'tower', {pitch: 1.06, rate: 1.08}))
+      if ((s.gear || crisis.belly) && !s.dead) talkdown(s)
+      return
+    }
+    if (clock < crisis.next || set.busy || s.dist < 2600 || s.agl < 120) return
+    crisis.next = clock + 24 + Math.random() * 8
+    const where = run(s) + ' to run, steer ' + steer(s) + '. '
+    if (s.dead) {
+      const need = s.dist / Math.max(60, s.over - 120), ld = field.glide || 9
+      if (need > ld * 1.04) set.tx(twr(), CALL + ', ' + where + 'You are too low to reach the field. If that does not change, eject while you have the height.', 'tower', {pitch: 1.18, rate: 1.16})
+      else if (need > ld * 0.78) set.tx(twr(), CALL + ', ' + where + 'It is tight. Hold best glide, keep the gear up until the runway is made.', 'tower', {pitch: 1.1, rate: 1.1})
+      else if (need < ld * 0.36 && s.dist < 16000) set.tx(twr(), CALL + ', ' + where + 'You are high. Lose it with a turn or the airbrake.', 'tower', {pitch: 1.04})
+      else set.tx(twr(), CALL + ', ' + where + 'You have the height.', 'tower', {pitch: 1.04})
+    } else set.tx(twr(), CALL + ', ' + where + ['The runway is clear.', 'Crash crew is in position.', crisis.kind === 'leak' || crisis.kind === 'fire' ? 'Keep it coming.' : 'No other traffic. Take your time.'][Math.random() * 3 | 0], 'tower', {pitch: 1.04})
+  }
+
   function update(s, dt) {
     if (!field) return
     clock += dt
@@ -402,7 +447,8 @@ export function controller(set) {
       }
       if (s.dist > 14000 && closing < 0) { phase = 'area'; far = 30000 }
     }
-    if (phase !== 'lineup' && !s.grounded && !set.busy && clock > gap && !s.tense) {
+    if (phase === 'emergency' && crisis && !s.grounded && !s.lost) guide(s)
+    if (phase !== 'lineup' && phase !== 'emergency' && !s.grounded && !set.busy && clock > gap && !s.tense) {
       clock = 0
       gap = 55 + Math.random() * 70
       chatter()
@@ -411,7 +457,13 @@ export function controller(set) {
 
   function landed(report) {
     if (!field || !field.hasField) return
+    const saved = phase === 'emergency'
     phase = 'down'
+    if (saved) {
+      crisis = null
+      set.tx(twr(), report.belly || report.bent ? CALL + ', Tower. You are down. Get out of the aircraft, crash crew is with you now.' : report.off ? CALL + ', Tower. You are down and stopped. Stay where you are, crash crew is coming to you.' : CALL + ', Tower. You are down. Beautifully done. Shut down where you are, crash crew is alongside.', 'tower', {pitch: 1.08, rate: 1.08})
+      return
+    }
     const n = report.score
     set.tx(twr(), n === null ? CALL + ', Tower. Confirm you are down off the runway? Crash crew is rolling.' : n >= 90 ? CALL + ', lovely landing. Welcome back.' : n >= 75 ? CALL + ', good landing. Vacate when able.' : n >= 55 ? CALL + ', landing noted. Vacate when able.' : CALL + ', that was a firm one. Have the aircraft checked.')
   }
@@ -469,5 +521,11 @@ export function controller(set) {
     if (field && field.hasField && phase === 'down') { phase = 'lineup'; said = {} }
   }
 
-  return {begin, update, landed, crashed, ejected, rolling, get phase() { return phase }}
+  return {
+    begin, update, landed, crashed, ejected, rolling, mayday,
+    say(text, extra) { if (field) set.tx(field.hasField ? twr() : 'CONTROL', CALL + ', ' + text, 'tower', {pitch: 1.08, rate: 1.1, ...extra}) },
+    report(text, extra) { if (field) me((field.hasField ? field.name + ' Tower, ' : 'Control, ') + CALL + ', ' + text, 1.04, extra) },
+    belly() { if (crisis) crisis.belly = true },
+    get phase() { return phase }
+  }
 }
