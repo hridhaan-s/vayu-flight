@@ -6,3 +6,5 @@ game.js
 VAYU*.html
 main.old.js
 *.log
+site/
+.vercel
