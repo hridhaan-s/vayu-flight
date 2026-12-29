@@ -24,7 +24,7 @@ export function controls(get,change){
  area.onpointerdown=e=>{
    if(!get().active||e.target!==area||drag)return
    e.preventDefault()
-   let look=e.button===2||e.shiftKey||e.pointerType==='touch'
+   let look=e.button===2||e.shiftKey||e.pointerType==='touch'||!!get().free
    if(!look&&e.button!==0)return
    area.setPointerCapture(e.pointerId)
    drag={id:e.pointerId,x:e.clientX,y:e.clientY,look,yaw,tilt}

@@ -172,7 +172,8 @@ export function terrain(scene, spot, options = {}) {
         if (along > -EDGE && along < s.len + EDGE && across < s.half + SIDE) return s.paved && along > -70 && along < s.len + 70 && across < s.half + 9 ? 0 : 3
       }
     }
-    return raw(x, z) < -0.6 ? 2 : 1
+    const r = raw(x, z)
+    return r < -0.6 || r < 0.5 && raw(x + 60, z) < 0.5 && raw(x - 60, z) < 0.5 && raw(x, z + 60) < 0.5 && raw(x, z - 60) < 0.5 ? 2 : 1
   }
 
   function strip(r) {

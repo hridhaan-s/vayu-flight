@@ -3,6 +3,7 @@ import {Aircraft} from './src/sim/fdm.js'
 import {specs as airframes} from './src/sim/specs.js'
 import {atmosphere} from './src/sim/atmosphere.js'
 import {crashFx} from './src/fx/crash.js'
+import {ejection} from './src/fx/eject.js'
 import {controls as flightInput} from './input'
 import {displayFlares} from './effects'
 import * as T from 'three'
@@ -117,7 +118,7 @@ function changeControl(action,value){
    }
  }
 }
-const input=flightInput(()=>({active:state==='air',throttle}),changeControl)
+const input=flightInput(()=>({active:state==='air'||state==='eject',free:state==='eject',throttle}),changeControl)
 let split=[0,0],engOn=[true,true],leverBurn=[false,false],apAlt=0,apHdg=0,altPinAt=-99,hdgPinAt=-99,hdgHold=false,ejectAt=-99
 const lever=i=>clamp(throttle+split[i],0,1)
 function levers(which,v,burn){
@@ -142,7 +143,9 @@ function knob(name,n){
  if(name==='hdg'){apHdg=((Math.round(apHdg)+n)%360+360)%360;hdgPinAt=elapsed}
 }
 let earth=null,pending=null,chosen=null,grounded=false,gearDown=false,flaps=0,spool=0,stall=false,vs=0,braking=false,night=false,hold=null,touchdown='',groundHeight=0
-const boom=crashFx(scene)
+const boom=crashFx(scene),seat=ejection(scene)
+let ghost=null,punchOut=null
+const where=p=>earth?{dist:Math.hypot(p.x-earth.x,p.z-earth.z),bearing:(Math.atan2(p.x-earth.x,-(p.z-earth.z))*deg+360)%360}:{}
 const air={
  ground(x,z){return Math.max(0,height(x,z))},
  surface(x,z){return earth?[0,1,2,0][earth.kind(x,z)]:height(x,z)<0?2:1},
@@ -152,7 +155,7 @@ const sims=planes.map((p,i)=>new Aircraft(airframes[i],air))
 let sim=sims[0],ias=0,note='',noteUntil=0,wreckAt=null,crashTime=0
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
-window.vayu={spy:null,get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
+window.vayu={spy:null,get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
 function lighting(){
  env.configure(zone,day,night);reflections(scene,night);earth?.show(night);labels()
 }
@@ -197,7 +200,7 @@ function depart(spot,back=()=>{}){
 }
 function trip(){
  let back=state==='home'?()=>{}:resume
- if(state==='air'||state==='crash')screen('paused')
+ if(state==='air'||state==='crash'||state==='eject')screen('paused')
  picker(dialog,chosen,spot=>depart(spot,back),back)
 }
 function freeStart(){
@@ -283,7 +286,7 @@ function wreck(reason,water){
  boom.fireball(pos,mode?forward.clone().multiplyScalar(speed):sim.vel,water,Math.max(0,height(pos.x,pos.z)),{dim:night?.28:day?1:.8,ground:height})
  jet.visible=false;shadow.visible=false;trails.forEach(o=>o.visible=false)
  burst(1100,60,4.5,3.4)
- coach.innerHTML='<b>'+reason+'</b> &nbsp; '+Math.round(speed*3.6)+' km/h  ·  R  fly again  ·  M  map  ·  Esc  menu'
+ coach.innerHTML='<b>'+reason+'</b> &nbsp; '+Math.round(speed*3.6)+' km/h'+(coarse?'':'  ·  R  fly again  ·  M  map  ·  Esc  menu')
  cam.clearViewOffset();$('#flight').classList.add('down')
  atc.crashed(earth?{water,dist:Math.hypot(pos.x-earth.x,pos.z-earth.z),bearing:(Math.atan2(pos.x-earth.x,-(pos.z-earth.z))*deg+360)%360}:{water})
  $('#flight').classList.remove('pit')
@@ -303,6 +306,7 @@ function crashView(dt){
  ctx.clearRect(0,0,w,h)
  if(crashTime<.5){ctx.fillStyle='rgba(255,236,200,'+(.75*(1-crashTime*2))+')';ctx.fillRect(0,0,w,h)}
  talking=comms.tick(dt);paint.talk(talking,w)
+ if(crashTime>2.4)$('#after').hidden=false
 }
 function advice(){
  let msg='',tap=deck.shown&&deck.touch
@@ -325,7 +329,7 @@ function advice(){
 
 function setSound(){
  $('#sound').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path d="'+(sound?'M16 8q4 4 0 8m3-11q6 7 0 14':'M17 9l5 6m0-6-5 6')+'"/></svg>'
- if(gain)gain.gain.setTargetAtTime(sound&&(state==='air'||state==='crash')?.32:0,audio.currentTime,.09)
+ if(gain)gain.gain.setTargetAtTime(sound&&(state==='air'||state==='crash'||state==='eject')?.32:0,audio.currentTime,.09)
 }
 function engine(){
  if(!window.AudioContext)return
@@ -375,17 +379,18 @@ function launch(){
 }
 $('#fly').onclick=launch
 function screen(s){
- state=s;input.stop();pilot={x:0,y:0};keys={};sx=sy=padX=padY=padR=0;deck.drop();$('#stick div').style.transform='';$('main').hidden=s!=='home';$('#flight').hidden=s==='home';setSound()
+ state=s;input.stop();pilot={x:0,y:0};keys={};sx=sy=padX=padY=padR=0;deck.drop();$('#after').hidden=true;$('#stick div').style.transform='';$('main').hidden=s!=='home';$('#flight').hidden=s==='home';setSound()
 }
 function home(){
- env.corridor(false);fireworks.reset();boom.reset();shadow.visible=false;earth?.dispose();earth=null;env.earth(null);gear.visible=false;$('#credits').textContent='';screen('home');jet.visible=true;gates.visible=false;cam.up.set(0,1,0);ctx.clearRect(0,0,w,h);trails.forEach(o=>o.visible=false);comms.reset()
+ env.corridor(false);fireworks.reset();boom.reset();seat.reset();ghost=null;shadow.visible=false;earth?.dispose();earth=null;env.earth(null);gear.visible=false;$('#credits').textContent='';screen('home');jet.visible=true;gates.visible=false;cam.up.set(0,1,0);ctx.clearRect(0,0,w,h);trails.forEach(o=>o.visible=false);comms.reset()
 }
-function resume(){screen(wreckAt?'crash':'air');try{speechSynthesis.resume()}catch{}}
+function resume(){screen(seat.active?'eject':wreckAt?'crash':'air');try{speechSynthesis.resume()}catch{}}
 function pause(){
  screen('paused');try{speechSynthesis.pause()}catch{}
  modal('Flight paused','',[['Resume',resume],['Controls',controls],['World map / Teleport',trip],['Simulator setup',()=>setup(pause)],['Time of day',()=>{cycle();pause()}],['Audio  ·  '+(sound?'On':'Off'),()=>{sound=!sound;labels();pause()}],['Restart',start],['Main menu',home]])
 }
 $('#pause').onclick=pause
+document.querySelectorAll('#after button').forEach(b=>b.onclick=()=>({again:start,map:trip,menu:home})[b.dataset.act]())
 dialog.oncancel=e=>{e.preventDefault();if(pending){dialog.querySelector('button').click();return}dialog.close();if(state==='paused')resume();else if(state==='end')home()}
 function finish(title,msg){
  screen('end');ding(920);modal(title,'<p>'+msg+'</p>',[['Fly again',start],...(mode===1?[['Choose lesson',()=>{home();launch()}]]:[]),['Main menu',home]])
@@ -403,7 +408,7 @@ const trails=[-1,1].map(s=>{
  g.setAttribute('position',new T.BufferAttribute(a,3));g.setAttribute('color',new T.Float32BufferAttribute(c,4))
  let o=new T.Line(g,new T.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false}));o.frustumCulled=false;scene.add(o);return o})
 function start(){
- engine();wreckAt=null;screen('air');view=0;input.reset();deck.reset();$('#flight').classList.remove('down')
+ engine();wreckAt=null;seat.reset();ghost=null;screen('air');view=0;input.reset();deck.reset();$('#flight').classList.remove('down')
  env.corridor(!mode&&!earth&&zone===0)
  airborne=0;landing=null;report=null;strain=redout=vapour=0;machWas=9;marks=null;surge=0;casWas=0
  lockedBurn=airbrake=false;flares=12;lastBurst=-10;followerBank=0;fireworks.reset();boom.reset();jet.visible=true
@@ -422,8 +427,81 @@ function start(){
 }
 function camera(){input.reset();view=(view+1)%3}
 function eject(){
- if(elapsed-ejectAt<3){note='SEAT STILL AT THE WORKSHOP  ·  FLY IT HOME';noteUntil=elapsed+3;ejectAt=-99}
- else{ejectAt=elapsed;note='EJECT ARMED  ·  PULL AGAIN TO GO';noteUntil=elapsed+3}
+ if(seat.active||state!=='air')return
+ if(elapsed-ejectAt>=3){ejectAt=elapsed;note='EJECT ARMED  ·  PULL AGAIN TO GO';noteUntil=elapsed+3;ding(880);return}
+ const glass=[];jet.traverse(o=>{if(o.isMesh&&o.material.isMeshPhysicalMaterial)glass.push(o)})
+ punchOut={kmh:ias*3.6,agl,sink:-vs,bank:Math.abs(bank)*deg,flat:up.y,ground:grounded}
+ jet.visible=true
+ seat.fire({pos,quat:rot,vel:sim.vel,forward,offset:new V(0,spec.length*.086-.72,-spec.length*.222+.12),glass})
+ ghost={down:false,roll:(Math.random()<.5?-1:1)*(.1+Math.random()*.16),az:yaw-1.15,spin:0,far:0,d:Math.min(19,cam.position.distanceTo(pos))}
+ trails.forEach(o=>o.visible=false);planes.find(p=>p.jet===jet).cone.visible=false
+ state='eject';input.stop();input.reset();keys={};sx=sy=padX=padY=padR=0;deck.drop();view=0
+ hold=null;level=false;hdgHold=false;report=null;landing=null
+ cam.clearViewOffset();$('#flight').classList.add('down');$('#flight').classList.remove('pit');coach.textContent=''
+ burst(3600,400,2.2,.14,'highpass');burst(1100,90,3.6,.9)
+ atc.ejected('out',where(pos))
+}
+function verdict(){
+ const o=punchOut,r=seat.result,rows=[],fast=o.kmh>1100,m=aviation?3.28084:1,u=aviation?' ft':' m'
+ rows.push(['Speed at ejection',aviation?Math.round(o.kmh/1.852)+' kt':Math.round(o.kmh)+' km/h',fast?2:o.kmh>850?1:0])
+ rows.push(['Height above ground',o.ground?'On the ground':Math.round(o.agl*m)+u,o.agl<60&&!o.ground?1:0])
+ rows.push(['Attitude',o.flat<-.2?'Inverted':o.bank>60?Math.round(o.bank)+'° bank':'Upright',o.flat<-.2?2:o.bank>60?1:0])
+ rows.push(['Sink rate',Math.max(0,o.sink).toFixed(1)+' m/s',o.sink>30?2:o.sink>12?1:0])
+ rows.push(['Main chute',r.opened?'Open at '+Math.round(r.opened.agl*m)+u:'Never opened',r.opened&&r.alive?0:2])
+ rows.push(['Landing',r.alive?r.sink.toFixed(1)+' m/s  ·  '+(r.water?'in the water':'on land'):'Not survivable',r.alive?(r.water?1:0):2])
+ rows.push(['Aircraft',ghost.down?'Destroyed':grounded?'Parked where you left it':'Still flying',ghost.down?2:1])
+ return {title:'EJECTION  ·  '+spec.name.toUpperCase(),score:null,bad:!r.alive,grade:!r.alive?'Outside the seat envelope':fast?'Alive, but hurting':r.water?'Wet, but alive':'Good chute',rows}
+}
+const seatWind=new V()
+function ejectView(dt){
+ elapsed+=dt
+ const g=ghost
+ if(!g.down){
+  ctl.pitch=damp(ctl.pitch,.05,.8,dt);ctl.roll=damp(ctl.roll,g.roll,.8,dt);ctl.yaw=0;ctl.hold=null;ctl.level=false;ctl.turn=null;ctl.assist=ctl.autoLevel=false;ctl.brake=ctl.airbrake=0
+  const n=Math.ceil(dt*90)
+  for(let i=0;i<n&&!g.down;i++){
+   sim.update(dt/n,ctl)
+   for(const e of sim.events){if(e.type==='crash'){g.down=true;g.water=e.kind==='water'}else if(e.type==='sparks')boom.sparks(e.x,e.y,e.z)}
+   sim.events.length=0
+  }
+  sync()
+  if(!g.down&&(env.hit(pos)||earth&&!grounded&&agl<450&&earth.hit(pos.x,pos.y,pos.z)))g.down=true
+  g.far=pos.distanceTo(seat.pos)
+  if(g.down){
+   boom.fireball(pos,sim.vel,g.water,Math.max(0,height(pos.x,pos.z)),{dim:night?.28:day?1:.8,ground:height})
+   jet.visible=false;trails.forEach(o=>o.visible=false);plumes(0,0,elapsed)
+   burst(700,50,4.2*clamp(1.6-g.far/2500,.15,1),3)
+   atc.ejected('jet',where(pos))
+   if(report){report=verdict();reportAt=elapsed-9}
+  }else{
+   gear.visible=gearFraction>.01
+   plumes(sim.eng.map(e=>Math.min(1,clamp((e.rpm-.62)/.38,0,1)+e.ab*.45)),sim.eng.map(e=>e.rpm>.98?e.ab:0),elapsed)
+  }
+ }
+ air.wind(seatWind,seat.pos,elapsed)
+ for(const e of seat.update(dt,{ground:air.ground,water:(x,z)=>air.surface(x,z)===2,wind:seatWind,rho:y=>{atmosphere(y,air0);return air0.rho},dust:(x,y,z)=>boom.puff(x,y,z,true)})){
+  if(e==='drogue')burst(1800,500,.7,.25,'bandpass')
+  if(e==='chute'){burst(260,70,2.4,.7);atc.ejected('chute')}
+  if(e==='land'){burst(160,50,1.6,.3);atc.ejected('land',where(seat.pos))}
+  if(e==='splash'){burst(900,200,1.8,.8);boom.puff(seat.pos.x,seat.pos.y,seat.pos.z,false);atc.ejected('water',where(seat.pos))}
+  if(e==='impact'){burst(140,40,2.6,.5);for(let i=0;i<4;i++)boom.puff(seat.pos.x,seat.pos.y,seat.pos.z,true);atc.ejected('lost',where(seat.pos))}
+ }
+ if(seat.result&&!report){report=verdict();reportAt=elapsed}
+ const f=seat.focus,phase=seat.phase
+ if(phase==='down'){const turn=seat.side-g.az-g.spin;g.spin+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*1.4))}
+ else if(phase==='chute')g.spin+=dt*.05
+ const az=g.az+g.spin+input.yaw,el=clamp((phase==='down'?.16:.22)+input.tilt,-1.25,1.35)
+ g.d=damp(g.d,seat.span*input.distance,phase==='chute'?1.3:2.6,dt)
+ cam.position.set(f.x-Math.sin(az)*Math.cos(el)*g.d,f.y+Math.sin(el)*g.d,f.z+Math.cos(az)*Math.cos(el)*g.d)
+ cam.position.y=Math.max(cam.position.y,Math.max(0,height(cam.position.x,cam.position.z))+1.6)
+ cam.up.set(0,1,0);cam.fov=damp(cam.fov,58,2,dt);cam.updateProjectionMatrix();g.lift=damp(g.lift||0,phase==='down'?2.7:0,1.5,dt);cam.lookAt(f.x,f.y+g.lift,f.z)
+ boom.update(dt);fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,0)
+ if(audio)updateAudio({power:g.down?0:spool*clamp(1-g.far/1800,0,1),speed:phase==='down'?0:phase==='chute'?46:seat.vel.length(),view:0,weight:spec.mass/25400,burn:0,brake:0,grounded:false,gearDown:false,t:elapsed,load:1})
+ ctx.clearRect(0,0,w,h)
+ talking=comms.tick(dt);paint.talk(talking,w)
+ if(report){paint.card(report,elapsed-reportAt,w,h);if(elapsed-reportAt>1.6)$('#after').hidden=false}
+ const m=aviation?3.28084:1,u=aviation?' ft':' m',high=Math.round(seat.agl*m)+u+' above ground'
+ coach.textContent=phase==='seat'?'EJECTING':phase==='drogue'?'DROGUE OUT  ·  '+high:phase==='chute'?(seat.open<1?'CHUTE OPENING':'GOOD CHUTE')+'  ·  '+high+'  ·  '+Math.max(0,-seat.vel.y).toFixed(1)+' m/s down'+(seat.rate>1.5?'  ·  time ×'+Math.round(seat.rate):''):(seat.result.alive?seat.result.water?'IN THE WATER  ·  DINGHY OUT':'DOWN SAFE':'NO CHUTE')+(coarse?'':'  ·  R  fly again  ·  M  map  ·  Esc  menu')
 }
 $('#cam').onclick=camera
 function command(code,soft){
@@ -465,14 +543,14 @@ function command(code,soft){
 onkeydown=e=>{
  if(dialog.open)return
  if(state==='home'){if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')launch();if(e.key==='?')controls();return}
- if(state==='crash'){if(e.code==='KeyR')start();if(e.code==='KeyM')trip();if(e.code==='Escape')pause();return}
+ if(state==='crash'||state==='eject'){if(e.code==='KeyR')start();if(e.code==='KeyM')trip();if(e.code==='Escape')pause();return}
  if(state!=='air')return
  e.preventDefault();keys[e.code]=1;if(e.repeat&&!/^(Minus|Equal|Bracket)/.test(e.code))return
  command(e.code)
  if(e.key==='?'){pause();controls()}
 }
 onkeyup=e=>keys[e.code]=0
-onblur=()=>{if(state==='air'||state==='crash')pause()}
+onblur=()=>{if(state==='air'||state==='crash'||state==='eject')pause()}
 let stick=$('#stick')
 stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove(e)}
 stick.onpointermove=e=>{
@@ -650,7 +728,7 @@ function vmarks(){
  const stop=Math.sqrt(Math.max(100,8.4*room/(1+4.2/Math.max(2,push))))
  return {v1:r5(Math.min(vr-20/3.6,stop)),vr,v2:r5(lof*1.08),ref:r5(Math.sqrt(q/sim.lift(.175,.2,flaps/2,1))*1.04)}
 }
-const comms=radio({audio:()=>audio,enabled:()=>sound,active:()=>chatter&&!mode&&!!earth&&(state==='air'||state==='crash')}),atc=controller(comms)
+const comms=radio({audio:()=>audio,enabled:()=>sound,active:()=>chatter&&!mode&&!!earth&&(state==='air'||state==='crash'||state==='eject')}),atc=controller(comms)
 function draw(){
  const pit=$('#flight').classList.contains('pit'),X=w/2,Y=h/2
  const sight=new V(0,0,-1).applyQuaternion(cam.quaternion),ct=new V(1,0,0).applyQuaternion(cam.quaternion),cu=new V(0,1,0).applyQuaternion(cam.quaternion)
@@ -717,6 +795,7 @@ function frame(now){
  }}
  if(state==='home'){hangar(now/1000);render()}
  else if(state==='crash'){crashView(dt);render()}
+ else if(state==='eject'){ejectView(dt);render()}
  else if(state==='air'){
  pilot=input.sample(dt)
  let n=Math.ceil(dt*90)

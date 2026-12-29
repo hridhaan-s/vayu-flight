@@ -184,7 +184,7 @@ export function createHud(c) {
     c.beginPath(); c.roundRect(left, top, W, H, 5); c.fill(); c.stroke()
     c.strokeStyle = 'rgba(141,255,184,.2)'; seg(left + 18 * size, top + 62 * size, right - 18 * size, top + 62 * size)
     txt(r.title, left + 18 * size, top + 25 * size, 13, 'left', DIM)
-    txt(r.grade, left + 18 * size, top + 50 * size, 22, 'left', GREEN)
+    txt(r.grade, left + 18 * size, top + 50 * size, 22, 'left', r.bad ? RED : GREEN)
     if (r.score !== null) txt(String(r.score), right - 18 * size, top + 50 * size, 38, 'right', r.score >= 75 ? GREEN : r.score >= 55 ? AMBER : RED)
     r.rows.forEach((row, i) => {
       const y = top + (86 + i * 25) * size
@@ -229,6 +229,7 @@ export function createHud(c) {
   }
 
   draw.talk = talk
+  draw.card = (report, age, w, h) => { c.save(); c.textBaseline = 'middle'; card({report, reportAge: age, h}, w / 2); c.restore() }
   return draw
 
   function draw(d) {

@@ -30,5 +30,7 @@
 {"id": 29, "text": "COCKPIT: the panel is rebuilt as real hardware. A stick you can drag, throttle levers, a rudder bar, gear and flap levers, toggle switches, rotary knobs and warning lamps. Each control shows its keyboard key. N hides it."},
 {"id": 30, "text": "TWIN ENGINES: the Su-30MKI and Rafale now run two separate engines. Grab one throttle lever to split them, or shut one down with the , and . keys. The jet yaws toward the dead engine, like the real thing."},
 {"id": 31, "text": "AUTOPILOT: altitude hold has a selector knob ([ and ] keys) and there is a new heading hold on K with its own knob (- and = keys). Both show as bugs on the HUD."},
-{"id": 32, "text": "iPAD: on a tablet the panel switches to a touch layout. Stick under your right thumb, throttles under your left. Setup has a Cockpit panel option if you want to force either layout."}
+{"id": 32, "text": "iPAD: on a tablet the panel switches to a touch layout. Stick under your right thumb, throttles under your left. Setup has a Cockpit panel option if you want to force either layout."},
+{"id": 33, "text": "EJECT: pull the yellow handle twice, or press Backspace twice. The canopy goes, the seat rocket fires, then the drogue and the main chute. The tower scrambles the rescue helicopter and your jet flies on without you. It works from the runway too. Too low, too fast or upside down and it does not end well."},
+{"id": 34, "text": "After a crash or an ejection there are now Fly again, World map and Main menu buttons, so a tablet needs no keyboard."}
 ]

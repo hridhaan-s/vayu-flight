@@ -430,9 +430,39 @@ export function controller(set) {
     shout(who, 'All stations, ' + field.name + ' Tower. Emergency in progress. Stay off this frequency!', 1.2, 1.16)
   }
 
+  function ejected(stage, s = {}) {
+    if (!field) return
+    const who = field.hasField ? twr() : 'CONTROL', base = field.hasField ? field.name + ' Tower' : 'Control'
+    const mate = said.mate || TRAFFIC[Math.random() * TRAFFIC.length | 0] + ' ' + (2 + Math.floor(Math.random() * 3)), spot = s.dist != null ? place(s) : ''
+    const shout = (text, pitch, rate, sfx) => set.tx(who, text, 'tower', {panic: true, pitch, rate, sfx})
+    const wing = (text, extra) => set.tx(mate.toUpperCase(), text, 'pilot', {pitch: 0.92, ...extra})
+    if (stage === 'out') {
+      set.reset()
+      phase = 'lost'
+      said = {}
+      me('Mayday, Mayday, Mayday! ' + CALL + ' ejecting, ejecting!', 1.2, {panic: true, rate: 1.3})
+      shout(CALL + ', ' + base + ', Mayday copied! Crash crew and rescue helicopter, scramble! Scramble!', 1.36, 1.32, 'siren')
+    }
+    said.mate = mate
+    if (stage === 'chute') wing(base + ', ' + mate + '. Good chute, good chute. I have the pilot in sight, orbiting overhead.', {rate: 1.04})
+    if (stage === 'jet') set.tx(who, 'All stations, the aircraft is down' + (spot ? ' ' + spot : '') + '. The pilot is out.', 'tower', {pitch: 1.1, rate: 1.1})
+    if (stage === 'land') {
+      wing(base + ', ' + mate + '. Pilot is down' + (spot ? ' ' + spot : '') + ', standing and waving.')
+      set.tx(who, mate + ', copied. Rescue 1 is airborne. ' + CALL + ', stay with your chute.', 'tower', {pitch: 1.05})
+    }
+    if (stage === 'water') {
+      wing(base + ', ' + mate + '. Pilot is in the water' + (spot ? ' ' + spot : '') + '. Dinghy is out.')
+      shout('Rescue 1, expedite! Survivor in the water!', 1.2, 1.2)
+    }
+    if (stage === 'lost') {
+      wing(base + ', ' + mate + '. No chute. I say again, no chute.', {pitch: 0.88, rate: 0.92})
+      shout('All stations, ' + base + '. Emergency in progress. Stay off this frequency!', 1.2, 1.16)
+    }
+  }
+
   function rolling() {
     if (field && field.hasField && phase === 'down') { phase = 'lineup'; said = {} }
   }
 
-  return {begin, update, landed, crashed, rolling, get phase() { return phase }}
+  return {begin, update, landed, crashed, ejected, rolling, get phase() { return phase }}
 }
