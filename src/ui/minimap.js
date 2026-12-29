@@ -63,6 +63,21 @@ export function minimap() {
         c.fillText(f.code, lx, ly - 10)
       }
     }
+    if (d.foes) for (const f of d.foes) {
+      let fx = (f.x * cos + f.z * sin) / k, fy = (-f.x * sin + f.z * cos) / k
+      const far = Math.hypot(fx, fy), edge = r - 9
+      if (far > edge) { fx *= edge / far; fy *= edge / far }
+      c.save()
+      c.translate(fx, fy)
+      if (f.shot) { c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, 2.2, 0, 7); c.fill() }
+      else {
+        c.rotate(f.hdg - d.yaw)
+        c.fillStyle = '#ff5d3f'; c.strokeStyle = 'rgba(3,12,20,.9)'; c.lineWidth = 2
+        c.beginPath(); c.moveTo(0, -7.5); c.lineTo(-5.5, 6); c.lineTo(5.5, 6); c.closePath(); c.stroke(); c.fill()
+        if (f.focus) { c.strokeStyle = '#ff5d3f'; c.lineWidth = 1.2; c.beginPath(); c.arc(0, 0, 11, 0, 7); c.stroke() }
+      }
+      c.restore()
+    }
     c.restore()
     c.save()
     c.translate(d.x, d.y)

@@ -34,5 +34,10 @@
 {"id": 33, "text": "EJECT: pull the yellow handle twice, or press Backspace twice. The canopy goes, the seat rocket fires, then the drogue and the main chute. The tower scrambles the rescue helicopter and your jet flies on without you. It works from the runway too. Too low, too fast or upside down and it does not end well."},
 {"id": 34, "text": "After a crash or an ejection there are now Fly again, World map and Main menu buttons, so a tablet needs no keyboard."},
 {"id": 35, "text": "HOME: rebuilt as a flying programme. Sorties down the left, the jet and its data plate on the right, base, time and sky along the bottom. Free flight can now start on the runway, on final approach or already airborne. Arrow keys work, and it fits a phone held either way."},
-{"id": 36, "text": "ON THE BOARD, being built next: Dogfight, Scramble, Emergency, Missions and Test pilot."}
+{"id": 36, "text": "ON THE BOARD, being built next: Scramble, Emergency, Missions and Test pilot."},
+{"id": 37, "text": "DOGFIGHT is live. Pick one to three bandits, how well they fly (Rookie, Veteran, Ace) and how it starts: head-on, on their six, or with one already behind you. They fly the same physics you do, they shoot, they launch heat-seekers and they flare yours."},
+{"id": 38, "text": "WEAPONS: Enter fires. Tab swaps between the gun and the heat-seekers. X drops flares. The key next to 1 picks the next bandit. Y is master arm. Each jet carries its real gun and round count, and its real short-range missile. On a tablet a FIRE button sits by your left thumb."},
+{"id": 39, "text": "HUD in a fight: a box on every bandit with range and closure, an arrow to the one you lost, a gun pipper that already includes lead and bullet drop (put it on the target and fire), and a missile ring that says SHOOT when it has a lock in range."},
+{"id": 40, "text": "GETTING HIT: a fighter controller calls the fight on the radio and shouts when a missile is launched at you. Cut the afterburner, flares, break hard. Hits start fuel leaks, engine fires and heavy controls. Lose the jet and you have until it hits the ground to eject."},
+{"id": 41, "text": "Setup now has Ammunition: real load or unlimited."}
 ]

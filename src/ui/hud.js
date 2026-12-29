@@ -124,6 +124,73 @@ export function createHud(c) {
     }
   }
 
+  function alert(d, X, Y, view) {
+    const m = d.fight && d.fight.threats[0]
+    if (!m || Math.floor(d.t * 5) % 2) return
+    txt('MISSILE  ' + m.clock + " O'CLOCK" + (m.high > 0 ? '  HIGH' : m.high < 0 ? '  LOW' : ''), X, Y - view * .2 - (d.warn ? 34 * size : 0), 26, 'center', RED)
+  }
+
+  function combat(d, X, Y, view, rx, ry) {
+    const f = d.fight, R = view * .3 + 34 * size, blink = Math.floor(d.t * 5) % 2 === 0
+    for (const t of f.contacts) {
+      if (!t.on) continue
+      const s = (t.focus ? 15 : 9) * size
+      alpha(t.dead ? .45 : 1)
+      c.strokeRect(t.x - s, t.y - s, s * 2, s * 2)
+      if (t.dead) { seg(t.x - s, t.y - s, t.x + s, t.y + s); seg(t.x + s, t.y - s, t.x - s, t.y + s) }
+      else if (t.focus) {
+        txt(t.label, t.x, t.y + s + 16 * size, 13)
+        txt(t.rate, t.x, t.y + s + 31 * size, 12, 'center', DIM)
+      }
+    }
+    alpha(1)
+    const lost = f.contacts.find(t => t.focus && !t.on && !t.dead)
+    if (lost) {
+      const cx = Math.cos(lost.ang), cy = Math.sin(lost.ang)
+      c.save(); c.translate(X + cx * R, Y + cy * R); c.rotate(lost.ang)
+      c.beginPath(); c.moveTo(13, 0); c.lineTo(-5, -7.5); c.lineTo(-5, 7.5); c.closePath(); c.stroke()
+      seg(-5, 0, -24, 0)
+      c.restore()
+      txt(Math.round(lost.off) + '°', X + cx * (R - 50 * size), Y + cy * (R - 50 * size) + 1, 15)
+      txt(lost.label, X + cx * (R - 50 * size), Y + cy * (R - 50 * size) + 16 * size, 12, 'center', DIM)
+    }
+    if (f.pip) {
+      const p = f.pip, r = 18 * size
+      c.beginPath(); c.arc(p.x, p.y, r, 0, 7); c.stroke()
+      c.beginPath(); c.arc(p.x, p.y, 1.7, 0, 7); c.fill()
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; seg(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, p.x + Math.cos(a) * (r + 5), p.y + Math.sin(a) * (r + 5)) }
+      if (p.frac != null) {
+        c.lineWidth = 3.4
+        if (p.hot) c.strokeStyle = AMBER
+        c.beginPath(); c.arc(p.x, p.y, r - 4.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.02, Math.min(1, p.frac))); c.stroke()
+        c.lineWidth = 1.6; c.strokeStyle = GREEN
+        if (p.hot && blink) txt('IN RANGE', p.x, p.y - r - 12 * size, 13, 'center', AMBER)
+      }
+    }
+    if (f.ring) {
+      const q = f.ring
+      if (!q.state) { c.setLineDash([5, 7]); c.beginPath(); c.arc(q.x, q.y, 44 * size, 0, 7); c.stroke(); c.setLineDash([]) }
+      else {
+        const r = 27 * size
+        if (q.state === 1) c.setLineDash([7, 5])
+        c.beginPath(); c.arc(q.x, q.y, r, 0, 7); c.stroke()
+        c.setLineDash([])
+        if (q.state === 2) {
+          c.beginPath(); c.moveTo(q.x, q.y - r); c.lineTo(q.x + r, q.y); c.lineTo(q.x, q.y + r); c.lineTo(q.x - r, q.y); c.closePath(); c.stroke()
+          if (q.shoot && blink) txt('SHOOT', q.x, q.y - r - 12 * size, 18, 'center', AMBER)
+        }
+      }
+    }
+    for (const m of f.threats.slice(0, 2)) {
+      c.save(); c.translate(X + Math.cos(m.ang) * (R - 16 * size), Y + Math.sin(m.ang) * (R - 16 * size)); c.rotate(m.ang)
+      c.strokeStyle = RED; c.lineWidth = 2.6
+      c.beginPath(); c.moveTo(-7, -9); c.lineTo(5, 0); c.lineTo(-7, 9); c.stroke()
+      c.restore()
+    }
+    c.strokeStyle = GREEN; c.lineWidth = 1.6
+    if (!f.touch) txt(f.armed ? f.text : 'SAFE', rx, ry, 15, 'right', f.armed ? f.empty ? AMBER : GREEN : DIM)
+  }
+
   function bar(x, y, w, f, col) {
     c.save(); c.shadowColor = 'transparent'
     c.fillStyle = 'rgba(141,255,184,.2)'; c.fillRect(x, y, w, 4)
@@ -242,6 +309,7 @@ export function createHud(c) {
     if (d.hud === 2) {
       c.shadowColor = 'rgba(2,12,8,.9)'; c.shadowBlur = 3; c.shadowOffsetY = 1
       if (d.warn && Math.floor(d.t * 4) % 2 === 0) txt(d.warn, X, Y - view * .2, 28, 'center', RED)
+      alert(d, X, Y, view)
       if (d.report) card(d, X)
       talk(d.comms, w)
       c.shadowBlur = c.shadowOffsetY = 0
@@ -264,6 +332,8 @@ export function createHud(c) {
       txt((d.vs >= 0 ? '+' : '−') + Math.abs(d.vs).toFixed(d.vsUnit === 'M/S' ? 1 : 0) + ' ' + d.vsUnit, rx, by + (d.showAgl ? 20 * size : 0), 15, 'right')
     }
     if (!d.top) marks(d, X, Y)
+    if (d.fight && !d.top) combat(d, X, Y, view, rx, by + (full ? 40 * size : 0))
+    alert(d, X, Y, view)
     if (d.warn && Math.floor(d.t * 4) % 2 === 0) txt(d.warn, X, Y - view * .2, 28, 'center', RED)
     else if (d.cue && !d.warn) {
       alpha(Math.max(0, Math.min(1, d.cue.left * 3)))

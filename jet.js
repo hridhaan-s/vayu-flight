@@ -78,8 +78,9 @@ export const types=[
  {name:'Tejas Mk 1',length:13.2,span:8.2,mass:9600,area:38.4,dry:54,ab:85,roll:3.1,maxG:8},
  {name:'Mirage 2000',length:14.3,span:9.1,mass:10300,area:41,dry:64,ab:98,roll:3.35,maxG:9}
 ]
-export function fleet(){
- return types.map((spec,index)=>{
+export function build(index){
+ const spec=types[index]
+ {
  let {jet,flames}=index===3?mirage():aircraft()
  if(index===1||index===2){
  const twin=index===1
@@ -131,7 +132,24 @@ export function fleet(){
  if(index!==3)jet.scale.set(spec.span/(index?15:15.12),spec.length/22.2,spec.length/22.2)
  jet.traverse(o=>{if(o.material?.isMeshStandardMaterial){o.material.metalness=.68;o.material.roughness=.26;o.material.envMapIntensity=1.14}})
  return {jet,flames,spec,gear,plumes:nozzles(jet,flames)}
- })
+ }
+}
+export const fleet=()=>types.map((spec,index)=>build(index))
+const MARKS=[0xff7818,0xff7616,0xffffff,0x158346,0x118b42]
+export function hostile(index,tone=0){
+ const made=build(index),coats=[[0x2b2f33,0x4d4a3f,0x7c7460,0x9a8f76],[0x24282d,0x3c4a44,0x5d6f63,0x8a9486],[0x26262a,0x4a4744,0x77736d,0xa09a90]][tone%3],paint=new Map()
+ for(const o of [...made.jet.children]){
+ const m=o.material
+ if(!m||made.flames.includes(o))continue
+ if(o.isLine){m.color.set(0x15171a);continue}
+ if(o.isMesh&&(m.map&&m.isMeshBasicMaterial||m.color&&MARKS.includes(m.color.getHex())&&!m.isMeshPhysicalMaterial)){made.jet.remove(o);continue}
+ if(m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial){
+ const hex=m.color.getHex()
+ if(!paint.has(hex)){const c=m.color,l=.3*c.r+.59*c.g+.11*c.b,k=m.clone();k.color.set(coats[l<.05?0:l<.16?1:l<.3?2:3]);k.metalness=.42;k.roughness=.5;paint.set(hex,k)}
+ o.material=paint.get(hex)
+ }
+ }
+ return made
 }
 export function reflections(scene,night){
  let c=document.createElement('canvas');c.width=1024;c.height=512

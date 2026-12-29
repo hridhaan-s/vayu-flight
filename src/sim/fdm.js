@@ -301,7 +301,8 @@ export class Aircraft {
       const want = c.hold != null ? Math.asin(clamp(clamp((c.hold - this.pos.y) * 0.28, -70, 70) / Math.max(speed, 40), -0.5, 0.5)) : 0
       const upright = Math.max(0, up.y)
       nCmd = clamp(n0 + clamp((want - Math.asin(sinG)) * 1.3 * speed / G, -1.6, 3.2) * upright * upright, nBot, nTop)
-    } else nCmd = stick >= 0 ? n0 + stick * (nTop - n0) : n0 + stick * (n0 - nBot)
+    } else if (c.g != null) nCmd = clamp(c.g, nBot, nTop)
+    else nCmd = stick >= 0 ? n0 + stick * (nTop - n0) : n0 + stick * (n0 - nBot)
     const aAir = this.solveAlpha((nCmd - lift0) / dyn, mach, this.flap, geL, -12 * D, aLim)
     const aGround = c.pitch > 0 ? c.pitch * s.alphaRot : c.pitch * 2 * D
     const aCmd = lerp(aAir, aGround, wowT)

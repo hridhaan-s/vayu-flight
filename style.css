@@ -115,3 +115,13 @@ main>footer{position:absolute;left:28px;right:28px;bottom:30px;display:flex;alig
 @media(orientation:portrait){main{background:linear-gradient(0deg,#040a12fa 0,#040a12f0 52%,#040a1200 70%),linear-gradient(180deg,#040a12b8 0,#040a1200 12%)}main>header{left:16px;right:16px;top:12px}main strong{font-size:28px}main strong span{display:none}#plate{left:16px;right:16px;width:auto;bottom:auto;top:calc(31vh - 6px)}#plate h2{font-size:clamp(34px,9.5vw,54px)}#quip{display:none}.who{align-items:center}#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px;margin-top:10px}#stats div:nth-child(n+4){display:none}#stats div{grid-template-columns:1fr;padding-top:8px}#stats span{grid-column:1}#stats dd{font-size:19px;margin-top:2px}#stats dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bay{left:16px;right:16px;width:auto;top:calc(31vh + 150px);bottom:150px}main>footer{left:16px;right:16px;bottom:30px;flex-direction:column;gap:8px}.location{flex:none;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}.location button{flex:1 0 auto;height:50px}#fly{width:100%;height:54px}.fine{left:16px;right:16px;bottom:8px;text-align:center}}
 @media(orientation:portrait) and (max-height:700px){#plate{top:26vh}#stats{display:none}#bay{top:calc(26vh + 78px);bottom:142px}}
 @media(prefers-reduced-motion:reduce){main *{transition:none!important}}
+#arms{position:absolute;left:14px;bottom:calc(var(--deck,0px) + 14px);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:2;touch-action:none}
+#flight:not(.decked) #arms{left:auto;right:74px;bottom:12px}
+#arms button{font:14px C;letter-spacing:.08em;color:#f3e9dc;background:#0a121ccc;border:1px solid #ff8a5c8c;-webkit-user-select:none;user-select:none;touch-action:none}
+#wpn{height:30px;padding:0 10px;border-radius:4px;min-width:74px}
+#fire{width:74px;height:74px;border-radius:50%;font-size:16px;border-width:2px}
+#fire.on{background:#ff5d3f;border-color:#ff5d3f;color:#10161c}
+#flight.down #arms{display:none}
+@media(pointer:fine){#arms{display:none}}
+@media(pointer:coarse) and (max-height:520px){#fire{width:62px;height:62px}#flight:not(.decked) #arms{right:64px;bottom:6px}}
+@media(pointer:coarse){#flight:not(.decked) #coach{bottom:auto;top:21%}}

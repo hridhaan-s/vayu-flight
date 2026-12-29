@@ -21,8 +21,8 @@ export function displayFlares(scene){
  void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(pixels*radius/max(1.,-p.z),1.,120.);a=alpha;}`,
  fragmentShader:`varying float a;uniform sampler2D tex;void main(){vec4 c=texture2D(tex,gl_PointCoord);gl_FragColor=vec4(c.rgb,a*c.a);}`})
  const smoke=new T.Points(geo,mat);smoke.frustumCulled=false;group.add(smoke)
- function launch(){
-   for(let i=0;i<6;i++)scheduled.push({wait:i*.172,k:i%3})
+ function launch(from){
+   for(let i=0;i<6;i++)scheduled.push({wait:i*.172,k:i%3,from})
  }
  function pair(position,forward,right,up,speed,k){
    for(let s of [-1,1]){
@@ -38,7 +38,7 @@ export function displayFlares(scene){
  function update(dt,pixels,position,forward,right,up,speed){
    for(let i=scheduled.length-1;i>=0;i--){
      let job=scheduled[i];job.wait-=dt
-     if(job.wait<=0){pair(position,forward,right,up,speed,job.k);scheduled.splice(i,1)}
+     if(job.wait<=0){const s=job.from;if(s)pair(s.pos,s.fwd,s.right,s.up,s.speed,job.k);else pair(position,forward,right,up,speed,job.k);scheduled.splice(i,1)}
    }
    let k=0
    for(let i=bursts.length-1;i>=0;i--){
@@ -60,5 +60,5 @@ export function displayFlares(scene){
    mat.uniforms.pixels.value=pixels
    geo.setDrawRange(0,k);if(k)xyz.needsUpdate=sizes.needsUpdate=op.needsUpdate=true
  }
- return {launch,update,reset(){scheduled.length=0;while(bursts.length)remove(0);geo.setDrawRange(0,0)}}
+ return {launch,update,bursts,reset(){scheduled.length=0;while(bursts.length)remove(0);geo.setDrawRange(0,0)}}
 }

@@ -917,6 +917,9 @@ export function panel(root, o) {
       x += gap
       x += push(x, y, sc, 50, d => 'FLARE ' + d.flares, 'X', d => d.flares < 1, AMBER, () => o.command('KeyX'))
       x += push(x, y, sc, 50, 'BRAKE', 'B', d => d.brake, AMBER, null, on => o.hold('KeyB', on))
+      x += flick(x, y, sc, 'ARM', 'Y', d => d.armed, () => o.command('KeyY'), 'arm')
+      x += push(x, y, sc, 34, d => d.weapon || 'GUN', 'TAB', d => d.armed, GREEN, () => o.command('Tab'))
+      x += push(x, y, sc, 36, 'FIRE', '↵', d => d.firing, RED, null, on => o.hold('Enter', on))
       let kx = 1052
       for (const [name, legend, code, lit] of [['VIEW', 'C', 'KeyC', d => d.view === 1], ['TOP', 'V', 'KeyV', d => d.view === 3], ['MAP', 'M', 'KeyM'], ['TIME', 'T', 'KeyT'], ['SKY', 'O', 'KeyO'], ['RESET', 'R', 'KeyR'], ['PAUSE', 'ESC', 'Escape'], ['HIDE', 'N', 'KeyN']]) kx += simkey(kx, 3, 1, name, legend, code, lit) + 3
       mfd(5, 6, 144, 167)
@@ -929,6 +932,7 @@ export function panel(root, o) {
       lamps(1216, 52, 2, 58.5, 17.4)
       eject(1336, 50, 26, 124)
     } else {
+      flick(x + gap, y, sc, 'ARM', null, d => d.armed, () => o.command('KeyY'), 'arm')
       simkey(8, 4, 1.35, 'HIDE', 'N', 'KeyN')
       simkey(60, 4, 1.35, 'VIEW', 'C', 'KeyC', d => d.view === 1)
       simkey(112, 4, 1.35, 'MAP', 'M', 'KeyM')
@@ -943,7 +947,7 @@ export function panel(root, o) {
       mfd(280, 66, 144, 172)
       instruments([484, 592, 700, 808, 916, 1024], 124, .93, [[1107, 97], [1163, 97], [1107, 152], [1163, 152]])
       lamps(432, 190, 7, 109, 24, 11)
-      eject(1204, 8, 156, 40)
+      eject(1242, 8, 118, 40)
       stick(1284, 150, 1.72)
     }
   }

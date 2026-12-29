@@ -241,6 +241,7 @@ export function controller(set) {
     was = null
     dive = 0
     flown = field.start === 'ground' ? 0 : 20
+    if (field.quiet) { phase = 'area'; return }
     if (!field.hasField) {
       phase = 'area'
       set.tx('CONTROL', CALL + ', Control, radar contact. No traffic to affect, the area is yours.')
