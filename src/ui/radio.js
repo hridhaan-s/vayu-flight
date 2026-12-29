@@ -398,7 +398,7 @@ export function controller(set) {
       }
       if (s.dist > 14000 && closing < 0) { phase = 'area'; far = 30000 }
     }
-    if (phase !== 'lineup' && !s.grounded && !set.busy && clock > gap) {
+    if (phase !== 'lineup' && !s.grounded && !set.busy && clock > gap && !s.tense) {
       clock = 0
       gap = 55 + Math.random() * 70
       chatter()

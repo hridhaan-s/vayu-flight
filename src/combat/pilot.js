@@ -102,6 +102,19 @@ export function brain(level, quirk = Math.random()) {
       return c
     }
 
+    if ((!foe || !foe.alive) && env.goal) {
+      want.set(env.goal.x - me.pos.x, 0, env.goal.z - me.pos.z)
+      const far = want.length()
+      if (far > 900) {
+        want.multiplyScalar(1 / far)
+        want.y = clamp((env.cruise - me.pos.y) / 2500, -0.2, 0.2)
+        steer(sim, me, want.normalize(), 4, false)
+        c.throttle = 0.93; c.ab = false; c.airbrake = 0
+        out.mode = 'ingress'
+        return c
+      }
+    }
+
     if (!foe || !foe.alive) {
       want.set(Math.cos(clock * 0.05), 0, Math.sin(clock * 0.05))
       want.y = clamp((env.cruise - me.pos.y) / 1500, -0.25, 0.25)

@@ -17,7 +17,7 @@ export function arena(o) {
   const v0 = new Vector3(), v1 = new Vector3(), v2 = new Vector3(), los = new Vector3()
   const stats = {kills: 0, fired: 0, hits: 0, shots: 0, struck: 0, taken: 0, evaded: 0, time: 0}
   let sim = null, spec = null, kit = null, rounds = 0, heaters = 0, weapon = 'GUN', armed = false, pull = false, gunT = 0, time = 0, active = false, free = false
-  let lock = null, lockTime = 0, tone = 0, pinned = null, pinUntil = 0, side = 1, cleanAt = 0, floor = 0, cruise = 4000, smokeT = 0, gunOn = false
+  let lock = null, lockTime = 0, tone = 0, pinned = null, pinUntil = 0, side = 1, cleanAt = 0, floor = 0, cruise = 4000, smokeT = 0, gunOn = false, goal = null, robot = null
   const env = {ground: (x, z) => Math.max(floor, o.world.ground(x, z)), threats: ord.missiles, time: 0, gun: null, ir: null, rounds: 0, heaters: 0, flares: 0, hp: 100, cruise: 4000, fuel: 1, busy: false, buddy: null}
 
   function clear() {
@@ -79,7 +79,9 @@ export function arena(o) {
     free = false
     armed = true
     floor = cfg.floor || 0
-    cruise = sim.pos.y
+    cruise = cfg.alt || sim.pos.y
+    goal = cfg.setup === 3 ? cfg.goal : null
+    robot = null
     const h = cfg.heading, f = v0.set(Math.sin(h), 0, -Math.cos(h)).clone(), r = v1.set(Math.cos(h), 0, Math.sin(h)).clone()
     const n = cfg.count, level = LEVELS[cfg.skill] || 'veteran'
     for (let i = 0; i < n; i++) {
@@ -88,7 +90,14 @@ export function arena(o) {
       const a = plane(type, i), m = model(type, i), wing = (i - (n - 1) / 2) * 700
       let x, z, y = sim.pos.y, head = h, speed = 250, sleep = 0
       if (cfg.setup === 1) { x = sim.pos.x + f.x * (1500 + i * 500) + r.x * wing * 0.5; z = sim.pos.z + f.z * (1500 + i * 500) + r.z * wing * 0.5; speed = sim.vel.length(); sleep = 7 + i * 3 }
-      else if (cfg.setup === 2) { x = sim.pos.x - f.x * (1400 + i * 600) + r.x * (wing * 0.5 + 150); z = sim.pos.z - f.z * (1400 + i * 600) + r.z * (wing * 0.5 + 150); speed = sim.vel.length() + 25; y += 120 }
+      else if (cfg.setup === 3) {
+        const far = cfg.far + i * 1100, br = cfg.bearing
+        x = goal.x + Math.sin(br) * far + Math.cos(br) * wing
+        z = goal.z - Math.cos(br) * far + Math.sin(br) * wing
+        y = cruise + (i % 2 ? 300 : 0)
+        head = br + Math.PI
+        speed = 265
+      } else if (cfg.setup === 2) { x = sim.pos.x - f.x * (1400 + i * 600) + r.x * (wing * 0.5 + 150); z = sim.pos.z - f.z * (1400 + i * 600) + r.z * (wing * 0.5 + 150); speed = sim.vel.length() + 25; y += 120 }
       else {
         const far = cfg.far || 9000
         x = sim.pos.x + f.x * (far + i * 900) + r.x * wing
@@ -102,7 +111,7 @@ export function arena(o) {
       const gear = loadout(a.spec.name, true)
       const b = {
         id: i + 1, name: 'BANDIT ' + (i + 1), sim: a, model: m, kit: gear, mind: brain(level), level, hp: 100, state: 'alive', rounds: gear.gun.rounds, heaters: level === 'rookie' ? 1 : 2, flares: level === 'rookie' ? 3 : 6,
-        gunT: 0, sleep, smoke: 0, fall: null, down: 0, seenAt: -9,
+        gunT: 0, sleep, smoke: 0, fall: null, down: 0, seenAt: -9, hunt: cfg.setup !== 3, bombed: false,
         body: {id: i + 1, pos: a.pos, vel: a.vel, quat: a.quat, fwd: new Vector3(0, 0, -1), right: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), was: a.pos.clone(), alive: true, heat: 1, hull: [a.spec.span * 0.47, 2.1, a.spec.length * 0.56], speed}
       }
       for (const e of a.eng) { e.limit = 1; e.out = false }
@@ -175,6 +184,16 @@ export function arena(o) {
         env.busy = ord.missiles.some(m => m.owner === b.body || b.level !== 'ace' && m.target === me)
         env.buddy = alive.length > 1 ? (alive[0] === b ? alive[1] : alive[0]).body : null
         let foe = me.alive ? me : null
+        env.goal = null
+        if (!b.hunt) {
+          const d = b.body.pos.distanceTo(me.pos), gx = goal.x - b.body.pos.x, gz = goal.z - b.body.pos.z
+          if (me.alive && (d < 8000 || d < 17000 && me.pos.y - floor > 600)) { for (const x of bandits) x.hunt = true; out.push({type: 'commit', range: d}) }
+          else {
+            foe = null
+            env.goal = goal
+            if (!b.bombed && gx * gx + gz * gz < 1500 * 1500) { b.bombed = true; b.hunt = true; out.push({type: 'strike', bandit: b}) }
+          }
+        }
         if (b.sleep > 0) {
           b.sleep -= dt
           if (foe && foe.pos.distanceTo(b.body.pos) < 700) b.sleep = 0
@@ -272,6 +291,31 @@ export function arena(o) {
       else if (cleanAt > 0 && time > cleanAt) { cleanAt = -1; out.push({type: 'clean'}) }
     }
     return out
+  }
+
+  function auto(level, dt) {
+    if (!robot || robot.level !== level) robot = {level, mind: brain(level), c: null, flare: false}
+    const t = focus()
+    env.goal = null
+    env.gun = kit.gun; env.ir = kit.ir; env.rounds = rounds; env.heaters = heaters; env.flares = 12; env.hp = 100; env.cruise = cruise
+    env.fuel = sim.fuel / sim.spec.fuelMax
+    env.busy = ord.missiles.some(m => m.owner === me)
+    env.buddy = null
+    env.time = time
+    robot.c = robot.mind.think(dt, sim, me, t && me.alive ? t.body : null, env)
+    const w = robot.mind.out
+    robot.flare = w.flare
+    if (weapon !== 'GUN') weapon = 'GUN'
+    trigger(w.fire && !!t)
+    if (w.launch && heaters > 0 && t) {
+      ord.launch(me, t.body, kit.ir, side)
+      side = -side
+      heaters--
+      stats.shots++
+      o.sound.launch()
+      out.push({type: 'fox', locked: true, bandit: t})
+    }
+    return robot
   }
 
   function trigger(on) {
@@ -402,7 +446,7 @@ export function arena(o) {
   }
 
   return {
-    begin, range, reset, step, frame, trigger, cycle, next, contacts, threats, sight, reach, focus, bandits, stats, me,
+    begin, range, reset, step, frame, trigger, cycle, next, contacts, threats, sight, reach, focus, auto, bandits, stats, me,
     lose() { me.alive = false; pull = false },
     quiet() { pull = false; if (gunOn) { gunOn = false; o.sound.gun(false) } if (tone) { tone = 0; o.sound.tone(0) } },
     arm(on) { armed = on ?? !armed; if (!armed) { pull = false; lock = null } return armed },

@@ -19,7 +19,10 @@ export function gci(set) {
     blind = 0
     live = true
     const group = COUNT[s.count] + (s.count > 1 ? ' bandits' : ' bandit')
-    if (s.setup === 1) {
+    if (s.setup === 3) {
+      say(CALL + ', Sentinel. Scramble, scramble, scramble. ' + group + ' inbound, bearing ' + brg(s.bearing) + ', ' + far(s.range) + ', high. Vector ' + brg(s.bearing) + ' and climb. Buster.', {pitch: 1.12, rate: 1.16})
+      me('Scrambling, ' + CALL + '.', {rate: 1.15})
+    } else if (s.setup === 1) {
       say(CALL + ', Sentinel. ' + group + ' on your nose, ' + far(s.range) + ', cold. Bandit has not seen you. Cleared hot.')
       me('Tally. ' + CALL + ' is in.')
     } else if (s.setup === 2) {
@@ -38,6 +41,10 @@ export function gci(set) {
       const t = s.threat
       set.call('missile', 'Missile. Missile.', {gap: 3, level: 3, show: 'MISSILE', hold: 2.5})
       if (gap('launch', 9)) say(CALL + ', missile launch' + (t ? ', ' + t.clock + " o'clock" : '') + '! Break ' + side(t ? t.clock : 6) + '! Flares, flares!', {panic: true, now: true, pitch: 1.3, rate: 1.32})
+    } else if (e.type === 'commit') {
+      say(CALL + ', bandits are committing on you. ' + far(e.range) + '. Cleared hot.', {rate: 1.12})
+    } else if (e.type === 'strike') {
+      if (gap('strike', 20)) say(CALL + ', bandits are over the field! The base is taking hits! Get them off us!', {panic: true, now: true, pitch: 1.28, rate: 1.26})
     } else if (e.type === 'evaded') { if (gap('evaded', 6)) say(pick(['Missile defeated. Good break.', 'It has gone ballistic. Get back in.', 'Missile trashed. Get back on the bandit.'])) }
     else if (e.type === 'trashed') { if (gap('trashed', 8)) say(pick(['Bandit flared it. Missile is trashed.', 'No joy on that shot. Reattack.'])) }
     else if (e.type === 'tag') { if (e.mine && gap('tag', 7)) me(pick(['Good hits.', 'Hits on the bandit.', 'Bandit is smoking.']), {rate: 1.12}) }
@@ -58,6 +65,10 @@ export function gci(set) {
     if (!live) return
     clock += dt
     if (!s.focus) return
+    if (s.focus.range > 12000) {
+      if (clock > 16 && gap('braa', 24)) say(pick(['Bandits', 'Group']) + ' bearing ' + brg(s.focus.bearing) + ', ' + far(s.focus.range) + (s.grounded ? '. Expedite your departure.' : s.focus.high > 0 ? ', high.' : s.focus.high < 0 ? ', low.' : '.'))
+      return
+    }
     blind = s.focus.off > 1.05 ? blind + dt : 0
     if (blind > 7 && clock > 14 && gap('picture', 13) && !s.threat) {
       const c = s.focus
