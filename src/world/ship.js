@@ -219,6 +219,34 @@ export function carrier(scene, land, options = {}) {
   blast.rotation.x = -.9
   blast.visible = false
   marks.renderOrder = 3
+  let lamps = null, spark = null
+  if (options.glow) {
+    const pos = [], hue = [], put = (x, y, z, r, g, b, size) => { pos.push(x, y, z); hue.push(r, g, b, size * 3.2) }
+    for (let z = -125; z <= 125; z += 10) for (const c of [PORT, STAR]) { const x = edge(c, z); put(x - Math.sign(x) * .5, H + rise(x, z) + .3, z, .4, .58, 1, .8) }
+    for (let a = 6; a < LANE.length; a += 9) { const p = along(a); put(p[0], H + .3, p[1], 1, .96, .86, .85) }
+    for (let a = 4; a < LANE.length; a += 20) for (const side of [-1, 1]) { const p = along(a, side * LANE.half); put(p[0], H + .3, p[1], 1, .9, .7, .7) }
+    for (let c = -LANE.half; c <= LANE.half; c += 3.1) { const p = along(1, c); put(p[0], H + .3, p[1], .2, 1, .35, 1) }
+    for (let y = 1; y < 9; y++) put(LANE.x, H - .6 - y, 131.3, 1, .14, .1, 1.1)
+    for (const x of [-2.2, -1.5, -.8, .8, 1.5, 2.2]) put(-30.8 + x, H + 1.5, 44.4, .2, 1, .35, .9)
+    put(27, H + 41.8, -8, 1, .1, .08, 1.3)
+    put(27.4, H + 24.2, 18.5, 1, .1, .08, 1)
+    for (const z of [-20, -4, 12, 26]) put(21.4, H + 13.6, z, 1, .8, .5, 1.5)
+    put(-7.5, H + 6.4, -130.5, 1, .7, .2, 1)
+    put(7.5, H + 6.4, -130.5, 1, .7, .2, 1)
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    geo.setAttribute('hue', new T.Float32BufferAttribute(hue, 4))
+    geo.setAttribute('slope', new T.Float32BufferAttribute(new Float32Array(pos.length / 3), 1))
+    lamps = new T.Points(geo, options.glow)
+    const one = new T.BufferGeometry()
+    one.setAttribute('position', new T.Float32BufferAttribute([-30.8, H + 1.5, 44.5], 3))
+    one.setAttribute('hue', new T.Float32BufferAttribute([1, .66, .15, 4.5], 4))
+    one.setAttribute('slope', new T.Float32BufferAttribute([0], 1))
+    spark = new T.Points(one, options.glow)
+    lamps.frustumCulled = spark.frustumCulled = false
+    lamps.renderOrder = spark.renderOrder = 4
+    group.add(lamps, spark)
+  }
   group.add(hull, plate, marks, wake, bar, ball, blast, ...wires, ...ropes)
   group.renderOrder = 2
   scene.add(group)
@@ -256,7 +284,7 @@ export function carrier(scene, land, options = {}) {
       if (lz > BOW && lz < STERN && lx > edge(PORT, lz) && lx < edge(STAR, lz) && y < H + rise(lx, lz) - 1.4) return 'the ship'
       return ''
     },
-    lens(v) { ball.position.y = H + 1.5 + Math.max(-1, Math.min(1, v)) * 1.15; ball.material.color.setHex(v < -.62 ? 0xff3b30 : 0xffb02e) },
+    lens(v) { ball.position.y = H + 1.5 + Math.max(-1, Math.min(1, v)) * 1.15; ball.material.color.setHex(v < -.62 ? 0xff3b30 : 0xffb02e); if (spark) spark.position.y = ball.position.y - H - 1.5 },
     shield(on) { blast.visible = on },
     cable(i, lx, lz) {
       wires.forEach((o, k) => { o.visible = k !== i })
@@ -272,6 +300,7 @@ export function carrier(scene, land, options = {}) {
     dispose() {
       scene.remove(group)
       for (const o of [hull, plate, marks, wake, bar, ball, blast, ...wires, ...ropes]) { o.geometry.dispose(); o.material.dispose() }
+      if (lamps) { lamps.geometry.dispose(); spark.geometry.dispose() }
     }
   }
   return self

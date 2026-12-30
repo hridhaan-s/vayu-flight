@@ -1148,7 +1148,7 @@ function flight(dt){
  }else{
    cam.quaternion.copy(follow);cam.rotateZ(-followerBank)
    cam.rotateY(input.yaw);cam.rotateX(-input.tilt)
-   perch+=((boat.live&&boat.lens&&!grounded?.47:0)-perch)*.035
+   perch+=((boat.live&&boat.lens&&!grounded?.14:0)-perch)*.035
    let elevation=(grounded?.14:.265)+perch
    cam.position.set(0,dist*elevation,dist).multiplyScalar(Math.max(1,.91*h/w)).applyQuaternion(cam.quaternion).add(pos)
    cam.position.y=Math.max(cam.position.y,Math.max(0,height(cam.position.x,cam.position.z))+1.7)

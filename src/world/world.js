@@ -13,7 +13,7 @@ export function world(scene, spot, options) {
   const land = terrain(scene, {lat, lon, airport: row}, options)
   const town = city(scene, land, options), lamps = beacons(scene, land), sky = clouds(scene, land), yard = airbase(scene, land, lamps.material, options)
   const shade = shadows(scene, land, {get stats() { const s = town.stats; s.version += yard.version * 4096; return s }}, town.reach)
-  const boat = spot.ship ? carrier(scene, land, options) : null
+  const boat = spot.ship ? carrier(scene, land, {...options, glow: lamps.material}) : null
   let sin = 0, cos = 1
   const self = {
     land, spot, angle: 0, length: 0, width: 0, ident: '', x: 0, z: 0,
