@@ -179,10 +179,10 @@ export function trouble() {
     if (!on || at < 0 || over) return ''
     if (real === 'fire') {
       const i = sim.eng.findIndex((e, k) => e.fire && !e.out && s.engOn[k])
-      if (i >= 0) return (twin ? (i ? 'RIGHT' : 'LEFT') + ' ENGINE FIRE  ·  ' + (s.tap ? 'FLICK ENG ' + (i ? 'R' : 'L') + ' DOWN' : 'PRESS ' + (i ? '.' : ',') + ' TO SHUT IT DOWN') : 'ENGINE FIRE  ·  LAND NOW, OR ' + (s.tap ? 'FLICK ENGINE DOWN' : 'PRESS I') + ' TO SHUT DOWN AND GLIDE')
+      if (i >= 0) return (twin ? (i ? 'RIGHT' : 'LEFT') + ' ENGINE FIRE  ·  ' + (s.tap ? 'FLICK ENG ' + (i ? 'R' : 'L') + ' DOWN' : s.thumb ? 'TAP •••, THEN ' + (i ? 'R' : 'L') + ' ENG OFF' : 'PRESS ' + (i ? '.' : ',') + ' TO SHUT IT DOWN') : 'ENGINE FIRE  ·  LAND NOW, OR ' + (s.tap ? 'FLICK ENGINE DOWN' : s.thumb ? 'TAP •••, THEN ENGINE OFF' : 'PRESS I') + ' TO SHUT DOWN AND GLIDE')
     }
     if (s.grounded) {
-      if (sim.fail.brakes < 1 && s.speed > 8) return 'WEAK BRAKES  ·  ' + (s.tap ? 'HOLD BRAKE' : 'HOLD B') + '  ·  USE THE WHOLE RUNWAY'
+      if (sim.fail.brakes < 1 && s.speed > 8) return 'WEAK BRAKES  ·  ' + (s.tap ? 'HOLD BRAKE' : s.thumb ? 'BRK ON' : 'HOLD B') + '  ·  USE THE WHOLE RUNWAY'
       return ''
     }
     if (real === 'gear' && s.agl < 260 && s.gear) return jam.limit != null ? 'BELLY LANDING  ·  SLOW AND FLAT  ·  HOLD IT OFF' : (jam.leg === 1 ? 'LEFT' : 'RIGHT') + ' MAIN IS UP  ·  HOLD THAT WING OFF THE RUNWAY'

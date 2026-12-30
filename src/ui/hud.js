@@ -208,7 +208,7 @@ export function createHud(c) {
   }
 
   function systems(d) {
-    const x = d.mapRight + 22, y = d.h - (d.earth ? 96 : 88), burn = d.ab
+    const x = d.mapRight + 22 + (d.pad ? 164 : 0), y = d.h - (d.earth ? 96 : 88), burn = d.ab
     txt('THR', x, y, 13, 'left', DIM); txt(burn ? 'AB' : Math.round(d.thr * 100) + '%', x + 96, y, 16, 'right', burn ? AMBER : GREEN)
     bar(x, y + 6, 96, burn ? 1 : d.thr, burn ? AMBER : GREEN)
     txt('RPM', x, y + 30, 13, 'left', DIM); txt(d.engine ? Math.round(d.rpm * 100) + '%' : 'OFF', x + 96, y + 30, 16, 'right', d.engine ? GREEN : AMBER)
@@ -226,7 +226,7 @@ export function createHud(c) {
     if (d.parking) rows.push(['PARK BRAKE', AMBER])
     if (d.hold != null) rows.push(['ALT HOLD  ' + Math.round(d.hold), GREEN])
     else if (d.level) rows.push(['LEVEL', GREEN])
-    rows.forEach((r, i) => txt(r[0], d.w - 26, d.h - (d.earth ? 34 : 22) - (rows.length - 1 - i) * 21, 15, 'right', r[1]))
+    rows.forEach((r, i) => txt(r[0], d.w - 26 - (d.pad ? 62 : 0), d.h - (d.earth ? 34 : 22) - (rows.length - 1 - i) * 21, 15, 'right', r[1]))
   }
 
   function frame(d) {
@@ -332,7 +332,7 @@ export function createHud(c) {
     if (!d.top && !d.free && !d.small) ladder(d, X, Y)
     const half = tape(d, X - side, Y, 1, d.speed, 10, 5, d.speedUnit === 'KM/H' ? .92 : 1.6, d.speedUnit, 74, d.bugs)
     tape(d, X + side, Y, -1, d.alt, d.altUnit === 'M' ? 20 : 100, 5, d.altUnit === 'M' ? .44 : .135, 'ALT ' + d.altUnit, 88, d.altBug)
-    const lx = X - side - 46 * size, rx = X + side + 46 * size, by = Y + half + 22 * size
+    const lx = d.thumbs ? X - side + 14 * size : X - side - 46 * size, rx = X + side + 46 * size, by = Y + half + 22 * size
     if (full) {
       txt('M ' + d.mach.toFixed(2), lx, by, 15, 'left')
       txt('G ' + d.g.toFixed(1), lx, by + 20 * size, 15, 'left', d.g > 8 ? AMBER : GREEN)

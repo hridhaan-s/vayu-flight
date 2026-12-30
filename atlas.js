@@ -15,6 +15,7 @@ export function picker(dialog,previous,go,cancel){
  dialog.showModal()
  const q=s=>dialog.querySelector(s),map=L.map(q('#chart'),{zoomControl:true,attributionControl:true}).setView([22,79],4)
  L.tileLayer(imagery,{maxZoom:19,maxNativeZoom:18,attribution:credit}).addTo(map)
+ map.attributionControl.setPrefix('Leaflet')
  let pin=null,spot=null,strips=[],request,pick=0
  const exact=new Map()
  const ends=a=>a[10].flatMap((r,i)=>[[i,0,r[0]],[i,1,r[3]]])
