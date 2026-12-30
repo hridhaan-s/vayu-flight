@@ -345,9 +345,9 @@ export function missions(o) {
           if (m.stage < 2 && m.set) { if (d < 600) m.man.wave(t); m.man.g.rotation.y = -Math.atan2(-dx, dz) }
         }
         m.puff -= dt
-        if (m.smoke && m.set && d < 7000 && m.puff <= 0) {
-          m.puff = .11
-          o.fx.smoke(sp.x - 6 + rnd(-.3, .3), sp.y + .6, sp.z + 4 + rnd(-.3, .3), rnd(-.5, .5), rnd(2.4, 4.2), rnd(-.5, .5), {r: 1.1, grow: 2.3, life: rnd(8, 12), a: .78, tint: [.98, .44, .1], drag: .55, rise: 1.5})
+        if (m.smoke && m.set && m.stage < 2 && d < 7000 && m.puff <= 0) {
+          m.puff = d < 160 ? .2 : .12
+          o.fx.smoke(sp.x - 6 + rnd(-.3, .3), sp.y + .6, sp.z + 4 + rnd(-.3, .3), rnd(-.5, .5), rnd(2.4, 4.2), rnd(-.5, .5), {r: 1.1, grow: 2.3, life: rnd(11, 16), a: .78, tint: [.98, .44, .1], drag: .55, rise: 1.6})
         }
       },
       home() {
