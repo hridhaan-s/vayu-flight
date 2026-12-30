@@ -899,6 +899,10 @@ function modal(title,copy,actions){
  if(focus)focus.focus({preventScroll:true})
  dialog.scrollTop=again?again.y:0
 }
+function about(){
+ modal('VAYU','<p>A fighter flight simulator that runs in a browser tab. Nothing to install.</p><div class="cols"><p class="steps"><b>Real flight physics</b>Six degrees of freedom, worked out 240 times a second. Stalls, engine failures, hard landings and crashes all happen for real reasons.</p><p class="steps"><b>The real Earth at true scale</b>Satellite imagery and real ground heights everywhere you fly, with 3D buildings in the cities.</p><p class="steps"><b>6,400 airfields</b>Take off from any of them, navigate to another and let its tower talk you down.</p><p class="steps"><b>Ten aircraft</b>Nine jets and an attack helicopter, each with its own flight model and weapons.</p><p class="steps"><b>A busy sky</b>Tower and radar on the radio, airliners and fighters around you, and a tanker that plugs in and refuels you in the air.</p><p class="steps"><b>More than free flight</b>Dogfights, scrambles, emergencies, carrier landings, missions, a test pilot mode, an academy and a time trial.</p></div><p class="credit">Made by <a href="https://hridhaan.me" target="_blank" rel="noopener">Hridhaan Sahay</a>. Open source at <a href="https://github.com/hridhaan-s/vayu-flight" target="_blank" rel="noopener">github.com/hridhaan-s/vayu-flight</a> under the MIT licence.<br>Fan-made. Not affiliated with the Indian Air Force.</p>',[['Close',()=>{}]])
+ dialog.classList.add('about')
+}
 function engage(back){
  const tap=coarse,fire=tap?'tap <i>FIRE</i>':'press <i>Enter</i>',swap=tap?'Tapping the weapon name':'<i>Tab</i>',flare=tap?'tap <i>FLARE</i>':'press <i>X</i>'
  modal('How to engage','<p class="steps"><b>1 · Find</b>The bandit wears an orange box. When it is off the screen an orange arrow points to it. Roll until the arrow points up, then pull back, and the box swings in front of you.</p><p class="steps"><b>2 · Missile</b>Works from about 5 km down to 400 m. Point your nose at the bandit. A growl means the missile can see it. When the growl turns into a steady tone and <i>SHOOT</i> flashes, '+fire+'. It locks best from behind, on the hot engines.</p><p class="steps"><b>3 · Gun</b>Works inside 800 m. '+swap+' switches between missile and gun. Put the dot of the gunsight on the bandit and '+(tap?'hold <i>FIRE</i>':'hold <i>Enter</i>')+' while <i>IN RANGE</i> shows.</p><p class="steps"><b>4 · Stay alive</b>When you hear <i>MISSILE</i>, '+flare+' for flares and turn hard. If a bandit sits behind you, roll on your side and pull.</p><p>The line at the bottom of the screen tells you the next move all the way through. First time? Choose <i>Drone</i> under They fly like. It flies gentle turns and never shoots back.</p>',[[back===launch?'Fly':'Back',back]])
@@ -937,6 +941,7 @@ function controls(){
  list.innerHTML=list.innerHTML.split('<br>').map(r=>'<span>'+r.replace(/<b>(.*)<\/b>/,(m,t)=>'<b>'+(t==='/'?'<kbd>/</kbd>':t).replace(/(^|\s)(Backspace|Enter|Space|Shift|Tab|Esc|0–9|[A-Z]|[↑↓←→;'`\\])(?=\s|,|$)/g,'$1<kbd>$2</kbd>')+'</b>')+'</span>').join('')
 }
 $('#controls').onclick=controls
+$('#about').onclick=$('main strong').onclick=about
 $('#log').onclick=logbook
 $('#sound').onclick=()=>{sound=!sound;labels();if(sound){engine();ding()}}
 $('#music').onclick=()=>{tunes.set(tunes.station+1,1);if(!sound)sound=true;engine();save();labels()}

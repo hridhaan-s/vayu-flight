@@ -6,6 +6,8 @@ VAYU is a fighter jet flight simulator that runs in a web browser. You fly one o
 
 Play it at https://vayu-flight.vercel.app. It works with a keyboard and mouse, a gamepad, and by touch on tablets and phones.
 
+Made by [Hridhaan Sahay](https://hridhaan.me). Open source under the MIT licence.
+
 Fan-made. Not affiliated with the Indian Air Force.
 
 For entertainment. Not for flight training or navigation.
@@ -277,3 +279,9 @@ Powered by Esri · Imagery © Esri, Maxar, Earthstar Geographics & contributors 
 ```
 
 Imagery and tile services have their own terms. Check them before hosting this publicly.
+
+## Licence
+
+VAYU's own code is open source under the MIT licence. See `LICENSE`. You can use it, change it and share it, as long as the copyright notice stays with it.
+
+The map imagery, ground heights, map data, airport data, libraries and typefaces listed above are not covered by that licence. They keep their own terms.

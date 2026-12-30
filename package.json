@@ -1,4 +1,6 @@
 {
+  "author": "Hridhaan Sahay",
+  "license": "MIT",
   "dependencies": {
     "@fontsource/barlow": "^6.0.1",
     "@fontsource/barlow-condensed": "^6.0.1",

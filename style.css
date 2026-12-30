@@ -194,3 +194,19 @@ dialog.keys>.main{float:right}
 @media(max-width:1250px){#hangar button{padding:0 9px;font-size:17px}}
 @media(orientation:portrait){.location{margin:0;width:100%}}
 #songline{margin:-4px 0 12px;color:var(--ivory);font:17px C}#songline:empty{display:none}
+#brand{display:flex;align-items:baseline;gap:18px;min-width:0}
+main strong{cursor:pointer}
+#about{height:auto;padding:0;gap:0;background:none;border-radius:0;font:16px C;color:var(--mute);white-space:nowrap}
+#about:hover{color:var(--ivory);background:none}
+#about span+span:before{content:'·';margin:0 9px;color:#ece6d670}
+.fine span+span:before{content:'·';margin:0 8px}
+.fine a,dialog p a{color:var(--ivory);text-decoration:underline;text-decoration-color:#ece6d666;text-underline-offset:3px}
+.fine a:hover,dialog p a:hover{text-decoration-color:var(--ivory)}
+dialog.about{width:min(720px,94%);padding:20px 24px}
+dialog.about p.steps{margin-bottom:9px}
+dialog.about .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;grid-column:1/-1}
+dialog.about>p{grid-column:1/-1}
+@media(max-width:640px){dialog.about .cols{grid-template-columns:1fr}}
+p.credit{margin:4px 0 12px;padding-top:11px;border-top:1px solid var(--faint);font:15px/1.45 B;color:var(--mute)}
+@media(max-width:1020px),(max-height:480px),(orientation:portrait){#about{display:none}}
+@media(orientation:portrait){.fine{bottom:1px;font-size:12px;line-height:14px}.fine span:first-child{display:block}.fine span:nth-child(2):before{display:none}}
