@@ -102,10 +102,10 @@ function render(){
  if(eye&&fight.bandits[eye[0]]){const b=fight.bandits[eye[0]].sim;cam.position.set(eye[1],eye[2],eye[3]).applyQuaternion(b.quat).add(b.pos);cam.up.set(0,1,0);cam.lookAt(b.pos);cam.updateMatrixWorld()}
  env.update(cam.position)
  if(earth){
- const s=earth.shared
+ const s=earth.shared,flying=state==='air'||state==='photo'&&!wreckAt&&!seat.active
  s.haze.value.copy(scene.fog.color);s.sun.value.copy(env.sun);s.glow.value.set(night?0x0a1626:day?0x5a5a5a:0xb86a2c)
- earth.tick(cam,state==='air'||state==='crash'?pos:cam.position,state==='air'?speed:0,state==='air'&&view!==1&&!spy?cam.position.distanceTo(pos)+spec.length*.8:1.2,frameTime)
- earth.shadow(renderer,cam,state==='air'?{jet,pos,agl,floor:height(pos.x,pos.z)}:null)
+ earth.tick(cam,flying||state==='crash'?pos:cam.position,state==='air'?speed:0,flying&&(view!==1||state==='photo')&&!spy?cam.position.distanceTo(pos)+spec.length*.8:1.2,state==='photo'?0:frameTime)
+ earth.shadow(renderer,cam,flying?{jet,pos,agl,floor:height(pos.x,pos.z)}:null)
  }
  renderer.render(scene,cam)
 }
@@ -733,7 +733,7 @@ function drawer(open){
 $('#more').onclick=e=>{e.stopPropagation();if(state==='air')drawer(tray.hidden)}
 function screen(s){
  fight.quiet()
- state=s;input.stop();pilot={x:0,y:0};keys={};sx=sy=padX=padY=padR=0;deck.drop();drawer(false);$('#after').hidden=true;$('#stick div').style.transform='';$('main').hidden=s!=='home';$('#flight').hidden=s==='home';setSound()
+ state=s;input.stop();pilot={x:0,y:0};keys={};sx=sy=padX=padY=padR=0;deck.drop();drawer(false);$('#after').hidden=true;$('#stick div').style.transform='';$('main').hidden=s!=='home';$('#flight').hidden=s==='home'||s==='photo';$('#photo').hidden=s!=='photo';setSound()
 }
 function home(){
  fight.reset();crisis.reset();ops.reset();lab.stop();$('#card').hidden=true;{const st=frames[plane];if(sim.spec!==st){sim.spec=st;sim.build()}}if(before){({day,night,weather}=before);before=null;lighting()}sentinel.stop();env.corridor(false);fireworks.reset();boom.reset();seat.reset();ghost=null;shadow.visible=false;earth?.dispose();earth=null;env.earth(null);gear.visible=false;$('#credits').textContent='';screen('home');jet.visible=true;gates.visible=false;cam.up.set(0,1,0);ctx.clearRect(0,0,w,h);trails.forEach(o=>o.visible=false);comms.reset()
@@ -741,9 +741,52 @@ function home(){
 function resume(){screen(seat.active?'eject':wreckAt?'crash':'air');try{speechSynthesis.resume()}catch{}}
 function pause(){
  screen('paused');try{speechSynthesis.pause()}catch{}
- modal('Flight paused','',[['Resume',resume],...(fight.active&&!fight.free&&!mode?[['How to engage',()=>engage(pause)]]:[]),['Controls',controls],['World map / Teleport',trip],['Simulator setup',()=>setup(pause)],['Time of day',()=>{cycle();pause()}],['Sound, radio and music',()=>mixer(pause)],['Restart',start],['Main menu',home]])
+ modal('Flight paused','',[['Resume',resume],['Photo mode',photo],...(fight.active&&!fight.free&&!mode?[['How to engage',()=>engage(pause)]]:[]),['Controls',controls],['World map / Teleport',trip],['Simulator setup',()=>setup(pause)],['Time of day',()=>{cycle();pause()}],['Sound, radio and music',()=>mixer(pause)],['Restart',start],['Main menu',home]])
 }
 $('#pause').onclick=pause
+let shot=null
+const subject=()=>wreckAt||(seat.active?seat.pos:pos)
+function photo(){
+ const f=subject(),o=cam.position.clone().sub(f),d=o.length()
+ dialog.close();screen('photo');$('#center').hidden=true;ctx.clearRect(0,0,w,h)
+ shot={yaw:Math.atan2(o.x,o.z),pitch:Math.asin(clamp(o.y/Math.max(d,.01),-1,1)),dist:clamp(d,spec.length*1.3,700),near:spec.length*.6}
+ if(!wreckAt&&!seat.active)jet.visible=true
+ $('#photo').classList.remove('quiet');clearTimeout(photo.fade);photo.fade=setTimeout(()=>$('#photo').classList.add('quiet'),4200)
+}
+function photoView(){
+ const f=subject(),c=Math.cos(shot.pitch)
+ cam.position.set(f.x+Math.sin(shot.yaw)*c*shot.dist,f.y+Math.sin(shot.pitch)*shot.dist,f.z+Math.cos(shot.yaw)*c*shot.dist)
+ if(earth){const floor=height(cam.position.x,cam.position.z)+1.4;if(cam.position.y<floor)cam.position.y=floor}
+ cam.up.set(0,1,0);cam.lookAt(f);cam.updateMatrixWorld()
+}
+{
+ const box=$('#photo'),held=new Map();let spread=0
+ box.onpointerdown=e=>{if(e.target.closest('button'))return;box.setPointerCapture(e.pointerId);held.set(e.pointerId,[e.clientX,e.clientY]);spread=0;box.classList.add('quiet')}
+ box.onpointermove=e=>{
+  const p=held.get(e.pointerId);if(!p||!shot)return
+  if(held.size===1){shot.yaw-=(e.clientX-p[0])*.006;shot.pitch=clamp(shot.pitch+(e.clientY-p[1])*.005,-1.25,1.45)}
+  p[0]=e.clientX;p[1]=e.clientY
+  if(held.size===2){const [a,b]=[...held.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(spread&&d>1)shot.dist=clamp(shot.dist*spread/d,shot.near,900);spread=d}
+ }
+ box.onpointerup=box.onpointercancel=e=>{held.delete(e.pointerId);spread=0}
+ box.addEventListener('wheel',e=>{e.preventDefault();if(shot)shot.dist=clamp(shot.dist*Math.exp(e.deltaY*.0012),shot.near,900)},{passive:false})
+ $('#unphoto').onclick=()=>resume()
+ $('#snap').onclick=()=>{
+  if(!shot)return
+  const keep=renderer.getPixelRatio();renderer.setPixelRatio(Math.min(3,Math.max(keep,Math.sqrt(7500000/(w*h)))));photoView();render()
+  const src=renderer.domElement,c=document.createElement('canvas'),g=c.getContext('2d'),size=Math.max(13,Math.round(src.height*.017)),pad=Math.round(size*1.1)
+  c.width=src.width;c.height=src.height;g.drawImage(src,0,0);renderer.setPixelRatio(keep)
+  g.font=size+'px C';g.textAlign='right';g.textBaseline='bottom';g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=size*.4;g.fillStyle='rgba(255,255,255,.78)'
+  g.fillText('VAYU  ·  '+(earth?'Imagery © Esri, Maxar, Earthstar Geographics':'vayu-flight.vercel.app'),c.width-pad,c.height-pad*.8)
+  c.toBlob(b=>{
+   if(!b)return
+   const name='vayu-'+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.jpg',file=new File([b],name,{type:'image/jpeg'})
+   if(coarse&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{});return}
+   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  },'image/jpeg',.93)
+  ding(880)
+ }
+}
 document.querySelectorAll('#after button').forEach(b=>b.onclick=()=>({again:start,map:trip,menu:home})[b.dataset.act]())
 dialog.oncancel=e=>{e.preventDefault();if(pending){dialog.querySelector('button').click();return}dialog.close();if(state==='paused')resume();else if(state==='end')home()}
 function finish(title,msg){
@@ -912,6 +955,7 @@ function command(code,soft){
 onkeydown=e=>{
  if(dialog.open)return
  if(state==='home'){if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')launch();if(e.key==='?')controls();if(e.code==='ArrowDown'||e.code==='ArrowUp'){pick=(pick+(e.code==='ArrowDown'?1:sorties.length-1))%sorties.length;mode=sortie().mode;suit();strips();labels();keep();ding()}if(e.code==='ArrowLeft')$('#prev').click();if(e.code==='ArrowRight')$('#next').click();return}
+ if(state==='photo'){if(e.code==='Escape')resume();if(e.code==='Enter'||e.code==='Space')$('#snap').click();return}
  if(state==='crash'||state==='eject'){if(e.code==='KeyR')start();if(e.code==='KeyM')trip();if(e.code==='Escape')pause();return}
  if(state!=='air')return
  e.preventDefault();keys[e.code]=1;if(e.repeat&&!/^(Minus|Equal|Bracket)/.test(e.code))return
@@ -1242,12 +1286,13 @@ function frame(now){
  if(state==='home'){hangar(now/1000);render()}
  else if(state==='crash'){crashView(dt);render()}
  else if(state==='eject'){ejectView(dt);render()}
+ else if(state==='photo'){photoView();render()}
  else if(state==='air'){
  pilot=input.sample(dt)
  let n=Math.ceil(dt*90)
  for(let i=0;i<n&&state==='air';i++)physics(dt/n)
  if(state==='air'){flight(dt);render()}}
- tunes.sync(true,comms.busy,state==='air'?tense:0,state==='paused',(state==='air'||state==='paused')&&!mode&&fight.active&&fight.left>0,dt)
+ tunes.sync(true,comms.busy,state==='air'?tense:0,state==='paused'||state==='photo',(state==='air'||state==='paused'||state==='photo')&&!mode&&fight.active&&fight.left>0,dt)
  requestAnimationFrame(frame)
 }
 for(const kind of ['pointerdown','pointerup','keydown'])addEventListener(kind,()=>{if(tunes.station&&sound)engine()})

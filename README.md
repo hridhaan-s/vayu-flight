@@ -64,7 +64,7 @@ Free flight starts you on the runway. Hold Space for full power and steer with Q
 | ; | Music station. ' skips to the next track |
 | N | Instrument panel show / hide |
 | R | Restart the flight |
-| Esc | Pause menu |
+| Esc | Pause menu. Photo mode is in there: the moment freezes, the instruments hide, drag to look around, scroll or pinch to zoom, and Save photo keeps a high-resolution picture |
 | ? | Pause and show the controls list |
 
 G, F, H, K, I and the weapon keys do nothing in Academy and Time trial. Moving the stick cancels L and H.
