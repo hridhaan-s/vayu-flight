@@ -14,7 +14,7 @@ import {rotorSound} from './src/fx/rotor.js'
 import {arena} from './src/combat/arena.js'
 import {combatFx} from './src/combat/fx.js'
 import {gci} from './src/combat/gci.js'
-import {jukebox,STATIONS} from './src/ui/music.js'
+import {jukebox,OWN} from './src/ui/music.js'
 import {trouble,FAILURES,ROTARY} from './src/sim/trouble.js'
 import {picker,station as posting} from './atlas'
 import {world as realm} from './src/world/world.js'
@@ -62,7 +62,7 @@ menu.onlostpointercapture=()=>inspectDrag=null
 menu.ondblclick=e=>{if(e.target===menu)inspect=elevation=0}
 let hudMode=0,handX=0,handY=0,handR=0,padX=0,padY=0,padR=0,dim=1
 const crisis=trouble()
-const tunes=jukebox({audio:()=>audio,enabled:()=>sound,say:t=>{note=t;noteUntil=elapsed+3}})
+const tunes=jukebox({audio:()=>audio,enabled:()=>sound,say:t=>{note=t;noteUntil=elapsed+3},changed:()=>{if($('#songline'))$('#songline').textContent=tunes.song}})
 const deck=panel($('#flight'),{
  command:c=>{if(state==='air')command(c,1)},
  hold:(c,on)=>{if(c==='Enter'){if(state==='air'||!on)fight.trigger(on);return}if(state==='air'||!on)keys[c]=on?1:0},
@@ -194,7 +194,7 @@ let perch=0,shipBriefed=false,circuit=false,onSpeed=83,seaTrim=new Map,tutor=tru
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
-window.vayu={spy:null,jukebox,get skyway(){return skyway},get atc(){return atc},get bound(){return bound},get zones(){return zones},get tower(){return towerState},set warp(v){warp=v},get voices(){return voices},get mix(){return audio?{audio,...mixTap}:null},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get boat(){return boat},set burble(v){burble=v},set wind(v){windSpeed=v},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
+window.vayu={spy:null,tunes,get skyway(){return skyway},get atc(){return atc},get bound(){return bound},get zones(){return zones},get tower(){return towerState},set warp(v){warp=v},get voices(){return voices},get mix(){return audio?{audio,...mixTap}:null},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get boat(){return boat},set burble(v){burble=v},set wind(v){windSpeed=v},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
 function lighting(){
  env.configure(zone,day,night);reflections(scene,night);earth?.show(night);labels()
 }
@@ -223,15 +223,16 @@ function setup(back){
  ])
 }
 $('#setup').onclick=()=>setup(()=>{})
+const safe=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))
 function mixer(back){
- modal('Sound, radio and music','<p>Radio and music also sit on the cockpit panel: the COMM and MUSIC dials, or J and ; on a keyboard.</p>',[
+ modal('Sound, radio and music','<p>The music is live from Radio Paradise (radioparadise.com), an ad-free station paid for by its listeners. It needs internet, about 1 MB a minute. Change station here, with the MUSIC dial or with the ; key.</p><p id="songline">'+safe(tunes.song)+'</p>',[
  ['Return',back],
  ['All sound  ·  '+(sound?'On':'Off'),()=>{sound=!sound;labels();if(sound)engine();mixer(back)}],
  ['Radio  ·  '+['Off','All channels','Tower only','Fighter controller only'][comm],()=>{tune(comm+1,1);mixer(back)}],
  ['Music  ·  '+station(),()=>{tunes.set(tunes.station+1,1);if(sound)engine();save();labels();mixer(back)}],
  ['Music volume  ·  '+Math.round(tunes.volume*100)+'%',()=>{tunes.volume=tunes.volume>=.99?.2:tunes.volume+.2;save();mixer(back)}],
  ['My music  ·  '+(tunes.count?tunes.count+' loaded, choose again':'Choose audio files'),()=>{ownMusic(()=>{if(dialog.open)mixer(back)});mixer(back)}],
- ...(tunes.station===5&&tunes.count>1?[['Next track  ·  '+tunes.label,()=>{tunes.skip();mixer(back)}]]:[])
+ ...(tunes.station===OWN&&tunes.count>1?[['Next track  ·  '+tunes.label,()=>{tunes.skip();mixer(back)}]]:[])
  ])
 }
 function changeGear(){
@@ -1544,9 +1545,9 @@ const COMMS=['OFF','ALL','TWR','GCI']
 let comm=1
 const voices=voicePack(location.protocol==='file:'?'':'voice.pack'),comms=radio({pack:voices,audio:()=>audio,enabled:()=>sound,channel:()=>COMMS[comm],active:()=>chatter&&!mode&&!!earth&&(state==='air'||state==='crash'||state==='eject')}),atc=controller(comms.on('TWR')),sentinel=gci(comms.on('GCI'))
 const ops=missions({scene,fight,fx:war,kind:(x,z)=>earth?earth.kind(x,z):1,hit:(x,y,z)=>!!(earth&&earth.hit(x,y,z)),ground:(x,z)=>height(x,z),say:(who,text,kind,extra)=>comms.tx(who,text,kind,extra),boom:farBoom,gunfire:farGun,puff:(x,y,z)=>boom.puff(x,y,z,false),yard:()=>earth?.yard,unlimited:()=>endless})
-function save(){try{localStorage.vayuAudio=JSON.stringify({comm,music:tunes.station===5?1:tunes.station,vol:tunes.volume})}catch{}}
+function save(){try{localStorage.vayuAudio=JSON.stringify({comm,v:2,music:tunes.station===OWN?1:tunes.station,vol:tunes.volume})}catch{}}
 function tune(i,quiet){comm=(i%4+4)%4;chatter=comm>0;if(!chatter)comms.reset();if(!quiet){note=['RADIO OFF','COMM  ·  ALL CHANNELS','COMM  ·  TOWER ONLY','COMM  ·  FIGHTER CONTROLLER ONLY'][comm];noteUntil=elapsed+2.5}save()}
-try{const m=JSON.parse(localStorage.vayuAudio||'{}');if(m.comm>=0&&m.comm<4)tune(m.comm,1);if(m.vol>=0)tunes.volume=m.vol;if(m.music>=0&&m.music<5)tunes.set(m.music,1)}catch{}
+try{const m=JSON.parse(localStorage.vayuAudio||'{}');if(m.comm>=0&&m.comm<4)tune(m.comm,1);if(m.vol>=0)tunes.volume=m.vol;if(m.music>=0&&m.music<OWN)tunes.set(m.v===2?m.music:Math.min(1,m.music),1)}catch{}
 $('#music span').textContent=station()
 function ownMusic(back){const f=document.createElement('input');f.type='file';f.accept='audio/*';f.multiple=true;f.hidden=true;document.body.append(f);f.onchange=()=>{const n=tunes.load(f.files);f.remove();if(n&&sound)engine();labels();back(n)};f.click()}
 function draw(){
@@ -1654,7 +1655,7 @@ function draw(){
  stick:mode?{x:handX,y:handY}:{x:ctl.roll,y:ctl.pitch},rudder:mode?handR:ctl.yaw,keys,gear:mode?0:gearFraction,gearDown:!mode&&gearDown,jam:mode?-1:crisis.leg,flaps:mode?0:flaps,hasFlaps:!mode&&!!sim.spec.flapCl,
  brake:!!(airbrake||key('KeyB')),airbrake,spd:!!(airbrake||key('KeyB'))&&!grounded,grounded,parking,hold:hold!==null,level:!!level,hdgHold,apAlt,apHdg,altPin:elapsed-altPinAt<20,hdgPin:elapsed-hdgPinAt<20,
  gearWarn:!mode&&(!gearDown&&!grounded&&agl<150&&ias<110&&vs<0||gearDown&&crisis.live&&crisis.kind==='gear'),fire:!mode&&sim.eng.some(e=>e.fire),hyd:!mode&&hydr,tail:!mode&&!!sim.fail.tail,armed:!mode&&fight.active&&fight.armed,weapon:fight.weapon,firing:fight.firing,eject:elapsed-ejectAt<3?1:0,
- heli:heli&&!mode?{nr:sim.nr,tq:sim.torque,gs:Math.hypot(sim.vel.x,sim.vel.z),limited:sim.limited}:null,warn,online,flares,hud:hudMode,dim,radio:chatter,comm:COMMS[comm],commAt:comm,tune:['OFF','AUTO','M1','M2','M3','MY'][tunes.station],tuneAt:tunes.station,view,nav,map:plot})
+ heli:heli&&!mode?{nr:sim.nr,tq:sim.torque,gs:Math.hypot(sim.vel.x,sim.vel.z),limited:sim.limited}:null,warn,online,flares,hud:hudMode,dim,radio:chatter,comm:COMMS[comm],commAt:comm,tune:tunes.dial,tuneAt:tunes.station,view,nav,map:plot})
  return
  }
  if(!wide)return

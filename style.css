@@ -193,3 +193,4 @@ dialog.keys>.main{float:right}
 .planner #close{font-size:26px;line-height:1;padding:0;width:40px;height:40px}
 @media(max-width:1250px){#hangar button{padding:0 9px;font-size:17px}}
 @media(orientation:portrait){.location{margin:0;width:100%}}
+#songline{margin:-4px 0 12px;color:var(--ivory);font:17px C}#songline:empty{display:none}

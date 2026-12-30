@@ -66,7 +66,7 @@ Free flight starts you on the runway. Hold Space for full power and steer with Q
 | J | Radio channel: all, tower only, fighter controller only, off |
 | \\ (or the ATC button) | Call the tower. A short menu opens: request landing and the radar steers you round to the runway with headings and heights, request take-off, ask for a low pass, or a radio check. Pick with the number keys. The same menu lists the nearest airfields: pick one and you get a marker and a heading to follow, and its own tower takes over as you arrive |
 | / (or the TANKER button) | Call a tanker in free flight. It catches you up from behind in about a minute, moves in front, backs its basket onto your refuelling probe and fills your tanks. Fly level and steady and it does the rest. Press again to send it away. Jets only, and not the MiG-21 Bison, which has no refuelling probe |
-| ; | Music station. ' skips to the next track |
+| ; | Music station (live radio, or your own files). ' skips to the next track of your own files |
 | N | Instrument panel show / hide |
 | R | Restart the flight |
 | Esc | Pause menu. Photo mode is in there: the moment freezes, the instruments hide, drag to look around, scroll or pinch to zoom, and Save photo keeps a high-resolution picture |
@@ -208,7 +208,7 @@ Game code in the root folder:
 - `src/ui/minimap.js`: the moving map, made of satellite tiles with nearby runways drawn on it.
 - `src/ui/radio.js`: tower and radar calls, other pilots on the radio, and the cockpit voice call-outs and warnings.
 - `src/ui/panel.js`: the instrument panel. Gauges, warning lamps, a stick, throttle levers, switches and knobs you can click or touch.
-- `src/ui/music.js`: the music. Three stations are composed by the code as it plays, note by note, and one plays your own files.
+- `src/ui/music.js`: the music. Live internet radio from Radio Paradise (main mix, rock, mellow, world, soul), plus one station that plays your own files. Song names come through `/radio/now`, which Vercel forwards to the station's public now-playing data.
 - `src/fx/crash.js`: crash fire, smoke and debris. Also tyre smoke, sparks and the dust a rotor blows up.
 - `src/fx/eject.js`: the ejection. Canopy, rocket seat, the pilot, the parachute and the landing.
 - `src/fx/rotor.js`: the helicopter's sound. Blade thump, blade slap under load and the turbine whine.

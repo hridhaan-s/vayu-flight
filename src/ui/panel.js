@@ -935,7 +935,7 @@ export function panel(root, o) {
     x += dial(x, y, sc, 40, 'BRT', null, null, d => -2.3 + (d.dim - .25) / .75 * 4.6, n => o.knob('brt', n))
     split()
     x += dial(x, y, sc, 62, 'COMM', chips && ['J'], d => d.comm, d => (d.commAt - 1.5) * .8, n => o.knob('comm', Math.sign(n)), () => o.knob('comm', 1))
-    x += dial(x, y, sc, 64, 'MUSIC', chips && [';'], d => d.tune, d => (d.tuneAt - 2.5) * .6, n => o.knob('music', Math.sign(n)), () => o.knob('music', 1))
+    x += dial(x, y, sc, 64, 'MUSIC', chips && [';'], d => d.tune, d => (d.tuneAt - 3) * .6, n => o.knob('music', Math.sign(n)), () => o.knob('music', 1))
     x += dial(x, y, sc, 54, 'MAP RNG', null, () => String(spans[range] / 1000), () => (range - 1) * .7, n => { range = clamp(range + Math.sign(n), 0, spans.length - 1) })
     if (!touch) {
       split()
