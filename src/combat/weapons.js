@@ -10,14 +10,16 @@ export const GUNS = {
   'Su-30MKI': {name: 'GSh-30-1', rate: 25, rounds: 150, speed: 870, k: 0.00037, dmg: 30, spread: 0.0021},
   'Rafale': {name: '30M791', rate: 42, rounds: 125, speed: 1025, k: 0.00034, dmg: 27, spread: 0.0019},
   'Tejas Mk 1': {name: 'GSh-23', rate: 50, rounds: 220, speed: 715, k: 0.00046, dmg: 15, spread: 0.0026},
-  'Mirage 2000': {name: 'DEFA 554', rate: 60, rounds: 250, speed: 815, k: 0.00038, dmg: 24, spread: 0.0022}
+  'Mirage 2000': {name: 'DEFA 554', rate: 60, rounds: 250, speed: 815, k: 0.00038, dmg: 24, spread: 0.0022},
+  'LCH Prachand': {name: 'M621', rate: 13, rounds: 420, speed: 1005, k: 0.00042, dmg: 14, spread: 0.003}
 }
 
 export const HEATERS = {
   'Su-30MKI': {name: 'R-73', count: 4, burn: 4.2, accel: 160, g: 40, cone: 45 * D, gimbal: 75 * D, irccm: 0.5, reach: 1},
   'Rafale': {name: 'MICA IR', count: 4, burn: 5.5, accel: 150, g: 50, cone: 60 * D, gimbal: 80 * D, irccm: 0.72, reach: 1.35},
   'Tejas Mk 1': {name: 'R-73', count: 2, burn: 4.2, accel: 160, g: 40, cone: 45 * D, gimbal: 75 * D, irccm: 0.5, reach: 1},
-  'Mirage 2000': {name: 'MAGIC II', count: 2, burn: 2.2, accel: 270, g: 35, cone: 30 * D, gimbal: 65 * D, irccm: 0.3, reach: 0.8}
+  'Mirage 2000': {name: 'MAGIC II', count: 2, burn: 2.2, accel: 270, g: 35, cone: 30 * D, gimbal: 65 * D, irccm: 0.3, reach: 0.8},
+  'LCH Prachand': {name: 'MISTRAL', count: 4, burn: 2.6, accel: 240, g: 30, cone: 40 * D, gimbal: 70 * D, irccm: 0.6, reach: 0.7}
 }
 
 const BANDIT = {name: 'IR', count: 2, burn: 3.6, accel: 170, g: 36, cone: 35 * D, gimbal: 70 * D, irccm: 0.38, reach: 0.9}

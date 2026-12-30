@@ -1,6 +1,6 @@
 import {engineSound} from './sound'
-import {Aircraft} from './src/sim/fdm.js'
-import {specs as airframes} from './src/sim/specs.js'
+import {Aircraft,Rotorcraft,rotorBook} from './src/sim/fdm.js'
+import {specs as airframes,rotors} from './src/sim/specs.js'
 import {atmosphere} from './src/sim/atmosphere.js'
 import {crashFx} from './src/fx/crash.js'
 import {ejection} from './src/fx/eject.js'
@@ -8,6 +8,8 @@ import {controls as flightInput} from './input'
 import {displayFlares} from './effects'
 import * as T from 'three'
 import {fleet,reflections,hostile} from './jet'
+import {chopper} from './src/models/heli.js'
+import {rotorSound} from './src/fx/rotor.js'
 import {arena} from './src/combat/arena.js'
 import {combatFx} from './src/combat/fx.js'
 import {gci} from './src/combat/gci.js'
@@ -24,7 +26,7 @@ import {radio,controller} from './src/ui/radio.js'
 import {panel} from './src/ui/panel.js'
 import ports from './src/world/airports.json'
 import {scenery,height} from './scenery'
-const $=q=>document.querySelector(q),world=$('#world'),hud=$('#hud'),ctx=hud.getContext('2d'),scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.45,42000),renderer=new T.WebGLRenderer({canvas:world,antialias:true}),env=scenery(scene),planes=fleet(),V=T.Vector3
+const $=q=>document.querySelector(q),world=$('#world'),hud=$('#hud'),ctx=hud.getContext('2d'),scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.45,42000),renderer=new T.WebGLRenderer({canvas:world,antialias:true}),env=scenery(scene),planes=[...fleet(),chopper()],V=T.Vector3
 let {jet,flames,spec,gear,plumes}=planes[0]
 const mist=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{amount:{value:0}},
  vertexShader:'varying vec2 u;varying vec3 n;varying vec3 e;void main(){u=uv;n=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);e=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
@@ -84,12 +86,12 @@ function hangar(t){
  const left=bay+(tall?20:34),right=wide?w-354:w-(tall?20:34),cx=(left+right)/2,cy=tall?h*.2:wide?h*.47:small?h*.36:h*.3,fit=Math.max(160,right-left)
  jet.position.set(0,zone?1180:2980,0);jet.rotation.set(.045,.04*Math.sin(t*.23),.32)
  cam.fov=tall?51:43;cam.setViewOffset(w,h,w/2-cx,h/2-cy,w,h)
- cam.position.set(-22,3.3+Math.sin(t*.42)*.55,-13).multiplyScalar(Math.max(tall?1.28:small?1.5:wide?1.25:1.1,(tall?.832:1.007)*h/fit)*spec.length/21.94).add(jet.position)
+ cam.position.set(-22,3.3+Math.sin(t*.42)*.55,-13).multiplyScalar(Math.max(tall?1.28:small?1.5:wide?1.25:1.1,(tall?.832:1.007)*h/fit)*spec.length/21.94*(spec.chase||1)).add(jet.position)
  if(inspect||elevation){
    let radius=cam.position.distanceTo(jet.position)
    cam.position.setFromSphericalCoords(radius,Math.PI/2-.13-elevation,-2.105+inspect).add(jet.position)
  }
- cam.lookAt(jet.position);plumes(0,0,0)
+ cam.lookAt(jet.position);plumes(0,0,0);if(heli)planes[plane].spin(1,t*32.9,.016,1)
 }
 let frameTime=.016
 function render(){
@@ -118,7 +120,7 @@ const fireworks=displayFlares(scene)
 let flares=12,lastBurst=-10,lockedBurn=false,airbrake=false,pilot={x:0,y:0},followerBank=0
 function changeControl(action,value){
  if(state!=='air')return
- if(action==='throttle'){throttle=value;lockedBurn=false;leverBurn=[false,false];if(value>.03)airbrake=false}
+ if(action==='throttle'){throttle=value;if(heli)hold=null;lockedBurn=false;leverBurn=[false,false];if(value>.03)airbrake=false}
  if(action==='burn'){lockedBurn=!lockedBurn;leverBurn=[false,false];if(lockedBurn)airbrake=false}
  if(action==='brake'){airbrake=!airbrake;if(airbrake){lockedBurn=false;leverBurn=[false,false]}}
  if(action==='flare'&&flares>0&&elapsed-lastBurst>1.08){
@@ -166,14 +168,14 @@ const air={
  surface(x,z){return earth?[0,1,2,0][earth.kind(x,z)]:height(x,z)<0?2:1},
  wind(v,p,t){return v.set(windSpeed*(1+.08*Math.sin(t*1.2)+.05*Math.sin(t*3.9)),0,0)}
 }
-const sims=planes.map((p,i)=>new Aircraft(airframes[i],air))
+const frames=[...airframes,...rotors],sims=planes.map((p,i)=>p.heli?new Rotorcraft(frames[i],air):new Aircraft(frames[i],air))
 let sim=sims[0],ias=0,note='',noteUntil=0,wreckAt=null,crashTime=0
 const war=combatFx(scene),blips=[],missilesIn=[],aimPoint=new V()
 let endless=false,raid=false,tense=0,hull=100,hydr=false,doomAt=0,doomed=false,doomRoll=0,jolt=0,gunNode=null,seek=null,beepAt=0,smokeAt=0
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
-window.vayu={spy:null,jukebox,get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
+window.vayu={spy:null,jukebox,get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
 function lighting(){
  env.configure(zone,day,night);reflections(scene,night);earth?.show(night);labels()
 }
@@ -181,11 +183,11 @@ function cycle(){
  if(day){day=false;night=true}else if(night)night=false;else day=true
  lighting()
 }
-let plane=0
+let plane=0,heli=false,lastJet=0,direct=false,rotorAudio=null
 const statues=[]
 function choosePlane(i){
  plane=i;scene.remove(jet);({jet,flames,spec,gear,plumes}=planes[i]);scene.add(jet);sim=sims[i]
- pos=jet.position;rot=jet.quaternion;gear.visible=false;labels();keep()
+ pos=jet.position;rot=jet.quaternion;gear.visible=false;heli=!!planes[i].heli;if(!heli)lastJet=i;labels();keep()
 }
 function setup(back){
  modal('Simulator setup','<p>Applies to free flight and world map flights. Academy and time trial keep their assisted controls.</p>',[
@@ -193,6 +195,7 @@ function setup(back){
  ['Runway start  ·  '+(cold?'Cold & dark':'Engines running'),()=>{cold=!cold;setup(back)}],
  ['Wind from west  ·  '+(windSpeed?windSpeed+' m/s':'Calm'),()=>{windSpeed=(windSpeed+4)%16;setup(back)}],
  ['Auto level on release  ·  '+(assist?'On':'Off'),()=>{assist=!assist;setup(back)}],
+ ['Helicopter controls  ·  '+(direct?'Direct':'Fly-by-wire'),()=>{direct=!direct;setup(back)}],
  ['Sound, radio and music',()=>mixer(()=>setup(back))],
  ['Flight units  ·  '+(aviation?'Knots / feet':'km/h / metres'),()=>{aviation=!aviation;setup(back)}],
  ['Ammunition  ·  '+(endless?'Unlimited':'Real load'),()=>{endless=!endless;setup(back)}],
@@ -213,6 +216,7 @@ function mixer(back){
 }
 function changeGear(){
  if(mode||grounded)return
+ if(heli){note='GEAR IS FIXED';noteUntil=elapsed+2;return}
  gearDown=!gearDown;ding(gearDown?330:560)
 }
 function depart(spot,back=()=>{}){
@@ -242,21 +246,22 @@ function trip(){
  picker(dialog,chosen,spot=>depart(spot,back),back)
 }
 function freeStart(){
- {const want=earth&&chosen&&chosen.rig?fitted(plane,chosen.rig):airframes[plane];if(sim.spec!==want){sim.spec=want;sim.build()}}
+ {const want=earth&&chosen&&chosen.rig?fitted(plane,chosen.rig):frames[plane];if(sim.spec!==want){sim.spec=want;sim.build()}}
  const runway=chosen?.start==='ground'&&!!earth,final=!!earth&&chosen.start==='final',p=sim.spec,combat=earth&&chosen.combat||null,risk=earth&&chosen.crisis||null,job=earth&&chosen.mission&&MISSIONS.find(m=>m.key===chosen.mission)||null,far=earth&&chosen.start==='far'?(risk?risk.plan:chosen.far):null
  hull=100;hydr=false;doomAt=0;doomed=false;jolt=0;tense=0
  capacity=p.fuelMax;online=!!risk||!!job||!(runway&&(combat&&combat.cold!=null?combat.cold:cold));parking=!online;engOn=[online,online];split=[0,0];leverBurn=[false,false];hdgHold=false;altPinAt=hdgPinAt=ejectAt=-99
- gearDown=runway||final;flaps=p.flapCl?(final?2:runway?1:0):0;flapFraction=flaps;hold=null;touchdown='';note='';noteUntil=0
+ gearDown=runway||final||heli;flaps=p.flapCl?(final?2:runway?1:0):0;flapFraction=flaps;hold=null;touchdown='';note='';noteUntil=0
  let a=earth?.angle||0,d=runway?-28:final?3500:far?far.dist:earth?2600:0,x=(earth?.x||0)-Math.sin(a)*d+(far?Math.cos(a)*far.side:0),z=(earth?.z||0)+Math.cos(a)*d+(far?Math.sin(a)*far.side:0)
  let y=final?Math.max(earth.base+202,height(x,z)+170):far?Math.max(earth.base+far.over,height(x,z)+500):earth?Math.max(height(x,z),earth.base)+(combat?4000:chosen.airport?365:900):zone?430:138,v=far?far.speed:earth?(combat?250:216):268
  if(far){let top=-1e9;for(let i=0;i<=24;i++){const f=i/24;top=Math.max(top,height(x+(earth.x-x)*f,z+(earth.z-z)*f)-earth.base-far.over*(1-f))}y+=Math.max(0,top+280)}
  const hdg=far?Math.atan2(earth.x-x,-(earth.z-z))+far.off:a
  raid=false
- if(final){
+ if(heli)v=final?45:55
+ if(final&&!heli){
   atmosphere(y,air0)
   v=Math.sqrt(2*(p.empty+p.payload+p.fuelStart)*9.80665/(air0.rho*p.area*sim.lift(.175,.2,flaps/2,1)))
  }
- throttle=runway?0:final?.34:far?far.throttle:combat?.95:.78
+ throttle=heli?(runway?0:final?.35:.5):runway?0:final?.34:far?far.throttle:combat?.95:.78
  sim.reset({x,z,y,heading:hdg,speed:v,gamma:final?-.05236:0,ground:runway,gear:gearDown,flaps:flaps/2,throttle,engine:online})
  ctl.pitch=ctl.roll=ctl.yaw=0
  sync();follow.copy(rot);mapX=Infinity
@@ -278,12 +283,12 @@ function sync(){
 }
 function dynamics(dt,a,p,r){
  if(doomed){a=doomRoll;p=doomAt?-.2:-.55;r=0}else if(hydr){a*=.5;p*=.62}
- if(p||a||r){hold=null;level=false;hdgHold=false}
+ if(p||a||r){if(!heli)hold=null;level=false;hdgHold=false}
  const ease=(v,t)=>v+clamp(t-v,-dt*7,dt*7)*(Math.abs(t)>Math.abs(v)?.55:1)
  ctl.pitch=ease(ctl.pitch,p);ctl.roll=ease(ctl.roll,a);ctl.yaw=ease(ctl.yaw,r)
  const brake=key('KeyB')||airbrake?1:0
  ctl.throttle=[boost?1:lever(0),boost?1:lever(1)];ctl.ab=[boost||leverBurn[0],boost||leverBurn[1]];ctl.brake=brake;ctl.airbrake=brake;ctl.gear=gearDown;ctl.flaps=flaps/2
- ctl.parking=parking;ctl.engine=engOn;ctl.assist=ctl.autoLevel=assist;ctl.hold=hold;ctl.level=level
+ ctl.parking=parking;ctl.engine=engOn;ctl.fbw=!direct;ctl.assist=ctl.autoLevel=assist;ctl.hold=hold;ctl.level=level
  ctl.turn=hdgHold?-clamp((((apHdg-yaw*deg)%360+540)%360-180)*.08,-.7,.7):null
  const bot=window.vayu.auto&&fight.active&&!fight.free&&!doomed&&fight.auto(window.vayu.auto,dt)
  if(bot){if(bot.flare)changeControl('flare');sim.update(dt,bot.c)}else sim.update(dt,ctl)
@@ -301,11 +306,11 @@ function dynamics(dt,a,p,r){
  if(state==='air'&&earth&&agl<70){const what=earth.strike(pos.x,pos.y,pos.z)||earth.strike(pos.x+forward.x*8,pos.y+forward.y*8,pos.z+forward.z*8);if(what)wreck('Hit '+what)}
 }
 function happen(e){
- if(e.type==='crash')wreck(doomed?(crisis.live?'Lost to the fire':'Shot down'):e.kind==='water'?'Hit the water':e.part==='gear'?'Came down too hard':'Hit the ground',e.kind==='water')
+ if(e.type==='crash')wreck(doomed?(crisis.live?'Lost to the fire':'Shot down'):e.kind==='water'?'Hit the water':e.part==='rotor'?'Rotor strike':e.part==='gear'?'Came down too hard':'Hit the ground',e.kind==='water')
  else if(e.type==='touchdown'){
   let k=e.sink;note='';touchdown=(e.belly?'On the belly':'Touchdown')+'  ·  '+k.toFixed(1)+' m/s  ·  '+(k<1?'Butter':k<2.2?'Smooth':k<4?'Firm':'Hard');noteUntil=elapsed+10
   if(landing)landing.hops++
-  else if(earth&&!mode&&airborne>4)landing={sink:k,kmh:speed*3.6,r:earth.runway(pos.x,pos.z,sim.vel.x,sim.vel.z),x:pos.x,z:pos.z,hops:0,roll:0,belly:!!e.belly}
+  else if(earth&&!mode&&airborne>4)landing={sink:k,kmh:(heli?Math.hypot(sim.vel.x,sim.vel.z):speed)*3.6,r:earth.runway(pos.x,pos.z,sim.vel.x,sim.vel.z),x:pos.x,z:pos.z,hops:0,roll:0,belly:!!e.belly}
   airborne=0
  }
  else if(e.type==='wheel'){if(e.speed>18){boom.puff(e.x,e.y,e.z,e.kind===1);squeal()}}
@@ -315,6 +320,10 @@ function happen(e){
 }
 function debrief(){
  const l=landing,r=l.r,rows=[],q=v=>v>.75?0:v>.4?1:2,soft=clamp(1-(l.sink-1)/3.5,0,1)
+ if(heli){
+  const drift=clamp(1-(l.kmh-5)/45,0,1),on=!!(r&&r.on),score=Math.min(sim.damaged?30:100,Math.round(62*soft+38*drift))
+  return {title:'LANDING  ·  '+spec.name.toUpperCase(),score,grade:sim.damaged?'Airframe damaged':score>=90?'Feather touch':score>=75?'Good landing':score>=55?'Firm, but down':'Needs work',rows:[['Sink rate',l.sink.toFixed(1)+' m/s  ·  '+Math.round(l.sink*196.85)+' fpm',q(soft)],['Speed over the ground',Math.round(l.kmh)+' km/h',q(drift)],['Where',on?'Runway '+r.ident:air.surface(pos.x,pos.z)===1?'Open ground':'Hard standing',0]],stayed:true}
+ }
  rows.push(['Sink rate',l.sink.toFixed(1)+' m/s  ·  '+Math.round(l.sink*196.85)+' fpm',q(soft)],['Touchdown speed',Math.round(l.kmh)+' km/h',0])
  let score=null,title='FIELD LANDING',grade=sim.damaged?'Airframe damaged':l.sink<2.2?'Down in one piece':'Rough arrival'
  if(r){
@@ -481,12 +490,30 @@ function crashView(dt){
  cam.up.set(0,1,0);cam.lookAt(wreckAt.x,wreckAt.y+8+Math.min(30,crashTime*2.2),wreckAt.z)
  warView(dt)
  if(audio)updateAudio({power:0,speed:0,view:0,weight:spec.mass/25400,burn:0,brake:0,grounded:false,gearDown:false,t:elapsed,load:1})
+ if(rotorAudio)rotorAudio({on:false})
  ctx.clearRect(0,0,w,h)
  if(crashTime<.5){ctx.fillStyle='rgba(255,236,200,'+(.75*(1-crashTime*2))+')';ctx.fillRect(0,0,w,h)}
  talking=comms.tick(dt);paint.talk(talking,w)
  if(crashTime>2.4)$('#after').hidden=false
 }
+function tips(){
+ const tap=deck.shown&&deck.touch
+ if(sim.cue==='pull'||sim.cue==='flare')return direct?(sim.cue==='pull'?'RAISE THE LEVER NOW':'FLARE  ·  PULL BACK'):'FLARE  ·  THE COMPUTER HAS IT  ·  KEEP IT STRAIGHT'
+ if(sim.cue==='glide')return (direct?'ENGINES OUT  ·  LEVER DOWN  ·  HOLD '+(aviation?'65 KT':'120 KM/H'):'ENGINES OUT  ·  AUTOROTATING  ·  STEER FOR FLAT GROUND')+(fuel>0&&agl>150?(tap?'  ·  ENG SWITCHES TO RELIGHT':coarse?'  ·  ••• START TO RELIGHT':'  ·  I TO RELIGHT'):'')
+ if(grounded&&speed>3&&!online)return (touchdown&&elapsed<noteUntil?touchdown+'  ·  ':'')+(tap?'Hold BRAKE':coarse?'Tap BRK to stop':'Hold B to brake')
+ if(!online)return fuel<=0?'FUEL EXHAUSTED':tap?'Engines off  ·  Flick the ENG switches up':coarse?'Engines off  ·  Tap •••, then START':'Engines off  ·  I to start'
+ if(sim.rpm<.6)return 'Engines starting  ·  '+Math.round(sim.rpm*100)+'%'
+ if(grounded&&sim.nr<.97)return 'Rotor spinning up  ·  '+Math.round(sim.nr*100)+'%'
+ if(grounded&&parking)return tap?'Parking brake set  ·  Flick PARK down to release':coarse?'Parking brake set  ·  Tap •••, then PARK BRK OFF':'Parking brake set  ·  P to release'
+ if(note&&elapsed<noteUntil)return note
+ if(grounded&&touchdown&&elapsed<noteUntil)return touchdown+(speed>6?(tap?'  ·  Hold BRAKE':coarse?'  ·  Tap BRK':'  ·  Hold B to brake'):'')
+ if(sim.limited&&!grounded)return 'POWER LIMIT  ·  TORQUE '+Math.round(sim.torque*100)+'%'+(speed<20?'  ·  FLY FORWARD FOR LIFT':'')
+ if(grounded)return report?'':tap?'Push the levers up past the middle to lift off':coarse?'Slide the lever up past the middle to lift off':'Hold W to raise the lever and lift off  ·  Lever in the middle holds height'
+ if(airborne<34)return tap?'Stick forward to fly  ·  Rudder bar turns  ·  Let go and it hovers':coarse?'Stick forward to fly  ·  Let go below '+(aviation?'30 kt':'55 km/h')+' and it hovers':'Arrows fly  ·  Q / E turn  ·  W / S climb and descend  ·  Let go below '+(aviation?'30 kt':'55 km/h')+' and it hovers  ·  L auto hover'
+ return ''
+}
 function advice(){
+ if(heli&&!mode&&!(earth&&!earth.stats.depth)){coach.textContent=tips();return}
  let msg='',tap=deck.shown&&deck.touch
  const hint=!mode&&crisis.live?crisis.hint({tap,thumb:coarse&&!tap,grounded,agl,gear:gearDown,fuel,doomed,speed,engOn,glide:aviation?'245 kt':'450 km/h'}):''
  if(doomed)msg='AIRCRAFT LOST  ·  EJECT  ·  '+(tap?'pull the yellow handle twice':coarse?'tap EJECT twice':'Backspace twice')
@@ -525,7 +552,7 @@ function engine(){
  let buf=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),data=buf.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
  wind=audio.createBufferSource();wind.buffer=buf;wind.loop=true
- updateAudio=engineSound(audio,gain,wind);wind.start()
+ updateAudio=engineSound(audio,gain,wind);rotorAudio=rotorSound(audio,gain,wind);wind.start()
 }
 function ding(freq=670){
  if(!sound||!audio)return
@@ -541,7 +568,7 @@ const sorties=[
  {key:'academy',mode:1,name:'Academy',brief:'Five manoeuvres, taught properly.',opts:[['lesson','Lesson',lessons]]},
  {key:'trial',mode:2,name:'Time trial',brief:'Fourteen gates against the clock.'}
 ]
-const sheet={'Su-30MKI':['Twin-engine air dominance  ·  Thrust vectoring','Big, loud, and bends the rules at low speed.',2.25,305],'Rafale':['Twin-engine omnirole  ·  Canard delta','Does everything. Knows it.',1.87,281],'Tejas Mk 1':['Single-engine light fighter  ·  Tailless delta','Small jet, sharp turn, short legs.',1.55,191],'Mirage 2000':['Single-engine interceptor  ·  Delta','Fast in a straight line. Lands fast too.',2.07,277]}
+const sheet={'LCH Prachand':['Twin-engine attack helicopter  ·  Tandem seat','Hovers where the jets fall out of the sky. Built for thin air.',0,0],'Su-30MKI':['Twin-engine air dominance  ·  Thrust vectoring','Big, loud, and bends the rules at low speed.',2.25,305],'Rafale':['Twin-engine omnirole  ·  Canard delta','Does everything. Knows it.',1.87,281],'Tejas Mk 1':['Single-engine light fighter  ·  Tailless delta','Small jet, sharp turn, short legs.',1.55,191],'Mirage 2000':['Single-engine interceptor  ·  Delta','Fast in a straight line. Lands fast too.',2.07,277]}
 let pick=0,choice={start:0,lesson:0,foes:0,skill:0,setup:0,jet:0,fail:0,task:0,eng:0,load:0,wing:0,tvc:0,fbw:0},before=null
 const trial=()=>sortie().key==='test'?{eng:choice.eng||0,load:choice.load||0,wing:choice.wing||0,tvc:choice.tvc||0,fbw:choice.fbw||0}:null
 const books={},rigs={}
@@ -559,7 +586,7 @@ function strips(){
   const el=document.createElement('div'),head=document.createElement('button')
   el.className='strip'+(i===pick?' on':'')+(s.soon?' soon':'')
   head.innerHTML='<em>'+String(i+1).padStart(2,'0')+'</em><span>'+s.name+'</span>'+(s.soon?'<small>Being built</small>':'')
-  head.onclick=()=>{pick=i;mode=s.mode;strips();labels();keep();ding()}
+  head.onclick=()=>{pick=i;mode=s.mode;if(heli&&s.key!=='free')choosePlane(lastJet);strips();labels();keep();ding()}
   el.append(head)
   if(i===pick){
    const more=document.createElement('div');more.className='more';more.innerHTML='<p>'+(typeof s.brief==='function'?s.brief():s.brief)+'</p>'
@@ -576,8 +603,14 @@ function strips(){
  const on=box.querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})
 }
 function plate(){
+ if(heli){
+  const s=frames[plane],b=books.rotor||(books.rotor=rotorBook(s)),[role,quip]=sheet[s.name],top=Math.min(b.top,s.vmax)*3.6
+  $('#plane').textContent=s.name;$('#plane').classList.toggle('long',s.name.length>10);$('#role').textContent=role;$('#quip').textContent=quip
+  $('#stats').innerHTML=[['Top speed',Math.round(top)+' km/h',top/330],['Climb, sea level',Math.round(b.climb)+' m/s',b.climb/20],['Hover ceiling',Math.round(b.hover/50)*50+' m',b.hover/6500],['Power : weight',Math.round(s.power/s.refMass*1000)+' W/kg',s.power/s.refMass/.5],['Rotor',(s.rotor*2).toFixed(1)+' m  ·  4 blades',s.rotor/8]].map(r=>'<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd><span style="--v:'+Math.min(1,r[2]).toFixed(3)+';--w:'+Math.min(1,r[2]).toFixed(3)+'"></span></div>').join('')
+  $('#stats').classList.remove('lab');return
+ }
  const t=trial(),stock=airframes[plane],s=t?fitted(plane,t):stock,[role,quip,mach,climb]=sheet[s.name],all=airframes,tw=x=>x.ab*1000/(x.refMass*9.80665),wl=x=>x.refMass/x.area,top=f=>Math.max(...all.map(f))
- $('#plane').textContent=s.name;$('#role').textContent=t&&s.custom?tag(t):role;$('#quip').textContent=t?s.custom?'Nobody has flown this one. Bring it back.':'Factory fit. Fly it for a baseline, then start changing things.':quip
+ $('#plane').textContent=s.name;$('#plane').classList.toggle('long',s.name.length>10);$('#role').textContent=t&&s.custom?tag(t):role;$('#quip').textContent=t?s.custom?'Nobody has flown this one. Bring it back.':'Factory fit. Fly it for a baseline, then start changing things.':quip
  const b1=t&&booked(plane,t),b0=t&&booked(plane,null),k=t?1.5:1,m=t?mach*b1.mach/b0.mach:mach,c=t?climb*b1.climb/b0.climb:climb
  const rows=[['Thrust : weight',tw(s).toFixed(2),tw(s)/top(tw),tw(stock)/top(tw)],['Top speed','Mach '+m.toFixed(2),m/2.25,mach/2.25],['Climb, sea level',Math.round(c)+' m/s',c/305,climb/305],['Roll rate',Math.round(s.rollMax*deg)+'°/s',s.rollMax/top(x=>x.rollMax),stock.rollMax/top(x=>x.rollMax)],t?['Sustained turn',b1.turn.toFixed(1)+'°/s',b1.turn/24,b0.turn/24]:['Wing loading',Math.round(wl(s))+' kg/m²',wl(s)/top(wl),1]]
  $('#stats').innerHTML=rows.map(r=>{const d=t?Math.round((r[2]/r[3]-1)*100):0;return '<div'+(d?' class="'+(d>0?'up':'dn')+'"':'')+'><dt>'+r[0]+(d?'<b>'+(d>0?'+':'−')+Math.abs(d)+'%</b>':'')+'</dt><dd>'+r[1]+'</dd><span style="--v:'+Math.min(1,r[2]/k).toFixed(3)+';--w:'+Math.min(1,r[3]/k).toFixed(3)+'"></span></div>'}).join('')
@@ -590,6 +623,7 @@ function labels(){
  setSound()
 }
 try{const m=JSON.parse(localStorage.vayuHome||'{}');if(sorties[m.pick])pick=m.pick;Object.assign(choice,m.choice);if(bases[m.base]){base=m.base;zone=bases[base][2]}if(planes[m.plane]&&m.plane)choosePlane(m.plane)}catch{}
+if(heli&&sortie().key!=='free')choosePlane(0)
 mode=sortie().mode;env.configure(zone,day)
 $('#today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}).toUpperCase()
 strips();labels()
@@ -600,7 +634,7 @@ function modal(title,copy,actions){
  if(!dialog.open)dialog.showModal()
 }
 function controls(){
- modal('Flight controls','<p>Steer and climb <b>Left drag toward sky</b><br>Free look / Reset <b>Right drag / Z</b><br>Zoom <b>Shift + wheel</b><br>Set throttle <b>Lever / wheel / 0–9</b><br>Fire or drop / Next weapon <b>Enter / Tab</b><br>Master arm / Next target <b>Y / `</b><br>Flares <b>X</b><br>Eject <b>Backspace twice</b><br>Pitch up / down <b>↓ / ↑</b><br>Roll left / right <b>A / D or ← / →</b><br>Rudder <b>Q / E</b><br>Throttle <b>W / S</b><br>Afterburner <b>Hold Space, or W at 100%</b><br>Air brake <b>Hold B</b><br>Level flight <b>L</b><br>Camera <b>C</b><br>Engine start / stop <b>I</b><br>Parking brake (ground) <b>P</b><br>Gear / Cycle flaps <b>G / F</b><br>Wheel brake <b>B</b><br>Altitude hold <b>H</b><br>Map / Teleport <b>M</b><br>Overhead view <b>V</b><br>Time of day <b>T</b><br>Clouds <b>O</b><br>Radio channel <b>J</b><br>Music station / Next track <b>; / \'</b><br>HUD / Cockpit panel <b>U / N</b><br>Restart <b>R</b><br>Pause <b>Esc / P</b></p><p>Bank to turn. Pull back to tighten the turn. On touch, drag the left stick and hold +, − or AB for power.</p>',[['Back',()=>{if(state==='paused')pause()}],['Roll assist  ·  '+(assist?'On':'Off'),()=>{assist=!assist;controls()}]])
+ modal('Flight controls','<p>Steer and climb <b>Left drag toward sky</b><br>Free look / Reset <b>Right drag / Z</b><br>Zoom <b>Shift + wheel</b><br>Set throttle <b>Lever / wheel / 0–9</b><br>Fire or drop / Next weapon <b>Enter / Tab</b><br>Master arm / Next target <b>Y / `</b><br>Flares <b>X</b><br>Eject <b>Backspace twice</b><br>Pitch up / down <b>↓ / ↑</b><br>Roll left / right <b>A / D or ← / →</b><br>Rudder <b>Q / E</b><br>Throttle <b>W / S</b><br>Afterburner <b>Hold Space, or W at 100%</b><br>Air brake <b>Hold B</b><br>Level flight <b>L</b><br>Camera <b>C</b><br>Engine start / stop <b>I</b><br>Parking brake (ground) <b>P</b><br>Gear / Cycle flaps <b>G / F</b><br>Wheel brake <b>B</b><br>Altitude hold <b>H</b><br>Map / Teleport <b>M</b><br>Overhead view <b>V</b><br>Time of day <b>T</b><br>Clouds <b>O</b><br>Radio channel <b>J</b><br>Music station / Next track <b>; / \'</b><br>HUD / Cockpit panel <b>U / N</b><br>Restart <b>R</b><br>Pause <b>Esc / P</b></p><p>Bank to turn. Pull back to tighten the turn. In the helicopter W / S move the lever (middle holds height), the arrows fly it, Q / E turn it and L brings it to a hover. On touch, drag the left stick and hold +, − or AB for power.</p>',[['Back',()=>{if(state==='paused')pause()}],['Roll assist  ·  '+(assist?'On':'Off'),()=>{assist=!assist;controls()}]])
 }
 $('#controls').onclick=controls
 $('#sound').onclick=()=>{sound=!sound;labels();if(sound){engine();ding()}}
@@ -611,8 +645,9 @@ const overcast=()=>{weather=(weather+1)%skies.length;earth?.weather(skies[weathe
 $('#weather').onclick=overcast
 $('#planner').onclick=$('#tele').onclick=trip
 $('#gear').onclick=changeGear
-$('#prev').onclick=()=>{choosePlane((plane+planes.length-1)%planes.length);ding(560)}
-$('#next').onclick=()=>{choosePlane((plane+1)%planes.length);ding(560)}
+const shift=d=>{let i=plane;do{i=(i+d+planes.length)%planes.length}while(planes[i].heli&&sortie().key!=='free');choosePlane(i);ding(560)}
+$('#prev').onclick=()=>shift(-1)
+$('#next').onclick=()=>shift(1)
 function launch(){
  const s=sortie()
  if(s.soon){ding(220);return}
@@ -627,7 +662,7 @@ function launch(){
 $('#fly').onclick=launch
 const thumbs=()=>coarse&&!deck.shown
 const tray=$('#tray')
-const quick=[['KeyF',()=>sim.spec.flapCl?['FLAPS UP','FLAPS ½','FLAPS FULL'][flaps]:null,1],['KeyH',()=>hold!==null?'HOLD OFF':'ALT HOLD'],['KeyL',()=>'LEVEL'],['KeyI',()=>online?'ENGINE OFF':'START'],['Comma',()=>sim.spec.engines>1&&sim.eng.some(e=>e.fire&&!e.out)?engOn[0]?'L ENG OFF':'L ENG START':null],['Period',()=>sim.spec.engines>1&&sim.eng.some(e=>e.fire&&!e.out)?engOn[1]?'R ENG OFF':'R ENG START':null],['KeyP',()=>grounded?parking?'PARK BRK OFF':'PARK BRK':null],['KeyU',()=>'HUD',1],['KeyT',()=>'TIME',1],['KeyJ',()=>'RADIO',1],['Backspace',()=>elapsed-ejectAt<3?'PULL AGAIN':'EJECT',1]]
+const quick=[['KeyF',()=>sim.spec.flapCl?['FLAPS UP','FLAPS ½','FLAPS FULL'][flaps]:null,1],['KeyH',()=>hold!==null?'HOLD OFF':'ALT HOLD'],['KeyL',()=>heli?'HOVER':'LEVEL'],['KeyI',()=>online?'ENGINE OFF':'START'],['Comma',()=>sim.spec.engines>1&&sim.eng.some(e=>e.fire&&!e.out)?engOn[0]?'L ENG OFF':'L ENG START':null],['Period',()=>sim.spec.engines>1&&sim.eng.some(e=>e.fire&&!e.out)?engOn[1]?'R ENG OFF':'R ENG START':null],['KeyP',()=>grounded?parking?'PARK BRK OFF':'PARK BRK':null],['KeyU',()=>'HUD',1],['KeyT',()=>'TIME',1],['KeyJ',()=>'RADIO',1],['Backspace',()=>heli?null:elapsed-ejectAt<3?'PULL AGAIN':'EJECT',1]]
 function drawer(open){
  tray.hidden=!open;$('#more').classList.toggle('lit',open);tray.textContent=''
  if(!open)return
@@ -644,7 +679,7 @@ function screen(s){
  state=s;input.stop();pilot={x:0,y:0};keys={};sx=sy=padX=padY=padR=0;deck.drop();drawer(false);$('#after').hidden=true;$('#stick div').style.transform='';$('main').hidden=s!=='home';$('#flight').hidden=s==='home';setSound()
 }
 function home(){
- fight.reset();crisis.reset();ops.reset();lab.stop();$('#card').hidden=true;{const st=airframes[plane];if(sim.spec!==st){sim.spec=st;sim.build()}}if(before){({day,night,weather}=before);before=null;lighting()}sentinel.stop();env.corridor(false);fireworks.reset();boom.reset();seat.reset();ghost=null;shadow.visible=false;earth?.dispose();earth=null;env.earth(null);gear.visible=false;$('#credits').textContent='';screen('home');jet.visible=true;gates.visible=false;cam.up.set(0,1,0);ctx.clearRect(0,0,w,h);trails.forEach(o=>o.visible=false);comms.reset()
+ fight.reset();crisis.reset();ops.reset();lab.stop();$('#card').hidden=true;{const st=frames[plane];if(sim.spec!==st){sim.spec=st;sim.build()}}if(before){({day,night,weather}=before);before=null;lighting()}sentinel.stop();env.corridor(false);fireworks.reset();boom.reset();seat.reset();ghost=null;shadow.visible=false;earth?.dispose();earth=null;env.earth(null);gear.visible=false;$('#credits').textContent='';screen('home');jet.visible=true;gates.visible=false;cam.up.set(0,1,0);ctx.clearRect(0,0,w,h);trails.forEach(o=>o.visible=false);comms.reset()
 }
 function resume(){screen(seat.active?'eject':wreckAt?'crash':'air');try{speechSynthesis.resume()}catch{}}
 function pause(){
@@ -683,7 +718,7 @@ function start(){
  trails.forEach(o=>o.geometry.attributes.position.array.fill(0))
  coach.textContent=''
  gForce=1;gear.visible=false;gearDown=false;grounded=false
- $('#gear').hidden=$('#more').hidden=mode!==0
+ $('#more').hidden=mode!==0;$('#gear').hidden=mode!==0||heli;$('#flight').classList.toggle('heli',heli&&!mode);$('#plabel').textContent=heli&&!mode?'COL':'THR'
  if(mode===0)freeStart();else{fight.reset();crisis.reset();online=true;gearFraction=aoa=sideslip=0;stall=false;vs=0}
  if(mode===0&&earth){const row=chosen.airport;atc.begin({name:chosen.call||(row?(row[3]||row[2]).split(/[,(\/]/)[0].trim():'Area'),runway:earth.ident,wind:{dir:270,kt:windSpeed*1.944},start:chosen.start,hasField:!!row,glide:sim.spec.glide,quiet:!!chosen.combat&&chosen.start!=='ground'||chosen.start==='far'})}else comms.reset()
  if(mode===0&&earth&&chosen.combat&&fight.bandits.length){const b=fight.bandits[0].sim.pos;sentinel.begin({count:chosen.combat.count,setup:chosen.combat.setup,range:b.distanceTo(pos),bearing:Math.atan2(b.x-pos.x,-(b.z-pos.z))*deg})}else sentinel.stop()
@@ -791,9 +826,9 @@ function command(code,soft){
  if(code==='KeyZ')input.reset()
  if(/^Digit[0-9]$/.test(code)){changeControl('throttle',Number(code.slice(-1))/9);split=[0,0]}
  if(code==='KeyS'){lockedBurn=airbrake=false;leverBurn=[false,false]}
- if(code==='KeyW'){airbrake=false;if(throttle>.995&&(mode||online)){lockedBurn=!lockedBurn;leverBurn=[false,false];note=lockedBurn?'AFTERBURNER LOCKED':'AFTERBURNER OFF';noteUntil=elapsed+2.5}}
+ if(code==='KeyW'){airbrake=false;if(throttle>.995&&(mode||online)&&!(heli&&!mode)){lockedBurn=!lockedBurn;leverBurn=[false,false];note=lockedBurn?'AFTERBURNER LOCKED':'AFTERBURNER OFF';noteUntil=elapsed+2.5}}
  if(code==='KeyR')start()
- if(code==='KeyL'){level=true;hold=null;hdgHold=false}
+ if(code==='KeyL'){level=true;hold=null;hdgHold=false;if(heli&&!mode){note='AUTO HOVER';noteUntil=elapsed+2}}
  if(code==='SpeedBrake'){airbrake=!airbrake;if(airbrake){lockedBurn=false;leverBurn=[false,false]}}
  if(code==='Units'){aviation=!aviation;note=aviation?'UNITS  ·  KNOTS / FEET':'UNITS  ·  KM/H / METRES';noteUntil=elapsed+2}
  if(code==='Minus')knob('hdg',-5)
@@ -811,15 +846,15 @@ function command(code,soft){
  if(code==='KeyN'){deck.show(!deck.shown);trim()}
  if(!mode){
  if(code==='KeyG')changeGear()
- if(code==='KeyF'){if(sim.spec.flapCl)flaps=(flaps+1)%3;else{note='NO FLAP LEVER  ·  SLATS ARE AUTOMATIC';noteUntil=elapsed+2.5}}
+ if(code==='KeyF'){if(sim.spec.flapCl)flaps=(flaps+1)%3;else{note=heli?'NO FLAPS ON A HELICOPTER':'NO FLAP LEVER  ·  SLATS ARE AUTOMATIC';noteUntil=elapsed+2.5}}
  if(code==='KeyH'){hold=hold===null?(elapsed-altPinAt<20?apAlt:pos.y):null;if(hold!==null){apAlt=hold;level=false}else altPinAt=-99}
- if(code==='KeyK'){hdgHold=!hdgHold;if(hdgHold)level=false;else hdgPinAt=-99;note=hdgHold?'HEADING HOLD  ·  '+String(Math.round(apHdg)%360).padStart(3,'0'):'HEADING HOLD OFF';noteUntil=elapsed+2}
- if(code==='Backspace')eject()
+ if(code==='KeyK'&&!heli){hdgHold=!hdgHold;if(hdgHold)level=false;else hdgPinAt=-99;note=hdgHold?'HEADING HOLD  ·  '+String(Math.round(apHdg)%360).padStart(3,'0'):'HEADING HOLD OFF';noteUntil=elapsed+2}
+ if(code==='Backspace'){if(heli){note='NO EJECTION SEAT  ·  FLY IT DOWN';noteUntil=elapsed+3;ding(220)}else eject()}
  }
 }
 onkeydown=e=>{
  if(dialog.open)return
- if(state==='home'){if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')launch();if(e.key==='?')controls();if(e.code==='ArrowDown'||e.code==='ArrowUp'){pick=(pick+(e.code==='ArrowDown'?1:sorties.length-1))%sorties.length;mode=sortie().mode;strips();labels();keep();ding()}if(e.code==='ArrowLeft')$('#prev').click();if(e.code==='ArrowRight')$('#next').click();return}
+ if(state==='home'){if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')launch();if(e.key==='?')controls();if(e.code==='ArrowDown'||e.code==='ArrowUp'){pick=(pick+(e.code==='ArrowDown'?1:sorties.length-1))%sorties.length;mode=sortie().mode;if(heli&&sortie().key!=='free')choosePlane(lastJet);strips();labels();keep();ding()}if(e.code==='ArrowLeft')$('#prev').click();if(e.code==='ArrowRight')$('#next').click();return}
  if(state==='crash'||state==='eject'){if(e.code==='KeyR')start();if(e.code==='KeyM')trip();if(e.code==='Escape')pause();return}
  if(state!=='air')return
  e.preventDefault();keys[e.code]=1;if(e.repeat&&!/^(Minus|Equal|Bracket)/.test(e.code))return
@@ -842,16 +877,16 @@ function physics(dt){
  elapsed+=dt
  let a=sx+padX+pilot.x+(key('KeyD')||key('ArrowRight'))-(key('KeyA')||key('ArrowLeft')),p=sy+padY+pilot.y+key('ArrowDown')-key('ArrowUp'),r=clamp(key('KeyE')-key('KeyQ')+padR,-1,1)
  if(window.vayu.fly){const c=window.vayu.fly(dt);if(c){if(c.roll!=null)a=c.roll;if(c.pitch!=null)p=c.pitch;if(c.yaw!=null)r=c.yaw;if(c.throttle!=null){throttle=c.throttle;split=[0,0]}if(c.brake!=null)keys.KeyB=c.brake?1:0}}
- a=clamp(a,-1,1);p=clamp(p,-1,1);if(thumbs()&&grounded&&!mode)r=clamp(r+a,-1,1);handX=a;handY=p;handR=r
+ a=clamp(a,-1,1);p=clamp(p,-1,1);if(thumbs()&&!mode&&(grounded||heli&&speed<14)){r=clamp(r+a,-1,1);if(heli&&!grounded)a=0}handX=a;handY=p;handR=r
  if(mode===1&&lesson<2){
  if((step===0||step===3)&&Math.abs(pitch)>.39&&pitch*p>0)p=0
  if(step===1&&a>0&&bank<-.69)a=.18
  if(step===1&&bank<-.76&&a>0)a=.001
  }
  if(a||p||r)level=false
- {const push=key('KeyW')-key('KeyS');throttle=clamp(throttle+dt*push*.41,0,1)
+ {const push=key('KeyW')-key('KeyS');throttle=clamp(throttle+dt*push*.41,0,1);if(push&&heli&&!mode)hold=null
  if(push>0&&throttle>=1||push<0&&throttle<=0||key('Space')){split[0]=damp(split[0],0,5,dt);split[1]=damp(split[1],0,5,dt)}}
- boost=(lockedBurn||!!key('Space')||leverBurn[0]&&leverBurn[1])&&(mode||online)
+ boost=(lockedBurn||!!key('Space')||leverBurn[0]&&leverBurn[1])&&(mode||online)&&!(heli&&!mode)
  if(boost&&!mode)throttle=Math.min(1,throttle+dt*1.8)
  if(mode===0){dynamics(dt,a,p,r);return}
  let authority=clamp(speed/160,.33,1)
@@ -933,7 +968,7 @@ function flight(dt){
  followerBank=damp(followerBank,Math.sin(bank)*.67,5,dt)
  const timeSinceBurst=elapsed-lastBurst
  const pullBack=view===0?Math.min(1,timeSinceBurst*6)*Math.max(0,1-(timeSinceBurst-1.4)*1.25):0
- let dist=(view===2?57:28.7)*spec.length/21.94*input.distance+Math.min(1,pullBack)*19
+ let dist=(view===2?57:28.7)*spec.length/21.94*(spec.chase||1)*input.distance+Math.min(1,pullBack)*19
  const burning=mode?+boost:clamp((spool-1)/.45,0,1)
  cam.fov=damp(cam.fov,(view===1?79:65)+burning*5+Math.max(0,speed-215)*.026,3.3,dt)
  const lift=deck.shown?Math.round(deck.height*.42):0
@@ -941,7 +976,7 @@ function flight(dt){
  cam.updateProjectionMatrix()
  if(view===3){cam.position.copy(pos).add(new V(0,45*input.distance,0));cam.rotation.set(-pi/2,0,0)}
  else if(view===1){
-   cam.position.set(0,spec.length*.086,-spec.length*.222)
+   if(spec.eye)cam.position.set(spec.eye[0],spec.eye[1],spec.eye[2]);else cam.position.set(0,spec.length*.086,-spec.length*.222)
    cam.position.applyQuaternion(rot).add(pos)
    cam.quaternion.copy(rot);cam.rotateX(-.053);cam.rotateY(input.yaw);cam.rotateX(-input.tilt)
  }else{
@@ -954,6 +989,7 @@ function flight(dt){
  }
  if(view!==3){
    let buffet=grounded?speed*.00085:stall?.055:Math.max(0,gForce-3)*.008
+   if(heli&&!mode)buffet+=.005*sim.nr+(sim.shake||0)*.06
    jolt*=Math.exp(-dt*4.5)
    const shake=buffet+burning*.027+jolt*.6+(fight.firing?.05:0)
    cam.position.addScaledVector(up,shake*(Math.sin(elapsed*86)+Math.sin(elapsed*55))*.55)
@@ -993,9 +1029,9 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
  if(speed>22&&$('#flight').classList.contains('done')){$('#after').hidden=true;$('#flight').classList.remove('done');report=null;landing=null}
  if(!mode&&earth){
   const dx=pos.x-earth.x,dz=pos.z-earth.z,al=earth.along(pos.x,pos.z)
-  if(!marks||elapsed-marksAt>.7){marks=vmarks();marksAt=elapsed}
+  if(!marks||elapsed-marksAt>.7){marks=heli?null:vmarks();marksAt=elapsed}
   surge=damp(surge,(ias-casWas)/Math.max(dt,.001),6,dt);casWas=ias
-  atc.update({cas:ias,vs,alt:pos.y,throttle:boost?1:throttle,flaps,bank,aoa,hold:hold!==null,feet:aviation,v:marks,along:al,across:earth.across(pos.x,pos.z),over:pos.y-earth.base,accel:surge,gearPos:gearFraction,grounded,agl,kmh:speed*3.6,gear:gearDown,dist:Math.hypot(dx,dz),bearing:(Math.atan2(dx,-dz)*deg+360)%360,cone:al<0&&al>-16000&&Math.abs(earth.across(pos.x,pos.z))<250-al*.5&&forward.x*Math.sin(earth.angle)-forward.z*Math.cos(earth.angle)>.3,mach:machNow,warn:alarm,g:gForce,fuel:capacity?fuel/capacity:null,tense:fight.active&&fight.left>0,dead:!grounded&&sim.eng.every(e=>e.out||!e.run),lost:doomed},dt)
+  atc.update({cas:ias,vs,alt:pos.y,throttle:boost?1:throttle,flaps,bank,aoa:heli?0:aoa,fixed:heli,hold:hold!==null,feet:aviation,v:marks||{v1:1e9,vr:1e9,v2:1e9,ref:0},along:al,across:earth.across(pos.x,pos.z),over:pos.y-earth.base,accel:surge,gearPos:gearFraction,grounded,agl,kmh:speed*3.6,gear:gearDown,dist:Math.hypot(dx,dz),bearing:(Math.atan2(dx,-dz)*deg+360)%360,cone:al<0&&al>-16000&&Math.abs(earth.across(pos.x,pos.z))<250-al*.5&&forward.x*Math.sin(earth.angle)-forward.z*Math.cos(earth.angle)>.3,mach:machNow,warn:alarm,g:gForce,fuel:capacity?fuel/capacity:null,tense:fight.active&&fight.left>0,dead:!grounded&&sim.eng.every(e=>e.out||!e.run),lost:doomed},dt)
   if(grounded&&speed>30)atc.rolling()
  }
  talking=comms.tick(dt)
@@ -1017,12 +1053,15 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
  if(hold===null&&elapsed-altPinAt>20)apAlt=pos.y
  if(!hdgHold&&elapsed-hdgPinAt>20)apHdg=(yaw*deg+360)%360
  }
+ if(heli)planes[plane].spin(mode?1:sim.nr,mode?elapsed*32.9:sim.spin,dt,gForce)
  trails.forEach((o,i)=>{
+ if(heli&&!mode){o.visible=false;return}
  let a=o.geometry.attributes.position,v=new V((i?1:-1)*spec.span*.49,.2,spec.length*.22).applyQuaternion(rot).add(pos)
  if(!o.visible)for(let j=0;j<a.count;j++)a.setXYZ(j,v.x,v.y,v.z)
  a.array.copyWithin(3,0,-3);a.setXYZ(0,v.x,v.y,v.z);a.needsUpdate=true;o.visible=true;o.material.opacity=grounded?0:Math.min(.77,.045+Math.max(0,gForce-1)*.1)
  })
- if(audio)updateAudio({power:mode?(boost?1.45:throttle):spool,speed,view,weight:spec.mass/25400,burn:burning,
+ if(rotorAudio)rotorAudio({on:heli&&!mode,nr:sim.nr||0,load:sim.torque||0,rpm:sim.rpm,view,shake:sim.shake||0,t:elapsed})
+ if(audio)updateAudio({power:mode?(boost?1.45:throttle):heli?spool*.2:spool,speed,view,weight:spec.mass/25400,burn:burning,
   brake:airbrake||key('KeyB'),grounded,gearDown,t:elapsed,load:gForce})
  cam.updateMatrixWorld();draw()
 }
@@ -1066,6 +1105,7 @@ function draw(){
  v.project(cam);gate={behind,x:clamp((1+v.x)*X,34,w-34),y:clamp((1-v.y)*Y,85,h-86)}
  }
  if(mode){if(agl<120||speed<97)warn=agl<120?'PULL UP':'LOW SPEED'}
+ else if(!grounded&&heli)warn=stall?'LOW ROTOR RPM':sim.vrs>.45?'VORTEX RING':vs<-5&&agl<-vs*3.5&&sim.law!=='auto'?'SINK RATE':fuel<=0?'FUEL OUT':null
  else if(!grounded){
  const sink=vs<-6&&agl<-vs*6&&!(gearDown&&vs>-14)
  if(sink||stall)warn=sink?'PULL UP':'STALL'
@@ -1090,7 +1130,8 @@ function draw(){
   duelData={contacts,pip,ring,ccip,armed,touch:coarse&&armed,text:gun?'GUN '+(endless?'∞':fight.rounds):bomb?'BOMB ×'+fight.bombs:fight.kit.ir.name+' ×'+fight.heaters,empty:gun?!endless&&fight.rounds<1:bomb?fight.bombs<1:fight.heaters<1,
    threats:fight.threats(missilesIn).filter(t=>t.live).map(t=>({clock:t.clock,high:t.high,ang:where(t.pos).ang}))}
  }
- paint({w,h,t:elapsed,pit,top:view===3,free,small:w<750||h<480,thumbs:thumbs()&&w>h&&h<520,pad:thumbs(),mode,earth:!!earth,grounded,mapRight:wide?188:0,fight:duelData,task:!mode&&ops.live&&state==='air'?ops.hud:null,
+ const wantVs=heli&&!mode?(aviation?Math.round(Math.abs(sim.want)*196.85/50)*50+' FPM':Math.abs(sim.want).toFixed(1)+' M/S'):''
+ paint({w,h,t:elapsed,pit,top:view===3,heli:heli&&!mode?{tq:sim.torque,nr:sim.nr,row:sim.limited?['POWER LIMIT',2]:sim.law==='hold'?['HEIGHT HOLD',1]:sim.law==='climb'?['CLIMB  +'+wantVs,1]:sim.law==='sink'?['DESCEND  −'+wantVs,1]:sim.law==='auto'?['AUTOROTATION',2]:sim.law==='direct'?['DIRECT',0]:['',0]}:null,free,small:w<750||h<480,thumbs:thumbs()&&w>h&&h<520,pad:thumbs(),mode,earth:!!earth,grounded,mapRight:wide?188:0,fight:duelData,task:!mode&&ops.live&&state==='air'?ops.hud:null,
  hdg:(yaw*deg+360)%360,speed:(mode?speed:ias)*(aviation?1.94384:3.6),speedUnit:aviation?'KT':'KM/H',
  alt:pos.y*(aviation?3.28084:1),altUnit:aviation?'FT':'M',agl:agl*(aviation?3.28084:1),showAgl:!grounded&&agl<1500,
  vs:aviation?vs*196.85:vs,vsUnit:aviation?'FPM':'M/S',mach:speed/Math.sqrt(401.87*Math.max(216.65,288.15-.0065*pos.y)),g:gForce,aoa:aoa*deg,
@@ -1116,7 +1157,7 @@ function draw(){
  stick:mode?{x:handX,y:handY}:{x:ctl.roll,y:ctl.pitch},rudder:mode?handR:ctl.yaw,keys,gear:mode?0:gearFraction,gearDown:!mode&&gearDown,jam:mode?-1:crisis.leg,flaps:mode?0:flaps,hasFlaps:!mode&&!!sim.spec.flapCl,
  brake:!!(airbrake||key('KeyB')),airbrake,spd:!!(airbrake||key('KeyB'))&&!grounded,grounded,parking,hold:hold!==null,level:!!level,hdgHold,apAlt,apHdg,altPin:elapsed-altPinAt<20,hdgPin:elapsed-hdgPinAt<20,
  gearWarn:!mode&&(!gearDown&&!grounded&&agl<150&&ias<110&&vs<0||gearDown&&crisis.live&&crisis.kind==='gear'),fire:!mode&&sim.eng.some(e=>e.fire),hyd:!mode&&hydr,armed:!mode&&fight.active&&fight.armed,weapon:fight.weapon,firing:fight.firing,eject:elapsed-ejectAt<3?1:0,
- warn,online,flares,hud:hudMode,dim,radio:chatter,comm:COMMS[comm],commAt:comm,tune:['OFF','AUTO','M1','M2','M3','MY'][tunes.station],tuneAt:tunes.station,view,nav,map:plot})
+ heli:heli&&!mode?{nr:sim.nr,tq:sim.torque,gs:Math.hypot(sim.vel.x,sim.vel.z),limited:sim.limited}:null,warn,online,flares,hud:hudMode,dim,radio:chatter,comm:COMMS[comm],commAt:comm,tune:['OFF','AUTO','M1','M2','M3','MY'][tunes.station],tuneAt:tunes.station,view,nav,map:plot})
  return
  }
  if(!wide)return

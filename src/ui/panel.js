@@ -226,7 +226,7 @@ function grip(g, x, y, w, h, hot) {
 export function panel(root, o) {
   const el = document.createElement('div'), canvas = document.createElement('canvas'), c = canvas.getContext('2d'), still = document.createElement('canvas'), s = still.getContext('2d'), rose = document.createElement('canvas')
   const spans = [9000, 20000, 45000], grabs = new Map(), ease = {}
-  let k = 1, ratio = 1, shown = true, able = true, touch = false, pick = '', feet = false, tank = 10, twin = true, flapped = true, peak = 1, range = 0, ready = false, H = 178, top = 46, parts = [], last = null, gs = 1, width = W
+  let k = 1, ratio = 1, shown = true, able = true, touch = false, pick = '', feet = false, tank = 10, twin = true, flapped = true, rotary = false, peak = 1, range = 0, ready = false, H = 178, top = 46, parts = [], last = null, gs = 1, width = W
   el.id = 'panel'
   el.append(canvas)
   root.append(el)
@@ -385,7 +385,8 @@ export function panel(root, o) {
     }, (g, d) => {
       hand(g, 0, 0, along(d.cas * (feet ? 1.94384 : 3.6), feet ? KNOT : KMH) * 33, R - 5)
       hub(g, 0, 0)
-      word(g, 'M ' + d.mach.toFixed(2), 0, 20.5, 10.5, d.mach >= 1 ? AMBER : IVORY)
+      if (d.heli) word(g, 'GS ' + Math.round(d.heli.gs * (feet ? 1.94384 : 3.6)), 0, 20.5, 10.5, IVORY)
+      else word(g, 'M ' + d.mach.toFixed(2), 0, 20.5, 10.5, d.mach >= 1 ? AMBER : IVORY)
     })
 
     gauge(gx[1], gy, sc, g => {
@@ -530,11 +531,16 @@ export function panel(root, o) {
       g.strokeStyle = RED
       g.lineWidth = 2
       g.beginPath(); g.arc(0, 0, R - 2, (-150 + 103 * 300 / 110 - 90) * RAD, (150 - 90) * RAD); g.stroke()
-      word(g, 'RPM %', 0, -17, 8.5, FAINT)
-      if (twin) { slot(g, -22, 11, 21, 13); slot(g, 1, 11, 21, 13); word(g, 'L', -11.5, 30, 7.5, FAINT); word(g, 'R', 11.5, 30, 7.5, FAINT) } else slot(g, -13, 11, 26, 13)
+      word(g, rotary ? 'ROTOR %' : 'RPM %', 0, -17, 8.5, FAINT)
+      if (twin || rotary) { slot(g, -22, 11, 21, 13); slot(g, 1, 11, 21, 13); word(g, rotary ? 'NR' : 'L', -11.5, 30, 7.5, FAINT); word(g, rotary ? 'TQ' : 'R', 11.5, 30, 7.5, FAINT) } else slot(g, -13, 11, 26, 13)
     }, (g, d) => {
       const a = v => -150 + clamp(v * 100, 0, 110) * 300 / 110
-      if (twin) {
+      if (d.heli) {
+        hand(g, 0, 0, a(d.heli.tq), R - 11, 7, 2.2, '#aab4bc')
+        hand(g, 0, 0, a(d.heli.nr), R - 5)
+        word(g, Math.round(d.heli.nr * 100) + '', -11.5, 18, 10, d.heli.nr < .9 ? AMBER : IVORY)
+        word(g, Math.round(d.heli.tq * 100) + '', 11.5, 18, 10, d.heli.tq > .97 ? AMBER : IVORY)
+      } else if (twin) {
         hand(g, 0, 0, a(d.eng[1].rpm), R - 11, 7, 2.2, '#aab4bc')
         hand(g, 0, 0, a(d.eng[0].rpm), R - 5)
         word(g, Math.round(d.eng[0].rpm * 100) + '', -11.5, 18, 10, d.eng[0].burn ? AMBER : IVORY)
@@ -587,14 +593,15 @@ export function panel(root, o) {
   function quadrant(x, y, sc) {
     const xs = twin ? [22, 46] : [34], wide = twin ? 20 : 30, Y0 = 106, Y1 = 38, YB = 25
     let held = -1, grabY = 0, grabV = 0
-    const at = ly => ly < 31 ? [1, true] : [clamp((Y0 - ly) / (Y0 - Y1), 0, 1), false]
+    const at = ly => !rotary && ly < 31 ? [1, true] : [clamp((Y0 - ly) / (Y0 - Y1), 0, 1), false]
     part({x, y, s: sc, w: 68, h: 124, cursor: 'ns-resize',
       still(g) {
         plaque(g, 0, 0, 68, 124)
-        word(g, 'THR', 5, 8.5, 8, FAINT, 'left')
+        word(g, rotary ? 'COL' : 'THR', 5, 8.5, 8, FAINT, 'left')
         if (!touch) { chip(g, 'W', 60, 9); chip(g, 'S', 60, 115) }
         for (const lx of xs) {
           slot(g, lx - 4, 19, 8, 92, 3)
+          if (rotary) { g.fillStyle = 'rgba(255,184,77,.3)'; g.fillRect(lx - 3, Y0 - .56 * (Y0 - Y1), 6, .12 * (Y0 - Y1)); continue }
           g.save()
           g.beginPath(); g.roundRect(lx - 3, 20, 6, 12, 2); g.clip()
           g.fillStyle = 'rgba(255,184,77,.2)'
@@ -605,7 +612,8 @@ export function panel(root, o) {
           g.restore()
         }
         for (let i = 0; i <= 4; i++) { g.fillStyle = FAINT; g.fillRect(2, Y0 - i * (Y0 - Y1) / 4 - .5, i % 2 ? 3 : 5, 1) }
-        word(g, 'A/B', twin ? 34 : 9, twin ? 14 : 25, 7, AMBER)
+        if (rotary) word(g, 'HOLD', 34, Y0 - .5 * (Y0 - Y1) + .5, 6.5, AMBER)
+        else word(g, 'A/B', twin ? 34 : 9, twin ? 14 : 25, 7, AMBER)
         if (twin) { word(g, 'L', 22, 117, 7, FAINT); word(g, 'R', 46, 117, 7, FAINT) }
       },
       live(g, d) {
@@ -789,7 +797,8 @@ export function panel(root, o) {
         if (!touch && flapped) chip(g, 'F', 27, 9)
         slot(g, 7, 20, 7, 62, 3)
         ;['UP', '½', 'DN'].forEach((t, i) => { g.fillStyle = FAINT; g.fillRect(15, stops[i] - .5, 3, 1); word(g, t, 25.5, stops[i] + .5, 7.5, flapped ? FAINT : GHOST) })
-        if (!flapped) { word(g, 'AUTO', 17, 96, 8, AMBER); word(g, 'SLATS', 17, 107, 7.5, FAINT) }
+        if (rotary) word(g, 'NONE', 17, 101, 8, FAINT)
+        else if (!flapped) { word(g, 'AUTO', 17, 96, 8, AMBER); word(g, 'SLATS', 17, 107, 7.5, FAINT) }
       },
       live(g, d) {
         const ly = glide('flap', stops[flapped ? d.flaps : 0], 150, d.dt)
@@ -820,7 +829,7 @@ export function panel(root, o) {
   }
 
   function lamps(x, y, cols, cw, ch, px = 8.5) {
-    const list = [['A/B', AMBER], ['SPD BRK', AMBER], ['PARK BRK', AMBER], ['A/P', GREEN], ['STALL', RED], ['PULL UP', RED], ['OVER G', RED], ['FUEL LOW', AMBER], [twin ? 'L ENG' : 'ENGINE', RED], [twin ? 'R ENG' : 'GEN', twin ? RED : AMBER], ['FIRE', RED], ['HYD', AMBER], ['GEAR', RED], ['CAUTION', RED]]
+    const list = [[rotary ? 'PWR LIM' : 'A/B', AMBER], [rotary ? 'WHL BRK' : 'SPD BRK', AMBER], ['PARK BRK', AMBER], ['A/P', GREEN], [rotary ? 'LOW NR' : 'STALL', RED], [rotary ? 'SINK' : 'PULL UP', RED], [rotary ? 'VORTEX' : 'OVER G', RED], ['FUEL LOW', AMBER], [twin ? 'L ENG' : 'ENGINE', RED], [twin ? 'R ENG' : 'GEN', twin ? RED : AMBER], ['FIRE', RED], ['HYD', AMBER], ['GEAR', RED], ['CAUTION', RED]]
     const rows = Math.ceil(list.length / cols)
     part({x, y, w: cols * cw, h: rows * ch,
       still(g) {
@@ -837,7 +846,7 @@ export function panel(root, o) {
       live(g, d) {
         const blink = Math.floor(d.t * 3.5) % 2 === 0, low = d.fuel / d.fuelMax
         const out = i => !d.eng[i].on || d.eng[i].rpm < .55
-        const lit = [d.burn[0] || d.burn[1], d.spd, d.parking, d.hold || d.level || d.hdgHold, d.warn === 'STALL', d.warn === 'PULL UP' && blink, d.g > 8.6, low < .12, out(0), twin ? out(1) : out(0), d.fire && blink, d.hyd, d.gearWarn && blink, (d.warn || !d.online || low < .05 || d.fire) && blink]
+        const lit = [d.heli ? d.heli.limited : d.burn[0] || d.burn[1], d.heli ? d.brake && d.grounded : d.spd, d.parking, d.hold || d.level || d.hdgHold, d.warn === (d.heli ? 'LOW ROTOR RPM' : 'STALL'), d.warn === (d.heli ? 'SINK RATE' : 'PULL UP') && blink, d.heli ? d.warn === 'VORTEX RING' && blink : d.g > 8.6, low < .12, out(0), twin ? out(1) : out(0), d.fire && blink, d.hyd, d.gearWarn && blink, (d.warn || !d.online || low < .05 || d.fire) && blink]
         list.forEach((l, i) => {
           if (!lit[i]) return
           const lx = (i % cols) * cw, ly = Math.floor(i / cols) * ch
@@ -856,6 +865,7 @@ export function panel(root, o) {
     part({x, y, w, h, cursor: 'pointer',
       still(g) {
         plaque(g, 0, 0, w, h, 5)
+        if (rotary) { g.save(); g.translate(w / 2, h / 2); if (tall) g.rotate(-Math.PI / 2); word(g, 'NO SEAT', 0, .5, 8, GHOST); g.restore(); return }
         g.save()
         g.beginPath(); g.roundRect(3, 3, w - 6, h - 6, 7); g.roundRect(9, 9, w - 18, h - 18, 3); g.clip('evenodd')
         g.fillStyle = '#e9c21c'
@@ -871,6 +881,7 @@ export function panel(root, o) {
         g.beginPath(); g.roundRect(9, 9, w - 18, h - 18, 3); g.fill()
       },
       live(g, d) {
+        if (rotary) return
         const armed = d.eject > 0, flash = armed && Math.floor(d.t * 6) % 2 === 0
         g.save()
         g.translate(w / 2, h / 2)
@@ -907,7 +918,7 @@ export function panel(root, o) {
     x += dial(x, y, sc, 70, 'ALT SEL', chips && ['[', ']'], d => String(Math.round(d.apAlt * (feet ? 3.28084 : 1) / (feet ? 100 : 10)) * (feet ? 100 : 10)).padStart(5, '0'), d => d.apAlt * .012, n => o.knob('alt', n))
     x += flick(x, y, sc, 'HDG', chips && 'K', d => d.hdgHold, () => o.command('KeyK'), 'hdg')
     x += dial(x, y, sc, 60, 'HDG SEL', chips && ['−', '='], d => String(Math.round(d.apHdg) % 360).padStart(3, '0'), d => d.apHdg * RAD, n => o.knob('hdg', n))
-    x += push(x, y, sc, 42, 'LEVEL', chips && 'L', d => d.level, GREEN, () => o.command('KeyL'))
+    x += push(x, y, sc, 42, d => d.heli ? 'HOVER' : 'LEVEL', chips && 'L', d => d.level, GREEN, () => o.command('KeyL'))
     x += gap
     x += three(x, y, sc, 'HUD', chips && 'U', ['FULL', 'DCLT', 'OFF'], d => d.hud, () => o.command('KeyU'), 'hud')
     x += dial(x, y, sc, 40, 'BRT', null, null, d => -2.3 + (d.dim - .25) / .75 * 4.6, n => o.knob('brt', n))
@@ -1012,7 +1023,7 @@ export function panel(root, o) {
   function update(d) {
     if (!shown || !able) return
     const fuelTop = Math.max(.5, Math.ceil(d.fuelMax / 500) / 2)
-    if (d.feet !== feet || fuelTop !== tank || d.twin !== twin || d.hasFlaps !== flapped || !ready) { feet = d.feet; tank = fuelTop; twin = d.twin; flapped = d.hasFlaps; arrange(); faces() }
+    if (d.feet !== feet || fuelTop !== tank || d.twin !== twin || d.hasFlaps !== flapped || !!d.heli !== rotary || !ready) { feet = d.feet; tank = fuelTop; twin = d.twin; flapped = d.hasFlaps; rotary = !!d.heli; arrange(); faces() }
     last = d
     const g = c
     g.setTransform(1, 0, 0, 1, 0, 0)

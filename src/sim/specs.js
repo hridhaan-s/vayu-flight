@@ -89,4 +89,24 @@ export function finish(s) {
 
 export const specs = list.map(item => finish({...base, ...item}))
 
-export const specFor = name => specs.find(s => s.name === name)
+export const rotors = [{
+  ...base,
+  name: 'LCH Prachand', heli: true, length: 15.8, span: 4.6, rotor: 6.65, hub: 2.3, area: 139, mac: 0.5,
+  empty: 2550, payload: 1500, fuelMax: 900, fuelStart: 760, glide: 4, engines: 2, engArm: 0,
+  power: 2080, xmsn: 1400, sfc: 300, omega: 32.9, sigma: 0.0957, a: 5.7, cd0: 0.0105, kappa: 1.15, eta: 0.87, ir: 3300,
+  thetaMin: 0.012, thetaMax: 0.305, ctMax: 0.0152,
+  drag: [10.5, 15, 2.6], fin: 26,
+  tiltMax: 24 * D, bankMax: 52 * D, yawRate: 0.95, pitchAcc: 2.6, rollAcc: 4.2, yawAcc: 1.7,
+  vmax: 77, vne: 90, vBack: 13, vSide: 10, vHover: 15, climbCmd: 13, sinkCmd: 11, sinkSlow: 3.6,
+  gMax: 3.5, gMin: -0.5, travel: 0.3, sinkFail: 8, sinkCrash: 13, crush: 11.5, dry: 0, ab: 0, flapCl: 0,
+  nose: [0, -1.6, 7.4], main: [1.2, -2.05, -1.85]
+}].map(s => {
+  s.refMass = s.empty + s.payload + s.fuelStart
+  s.ixx = 5400
+  s.iyy = 27000
+  s.izz = 23500
+  s.tip = s.omega * s.rotor
+  return s
+})
+
+export const specFor = name => specs.find(s => s.name === name) || rotors.find(s => s.name === name)

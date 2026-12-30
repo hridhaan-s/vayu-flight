@@ -280,6 +280,9 @@ export function controller(set) {
   function cockpit(s, dt) {
     if (s.warn === 'PULL UP') set.call('pull', 'Pull up. Pull up.', {gap: 2.4, level: 3, show: ''})
     else if (s.warn === 'STALL') set.call('stall', 'Stall. Stall.', {gap: 4, level: 3, show: ''})
+    else if (s.warn === 'LOW ROTOR RPM') set.call('rotor', 'Rotor R P M. Rotor R P M.', {gap: 4, level: 3, show: ''})
+    else if (s.warn === 'VORTEX RING') set.call('ring', 'Vortex ring. Fly forward.', {gap: 5, level: 3, show: ''})
+    else if (s.warn === 'SINK RATE') set.call('sink', 'Sink rate. Sink rate.', {gap: 4, level: 3, show: ''})
     if (s.g > 8.6) set.call('g', 'Over G. Over G.', {gap: 8, show: 'OVER G'})
     if (s.fuel !== null && !s.grounded) {
       if (s.fuel < 0.05) set.call('dry', 'Fuel critical. Land now.', {gap: 45})
@@ -307,7 +310,7 @@ export function controller(set) {
     } else {
       flown += dt
       if (roll && !roll.rate) {
-        if (s.vs > 2.5 && s.agl > 5) { roll.rate = roll.alive = roll.v1 = roll.vr = true; set.call('rate', s.gear ? 'Positive rate. Gear up.' : 'Positive rate.', {gap: 15}) }
+        if (s.vs > 2.5 && s.agl > 5) { roll.rate = roll.alive = roll.v1 = roll.vr = true; set.call('rate', s.gear && !s.fixed ? 'Positive rate. Gear up.' : 'Positive rate.', {gap: 15}) }
       } else if (roll && roll.rate) {
         if (!roll.v2 && s.cas >= s.v.v2) { roll.v2 = true; set.call('v2', 'V two.', {gap: 15, show: 'V2'}) }
         if (!roll.clean && s.flaps > 0 && s.cas > s.v.v2 * 1.28 && s.agl > 110) { roll.clean = true; set.call('clean', 'Flaps.', {gap: 30, show: 'FLAPS UP · F'}) }
@@ -419,7 +422,7 @@ export function controller(set) {
       set.tx(twr(), CALL + ', airborne. Climb straight ahead, then the area is yours. Have a good sortie.')
     }
     if (phase === 'departure') {
-      if (clock > 22 && s.gear && s.agl > 120) once('gear', () => set.tx(twr(), CALL + ', Tower. Confirm gear up?'))
+      if (clock > 22 && s.gear && !s.fixed && s.agl > 120) once('gear', () => set.tx(twr(), CALL + ', Tower. Confirm gear up?'))
       if (s.dist > 11000) {
         phase = 'area'
         set.tx(rad(), CALL + ', ' + field.name + ' Radar, identified ' + Math.round(s.dist / 1000) + ' km ' + POINTS[Math.round(s.bearing / 45) & 7] + ' of the field, passing ' + Math.round(s.alt / 100) * 100 + ' m. The area is yours.')

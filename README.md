@@ -2,7 +2,7 @@
 
 ## What it is
 
-VAYU is a fighter jet flight simulator that runs in a web browser. In Free flight you fly a Su-30MKI, Rafale, Tejas Mk 1 or Mirage 2000 over the real Earth, drawn from satellite photos and real ground heights, and you can take off and land at about 6,400 real airports. It also has a flight academy with five lessons and a time trial through 14 gates, both on made-up terrain that works offline.
+VAYU is a fighter jet flight simulator that runs in a web browser. In Free flight you fly a Su-30MKI, Rafale, Tejas Mk 1, Mirage 2000 or the LCH Prachand attack helicopter over the real Earth, drawn from satellite photos and real ground heights, and you can take off and land at about 6,400 real airports. It also has a flight academy with five lessons and a time trial through 14 gates, both on made-up terrain that works offline.
 
 Fan-made. Not affiliated with the Indian Air Force.
 
@@ -45,6 +45,19 @@ Free flight starts you on the runway. Hold Space for full power and steer with Q
 | ? | Pause and show the controls list |
 
 G, F, H and I work in Free flight only. Moving the stick cancels L and H.
+
+The helicopter (last aircraft in Free flight) uses the same keys in a different way:
+
+| Key | What it does in the helicopter |
+| --- | --- |
+| W / S | The lever (collective). Above the middle it climbs, below the middle it descends, in the middle it holds its height |
+| Up / Down arrow | Speed up / slow down. Let go and it keeps that speed. Let go below 55 km/h and it stops in a hover |
+| A / D, or Left / Right arrow | Slide sideways at low speed, bank and turn at speed |
+| Q / E | Turn on the spot at low speed |
+| L | Auto hover: stop and hold position from any speed |
+| H | Hold the selected altitude |
+
+There is no afterburner, no flaps, no gear lever and no ejection seat. If both engines stop it autorotates: the air flowing up through the rotor keeps it spinning, and the computer flares it on to the ground. `Setup` has a `Helicopter controls` switch. `Direct` gives you the raw lever and stick with none of this help.
 
 - Mouse: left-drag to steer. Right-drag or Shift-drag to look around. The wheel changes the throttle. Shift + wheel zooms the camera.
 - Touch screen: a stick appears at the bottom left, and a throttle lever with AB (afterburner) and BRK (brake) buttons at the bottom right. Drag on the sky to look around.
@@ -121,8 +134,8 @@ Game code in the root folder:
 
 `src/sim/` (the physics):
 
-- `fdm.js`: the flight dynamics model, which is the physics. It works out the forces and torques (turning forces) on the jet, and it models the engine, fuel, landing gear springs, tyres and crashes. It also has the fly-by-wire logic: a computer between the stick and the control surfaces that keeps the jet inside safe limits.
-- `specs.js`: the numbers for each aircraft: size, mass, fuel, thrust, lift, drag and wheel positions.
+- `fdm.js`: the flight dynamics model, which is the physics. It works out the forces and torques (turning forces) on the jet, and it models the engine, fuel, landing gear springs, tyres and crashes. It also has the fly-by-wire logic: a computer between the stick and the control surfaces that keeps the jet inside safe limits. The helicopter lives here too: its rotor is worked out from blade pitch, rotor speed and the air flowing through it, with its own fly-by-wire and engine-out logic.
+- `specs.js`: the numbers for each aircraft: size, mass, fuel, thrust, lift, drag and wheel positions. The helicopter's rotor, engine power and gearbox limit are here too.
 - `atmosphere.js`: the standard atmosphere. Air temperature, pressure and density at a given height, and the airspeed a cockpit gauge would show.
 
 `src/world/` (the real Earth):
@@ -148,6 +161,8 @@ Game code in the root folder:
 - `src/ui/radio.js`: tower and radar calls, other pilots on the radio, and the cockpit voice call-outs and warnings.
 - `src/ui/panel.js`: the instrument panel. Gauges, warning lamps and buttons you can click.
 - `src/fx/crash.js`: crash fire, smoke and debris. Also tyre smoke and sparks.
+- `src/fx/rotor.js`: the helicopter's sound. Blade thump, blade slap under load and the turbine whine.
+- `src/models/heli.js`: builds the LCH Prachand helicopter model, its camouflage and its spinning rotor.
 
 Build and tools:
 
@@ -162,6 +177,7 @@ Build and tools:
 - `README.md`: this file.
 - `tools/play.mjs`: a headless test driver (headless means Chrome runs without a window). It takes steps such as `fly`, `map:<place>`, `press:<key>`, `info`, `fps` and `shot:<name>`.
 - `tools/fdm-check.mjs`: physics check. Prints top speed, turn, take-off and landing numbers for each aircraft.
+- `tools/heli-check.mjs`: helicopter physics check. Start, lift-off, hover, dash, turn, quick stop, landing and an engine failure, at sea level, at Leh and at 5,000 m.
 - `tools/trace.mjs`: physics check. Prints one Su-30MKI landing approach step by step.
 - `tools/airports.mjs`: downloads the OurAirports tables and builds `src/world/airports.json`.
 

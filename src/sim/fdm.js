@@ -432,8 +432,8 @@ export class Aircraft {
       const vn = vc.dot(nrm)
       if (kind === 2) { this.crash('water', speed, 'gear'); return }
       if (!was) {
-        if (vn < -13 || nrm.y < 0.72 && speed > 25) { this.crash('impact', speed, 'gear'); return }
-        if (vn < -7.2) {
+        if (vn < -(s.sinkCrash || 13) || nrm.y < 0.72 && speed > 25) { this.crash('impact', speed, 'gear'); return }
+        if (vn < -(s.sinkFail || 7.2)) {
           w.failed = true
           this.damaged = true
           this.events.push({type: 'gear', sink: -vn})
@@ -479,7 +479,7 @@ export class Aircraft {
       const vn = vc.dot(nrm)
       if (world.surface(px, pz) === 2) { this.crash('water', speed, p.name); return }
       if (!was) {
-        const limit = p.hard ? 3.2 : stuck && p.name === 'wing' ? 13 : 5.5, soft = sliding && (p.name === 'wing' || p.name === 'nose' || p.name === 'tail') || stuck && p.name === 'wing'
+        const limit = p.hard ? 3.2 : stuck && p.name === 'wing' ? 13 : s.crush || 5.5, soft = sliding && (p.name === 'wing' || p.name === 'nose' || p.name === 'tail') || stuck && p.name === 'wing'
         if (vn < -limit || !soft && (p.hard && speed > 38 || p.name === 'wing' && speed > 62) || nrm.y < 0.72 && speed > 25) { this.crash('impact', speed, p.name); return }
         this.damaged = true
         this.events.push({type: 'scrape', part: p.name, speed})
@@ -503,6 +503,376 @@ export class Aircraft {
     }
     this.wow = loaded || belly
   }
+}
+
+const hdgv = new Vector3(), fwdv = new Vector3(), flip = {yaw: 0, brake: 0, parking: false}
+const air1 = {}
+
+export class Rotorcraft extends Aircraft {
+  build() {
+    const s = this.spec
+    const [, ty, tz] = s.nose, [mx, my, mz] = s.main
+    const W = s.refMass * G, a = -tz, b = mz
+    const main = W * a / (a + b) / 2, tail = W * b / (a + b)
+    const make = (x, y, z, load, sink, steer) => {
+      const k = load / sink
+      return {r: new Vector3(x, y - sink, z), k, c: 0.8 * Math.sqrt(k * load / G), load, steer, on: false, force: 0, failed: false}
+    }
+    this.wheels = [make(0, ty, tz, tail, 0.1, true), make(-mx, my, mz, main, 0.16, false), make(mx, my, mz, main, 0.16, false)]
+    const L = s.length, R = s.rotor
+    const pt = (name, x, y, z, hard) => ({name, r: new Vector3(x, y, z), on: false, hard})
+    this.points = [
+      pt('nose', 0, -0.55, -0.42 * L, false), pt('tail', 0, 0.35, 0.52 * L, false),
+      pt('belly', 0, -1.05, -0.1 * L, false), pt('belly', 0, -0.8, 0.12 * L, false),
+      pt('wing', -s.span / 2, -0.35, -0.3, false), pt('wing', s.span / 2, -0.35, -0.3, false),
+      pt('rotor', R, s.hub, 0, true), pt('rotor', -R, s.hub, 0, true), pt('rotor', 0, s.hub, -R, true), pt('rotor', 0, s.hub, R * 0.92, true),
+      pt('canopy', 0, 1.15, -0.2 * L, true)
+    ]
+    this.ride = -my
+    s.tailClear = 0.2
+    this.bodyK = s.refMass * G / 0.1
+    this.bodyC = Math.sqrt(this.bodyK * s.refMass)
+  }
+
+  state(speed, vs, alt, mass = this.mass) {
+    const s = this.spec
+    atmosphere(alt, air1)
+    const rho = air1.rho, tip = s.omega * s.rotor, disc = rho * Math.PI * s.rotor * s.rotor * tip * tip
+    const drag = 0.5 * rho * speed * speed * s.drag[2], lift = mass * G + 0.5 * rho * vs * Math.abs(vs) * s.drag[1]
+    const tilt = Math.atan2(drag, lift), mu = speed * Math.cos(tilt) / tip
+    const lc = (vs * Math.cos(tilt) + speed * Math.sin(tilt)) / tip
+    const CT = Math.hypot(lift, drag) / disc / (1 - 0.035 / (1 + mu * mu * 400))
+    let li = Math.sqrt(CT / 2)
+    for (let i = 0; i < 60; i++) li += (CT / (2 * Math.sqrt(Math.max(mu * mu + (lc + li) * (lc + li), CT * 0.22))) - li) * 0.5
+    const theta = 3 * (CT / (s.sigma * s.a / 2) + (lc + li) / 2) / (1 + 1.5 * mu * mu)
+    const stallP = Math.max(0, mu - 0.37), hot = Math.max(0, CT - s.ctMax) / s.ctMax
+    const CP = s.kappa * li * CT + lc * CT + s.sigma * s.cd0 / 8 * (1 + 4.6 * mu * mu + 260 * stallP * stallP + 14 * hot)
+    const have = Math.min(s.power * rho / 1.225, s.xmsn)
+    return {coll: (theta - s.thetaMin) / (s.thetaMax - s.thetaMin), li, pitch: -tilt, need: CP * disc * tip / s.eta / 1000, have, ct: CT}
+  }
+
+  reset(o) {
+    const s = this.spec, run = o.engine !== false
+    this.crashed = null
+    this.damaged = false
+    this.time = 0
+    this.carry = 0
+    this.fuel = o.fuel ?? s.fuelStart
+    this.gearDown = true
+    this.gearPos = 1
+    this.flap = 0
+    this.brakePos = 0
+    this.de = this.da = this.dr = this.tv = 0
+    this.nr = run ? 1 : 0
+    this.li = 0.05
+    this.coll = 0
+    this.cap = 1
+    this.gov = 0
+    this.shaft = 0
+    this.torque = 0
+    this.vrs = 0
+    this.spin = 0
+    this.pitchRef = this.bankRef = 0
+    this.vRef = 0
+    this.pushing = false
+    this.holding = false
+    this.altRef = 0
+    this.autoOn = false
+    this.flare = 0
+    this.limited = false
+    this.ease = 1
+    this.lean = 1
+    this.flat = 1
+    this.law = 'ground'
+    this.want = 0
+    this.cue = ''
+    this.rpm = run ? 0.8 : 0
+    this.ab = 0
+    this.thrust = 0
+    this.leak = 0
+    this.fail = {flaps: false, airbrake: false, gear: 1, jam: null, brakes: 1, steer: 1, tail: false}
+    this.eng = Array.from({length: s.engines || 1}, () => ({rpm: this.rpm, ab: 0, dry: 0, wet: 0, thrust: 0, run, out: false, fire: false, limit: 1}))
+    this.omega.set(0, 0, 0)
+    this.wow = false
+    this.wowT = o.ground ? 1 : 0
+    this.touch = null
+    this.airTime = o.ground ? 0 : 10
+    for (const w of this.wheels) { w.on = false; w.failed = false; w.force = 0 }
+    for (const p of this.points) p.on = false
+    this.events.length = 0
+    const heading = o.heading || 0, x = o.x || 0, z = o.z || 0
+    this.hdgRef = heading
+    this.quat.setFromAxisAngle(AY, -heading)
+    if (o.ground) {
+      this.pos.set(x, this.world.ground(x, z) + this.ride + 0.01, z)
+      this.vel.set(0, 0, 0)
+    } else {
+      const V = o.speed || 0, gamma = o.gamma || 0
+      this.pos.set(x, o.y, z)
+      this.vel.set(Math.sin(heading) * Math.cos(gamma), Math.sin(gamma), -Math.cos(heading) * Math.cos(gamma)).multiplyScalar(V)
+      const t = this.state(V * Math.cos(gamma), V * Math.sin(gamma), o.y)
+      this.coll = clamp(t.coll, 0, 1)
+      this.li = t.li
+      this.pitchRef = t.pitch
+      this.quat.multiply(qa.setFromAxisAngle(AX, t.pitch))
+      this.vRef = V * Math.cos(gamma) < s.vHover ? 0 : V * Math.cos(gamma)
+      this.holding = Math.abs(gamma) < 0.005
+      this.altRef = o.y
+    }
+    this.sample(0)
+  }
+
+  lift() { return 1 }
+
+  step(dt, c) {
+    const s = this.spec, q = this.quat, om = this.omega
+    this.time += dt
+    this.sample(dt)
+    const mass = this.mass, scale = mass / s.refMass, rho = atm.rho
+    const Ix = s.iyy * scale, Iy = s.izz * scale, Iz = s.ixx * scale
+    const R = s.rotor, A = Math.PI * R * R
+    const count = this.eng.length
+    const lapse = rho / 1.225
+    let avail = 0, top = 0, alive = 0
+    for (let i = 0; i < count; i++) {
+      const e = this.eng[i]
+      const run = !!(Array.isArray(c.engine) ? c.engine[i] : c.engine) && this.fuel > 0 && !e.out
+      e.run = run
+      if (run) {
+        if (e.rpm < 0.6) e.rpm = Math.min(0.62, e.rpm + dt * 0.075)
+        else { alive++; avail += s.power * 1000 / count * lapse * e.limit }
+      } else e.rpm += (0 - e.rpm) * Math.min(1, dt * 0.5)
+    }
+    avail = Math.min(avail, s.xmsn * 1000)
+
+    up.set(0, 1, 0).applyQuaternion(q)
+    right.set(1, 0, 0).applyQuaternion(q)
+    fwdv.set(0, 0, -1).applyQuaternion(q)
+    const bankR = -Math.atan2(right.y, up.y), pitch = Math.asin(clamp(fwdv.y, -1, 1))
+    const hdg = Math.atan2(fwdv.x, -fwdv.z)
+    hdgv.set(Math.sin(hdg), 0, -Math.cos(hdg))
+    const vF = this.vel.x * hdgv.x + this.vel.z * hdgv.z, vR = this.vel.x * -hdgv.z + this.vel.z * hdgv.x
+    const wowT = this.wowT, airH = Math.hypot(vb.x, vb.z)
+
+    const nr = this.nr, Om = Math.max(nr, 0.02) * s.omega, tip = Om * R
+    const mu = airH / tip, lc = vb.y / tip
+    const sa = s.sigma * s.a / 2, span = s.thetaMax - s.thetaMin
+    const disc = rho * A * tip * tip
+    const lever = clamp(Array.isArray(c.throttle) ? (c.throttle[0] + c.throttle[1]) / 2 : c.throttle, 0, 1)
+    const fbw = c.fbw !== false, dead = !alive
+    const stickP = clamp(c.pitch, -1, 1), stickR = clamp(c.roll, -1, 1), pedal = clamp(c.yaw, -1, 1)
+    const push = -stickP, pushing = Math.abs(push) > 0.05 && !c.level
+
+    let collT = lever, rate = 2.2, law = 'direct', want = 0
+    this.limited = false
+    if (c.hold != null || fbw && !dead) {
+      if (c.hold != null) { want = clamp((c.hold - this.pos.y) * 0.45, -7, 9); law = 'alt'; this.holding = false }
+      else if (lever > 0.56) { want = (lever - 0.56) / 0.44 * s.climbCmd; law = 'climb'; this.holding = false }
+      else if (lever < 0.44) { want = -(0.44 - lever) / 0.44 * lerp(s.sinkSlow, s.sinkCmd, smooth(airH, 9, 22)); law = 'sink'; this.holding = false }
+      else {
+        if (!this.holding) { this.holding = true; this.altRef = this.pos.y + this.vel.y * 0.7 }
+        want = clamp((this.altRef - this.pos.y) * 0.7, -5, 5)
+        law = 'hold'
+      }
+      rate = 0.9
+      if (this.wow && want <= 0.3) { collT = 0; this.holding = false; law = 'ground' }
+      else {
+        const az = clamp((want - this.vel.y) * 1.1, -4, 5)
+        const need = Math.min(s.ctMax, mass * (G + az) / Math.max(0.5, up.y) / disc / 0.965)
+        collT = clamp((3 * (need / sa + (lc + this.li) / 2) / (1 + 1.5 * mu * mu) - s.thetaMin) / span, 0, 1)
+      }
+      if (alive) {
+        if (nr < 0.975) this.cap = Math.max(0.06, Math.min(this.cap, this.coll) - (0.975 - nr) * 5 * dt)
+        else this.cap = Math.min(1, this.cap + (nr - 0.975) * 6 * dt)
+        if (collT > this.cap) { collT = this.cap; this.limited = true }
+      }
+      this.autoOn = false
+    } else if (fbw && dead && !this.wow) {
+      if (!this.autoOn) { this.autoOn = true; this.gov = Math.min(this.coll, 0.3); this.flare = 0; if (this.agl > 45) this.vRef = clamp(vF, 28 * clamp((this.agl - 45) / 135, 0, 1), 36) }
+      const down = -this.vel.y
+      if (this.flare < 1 && vF > 12 && this.agl < clamp(1.35 * down + 3.5, 12, 26)) this.flare = 1
+      if (this.flare < 2 && this.agl < Math.max(this.flare ? 4.2 : 6, Math.min(down * down / 11, down * 0.95 - 3.5)) && (this.flare || vF <= 12 || this.agl < 6)) this.flare = 2
+      if (this.flare === 1 && down < 2.2 && this.agl < 9) this.flare = 2
+      if (this.flare === 2) {
+        const az = clamp((-clamp(this.agl * 0.5 + 0.7, 0.7, 4) - this.vel.y) * 2.4, -3, 9)
+        const need = Math.min(s.ctMax, mass * (G + az) / Math.max(0.5, up.y) / disc / 0.965)
+        collT = clamp((3 * (need / sa + (lc + this.li) / 2) / (1 + 1.5 * mu * mu) - s.thetaMin) / span, 0, 1)
+        rate = 3.2
+      } else {
+        this.gov = clamp(this.gov + (nr - 1) * 0.9 * dt, 0, 0.6)
+        collT = clamp(this.gov + (nr - 1) * 2.6, 0, 1)
+        if (this.flare) collT = Math.max(collT, this.coll)
+        rate = 2.6
+      }
+      law = 'auto'
+    } else {
+      this.cap = 1
+      this.holding = false
+      if (this.wow) { this.autoOn = false; this.flare = 0 }
+      if (fbw && dead) { collT = 0; law = 'ground' }
+    }
+    this.law = law
+    this.want = want
+    this.cue = !dead || this.wow || this.airTime < 1.5 ? '' : this.agl < Math.max(4.2, this.vel.y * this.vel.y / 11) ? 'pull' : this.agl < clamp(-1.35 * this.vel.y + 3.5, 12, 26) && vF > 12 ? 'flare' : 'glide'
+    this.coll = approach(this.coll, collT, dt * rate)
+
+    const theta = s.thetaMin + span * this.coll
+    const lam = lc + this.li
+    let CT = sa * (theta / 3 * (1 + 1.5 * mu * mu) - lam / 2)
+    const sink = -lc / Math.max(this.li, 0.02)
+    const ring = clamp(1 - Math.abs(sink - 1) / 0.62, 0, 1) * clamp(1 - mu / 0.07, 0, 1) * (this.wow ? 0 : 1)
+    this.vrs = approach(this.vrs, ring, dt * 1.6)
+    CT *= 1 - 0.42 * this.vrs
+    const over = CT - s.ctMax
+    if (over > 0) CT = s.ctMax + over * 0.12
+    CT = Math.max(CT, -0.0015)
+    const z = Math.max(0.42 * R, this.agl + this.ride + s.hub)
+    const cushion = 1 - 0.9 * Math.pow(R / (4 * z), 2) / (1 + Math.pow(mu / 0.055, 2))
+    const target = CT > 0 ? CT / (2 * Math.sqrt(Math.max(mu * mu + lam * lam, CT * 0.22))) * cushion : 0
+    this.li += (target - this.li) * Math.min(1, dt / 0.14)
+    const T = CT * disc * (1 - 0.035 / (1 + mu * mu * 400))
+    const stallP = Math.max(0, mu - 0.37), hot = Math.max(0, over) / s.ctMax
+    const CP = s.kappa * Math.max(this.li, 0) * Math.max(CT, 0) + lc * CT + s.sigma * s.cd0 / 8 * (1 + 4.6 * mu * mu + 260 * stallP * stallP + 14 * hot)
+    const rotorP = CP * disc * tip
+    const ask = clamp(rotorP / s.eta + (1 - nr) * 5.5 * s.power * 1000, 0, avail)
+    this.shaft += (ask - this.shaft) * Math.min(1, dt / (ask > this.shaft ? 0.7 : 0.4))
+    if (!alive) this.shaft *= Math.max(0, 1 - dt * 3)
+    const energy = s.ir * s.omega * s.omega
+    let dn = (this.shaft * s.eta - rotorP) / (energy * Math.max(nr, 0.08)) * dt
+    if (dn > 0) dn = Math.min(dn, (0.09 + 0.6 * nr * nr) * dt)
+    if (!alive && this.wow && nr < 0.45) dn -= 0.05 * dt
+    this.nr = clamp(nr + dn, 0, 1.18)
+    if (alive && this.nr < 0.999 && this.nr > 0.9) this.nr = Math.min(1, this.nr + dt * 0.012)
+    this.spin += this.nr * s.omega * dt
+    this.torque = this.shaft / (s.xmsn * 1000)
+    const load = avail > 0 ? clamp(this.shaft / (s.power * 1000 * lapse), 0, 1) : 0
+    for (let i = 0; i < count; i++) {
+      const e = this.eng[i]
+      if (e.run && e.rpm >= 0.6) e.rpm += (0.66 + 0.34 * load - e.rpm) * Math.min(1, dt * 1.6)
+      e.thrust = T / count
+      top = Math.max(top, e.rpm)
+    }
+    this.rpm = top
+    this.thrust = T
+    const flow = alive ? this.shaft * s.sfc / 3.6e9 + alive * 0.011 : 0
+    this.flow = flow
+    this.fuel = Math.max(0, this.fuel - (flow + this.leak) * dt)
+
+    const live = 1 - 0.92 * wowT, power = nr * nr
+    let pitchCmd, bankCmd
+    if (fbw || c.level) {
+      const trimP = v => -Math.atan(0.5 * rho * v * Math.abs(v) * s.drag[2] / (mass * G))
+      if (c.level || this.wow) this.vRef = 0
+      else if (pushing) this.vRef = vF
+      else if (this.pushing) this.vRef = Math.abs(vF) < s.vHover ? 0 : vF
+      if (this.limited && this.vRef > 46) this.vRef -= 1.2 * dt
+      this.vRef = clamp(this.vRef, -s.vBack, s.vmax)
+      if (law === 'auto' && this.flare) {
+        pitchCmd = this.flare === 1 ? clamp(5 + 2.4 * (-this.vel.y - clamp(this.agl * 0.33, 1.2, 6) * clamp(1 - (vF - 26) / 20, 0.15, 1)), 2, 15) * D : clamp(vF * 0.006, 0, 5 * D)
+        this.vRef = vF
+      }
+      else if (pushing) {
+        this.ease = clamp(this.ease + (this.limited ? -0.6 : 0.2) * dt, 0.1, 1)
+        this.flat = clamp(this.flat + (this.coll < 0.03 && law !== 'auto' ? clamp((want + 0.8 - this.vel.y) * 0.5, -0.9, 0.3) : 0.3) * dt, 0.2, 1)
+        const eff = push > 0 ? push * clamp((s.vmax - vF) / 10, 0, 1) * this.ease : push * (law === 'auto' ? clamp((vF - 24) / 6, 0, 1) : clamp((vF + s.vBack) / 6, 0, 1) * this.flat)
+        pitchCmd = trimP(vF) - eff * s.tiltMax * lerp(0.5, 1, smooth(Math.abs(vF), 3, 20))
+      } else pitchCmd = trimP(this.vRef) - clamp((this.vRef - vF) * 0.03, -0.28, 0.28)
+      const slow = 1 - smooth(Math.abs(vF), 10, 22), rolling = Math.abs(stickR) > 0.05 && !c.level
+      const side = clamp(((rolling ? stickR * s.vSide : 0) - vR) * 0.05, -0.3, 0.3)
+      this.lean = clamp(this.lean + (this.limited && rolling ? -0.5 : 0.25) * dt, 0.3, 1)
+      bankCmd = lerp(rolling ? stickR * s.bankMax * this.lean : 0, side, slow)
+    } else {
+      pitchCmd = stickP * s.tiltMax
+      bankCmd = stickR * s.bankMax
+    }
+    this.pushing = pushing
+    this.pitchRef = approach(this.pitchRef, pitchCmd, dt * 1.5)
+    this.bankRef = approach(this.bankRef, bankCmd, dt * 2.4)
+    const fast = smooth(Math.abs(vF), 12, 26)
+    const turn = G * Math.tan(clamp(bankR, -1.1, 1.1)) / Math.max(Math.abs(vF), 14) * Math.sign(vF || 1) * fast
+    const wp = 3.4, wr = 4.6
+    let accP = clamp(wp * wp * (this.pitchRef - pitch) - 1.75 * wp * (om.x - turn * Math.sin(bankR)), -s.pitchAcc, s.pitchAcc) * power
+    let accR = clamp(wr * wr * (this.bankRef - bankR) - 1.75 * wr * -om.z, -s.rollAcc, s.rollAcc) * power
+    const slip = this.valid ? vb.x / Math.max(this.tas, 12) : 0
+    if (Math.abs(pedal) > 0.03 || fast > 0.5 || this.wow) this.hdgRef = hdg
+    const keep = clamp(Math.atan2(Math.sin(this.hdgRef - hdg), Math.cos(this.hdgRef - hdg)) * 2.2, -0.6, 0.6)
+    const yawT = lerp(pedal * s.yawRate + (Math.abs(pedal) > 0.03 ? 0 : keep), turn * Math.cos(bankR) + slip * 2.4 + pedal * 0.35, fast)
+    let accY = clamp((yawT - -om.y) * 3.2, -s.yawAcc, s.yawAcc) * (this.fail.tail ? 0.06 : power)
+    if (this.fail.tail) accY -= 0.5 * clamp(this.torque, 0, 1.2) * (1 - fast * 0.75)
+    const shake = this.vrs * 0.5 + Math.min(1, stallP * 9) * 0.4 + hot * 0.6
+    this.shake = shake
+    if (shake > 0.01) { accP += (noise(this.time * 9, 3) - 0.5) * shake * 1.6; accR += (noise(this.time * 11, 7) - 0.5) * shake * 2.4 }
+
+    const a1 = -stickP * 0.07 * wowT, b1 = stickR * 0.05 * wowT
+    fb.set(T * Math.sin(b1), T * Math.cos(a1), -T * Math.sin(a1))
+    const k = 0.5 * rho * Math.max(this.tas, 0.01)
+    fb.x -= k * s.drag[0] * vb.x
+    fb.y -= k * s.drag[1] * vb.y
+    fb.z -= k * s.drag[2] * vb.z
+    tb.set(Ix * accP * live, -Iy * accY * (1 - 0.45 * wowT) - k * s.fin * vb.x * (1 - wowT), -Iz * accR * live)
+
+    gb.set(0, -G, 0).applyQuaternion(qInv)
+    fw.copy(fb).applyQuaternion(q)
+    tw.set(0, 0, 0)
+    const speed = this.vel.length()
+    flip.yaw = -c.yaw * 0.5
+    flip.brake = c.brake
+    flip.parking = c.parking
+    this.contact(dt, flip, mass, speed)
+    if (this.crashed) return
+    if (this.points.some(p => p.on && p.name === 'rotor') && nr > 0.25) { this.crash('impact', speed, 'rotor'); return }
+    tb.add(tw.applyQuaternion(qInv))
+
+    tmp.copy(fw).multiplyScalar(1 / mass)
+    this.nz = tmp.dot(up) / G
+    if (this.touch && this.time - this.touch.time < 1.2) this.touch.g = Math.max(this.touch.g, this.nz)
+    this.vel.addScaledVector(tmp, dt)
+    this.vel.y -= G * dt
+    this.pos.addScaledVector(this.vel, dt)
+
+    om.x += (tb.x - (Iz - Iy) * om.y * om.z) / Ix * dt
+    om.y += (tb.y - (Ix - Iz) * om.z * om.x) / Iy * dt
+    om.z += (tb.z - (Iy - Ix) * om.x * om.y) / Iz * dt
+    const hx = om.x * dt * 0.5, hy = om.y * dt * 0.5, hz = om.z * dt * 0.5
+    const x = q.x, y = q.y, zq = q.z, w = q.w
+    q.x += w * hx + y * hz - zq * hy
+    q.y += w * hy + zq * hx - x * hz
+    q.z += w * hz + x * hy - y * hx
+    q.w -= x * hx + y * hy + zq * hz
+    q.normalize()
+
+    if (this.wow && (c.brake > 0.5 || c.parking || this.coll < 0.12) && speed < 0.45) {
+      const hold = Math.max(0, 1 - dt * 14)
+      this.vel.x *= hold
+      this.vel.z *= hold
+      om.y *= hold
+    }
+    this.wowT = approach(this.wowT, this.wow ? 1 : 0, dt * (this.wow ? 5 : 2.5))
+    this.airTime = this.wow ? 0 : this.airTime + dt
+    this.stall = !this.wow && this.nr < 0.86
+    this.pMax = 1
+    if (this.pos.y < this.ground - 4) this.crash('impact', speed, 'body')
+  }
+}
+
+export function rotorBook(spec, field = 0) {
+  const ac = new Rotorcraft(spec, {ground: () => 0, surface: () => 0, wind: v => v.set(0, 0, 0)})
+  ac.fuel = spec.fuelStart
+  const m = spec.refMass, ok = (v, vs, alt) => { const t = ac.state(v, vs, alt, m); return t.need <= t.have && t.ct <= spec.ctMax }
+  let top = 0
+  for (let v = 20; v < 140; v += 0.5) if (ok(v, 0, field)) top = v
+  let climb = 0, best = 0
+  for (let v = 20; v <= 70; v += 2) {
+    let lo = 0, hi = 40
+    for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (ok(v, mid, field)) lo = mid; else hi = mid }
+    if (lo > climb) { climb = lo; best = v }
+  }
+  let up = 0
+  { let lo = 0, hi = 40; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (ok(0, mid, field)) lo = mid; else hi = mid } up = lo }
+  let hover = 0, roof = 0
+  for (let alt = 0; alt < 12000; alt += 50) { if (ok(0, 0, alt)) hover = alt; if (ok(best || 40, 0.5, alt)) roof = alt }
+  const h = ac.state(0, 0, field, m)
+  return {top, climb, best, up, hover, roof, load: m / (Math.PI * spec.rotor * spec.rotor), pw: spec.power / m, torque: h.need / spec.xmsn, hoverColl: h.coll}
 }
 
 export {G, D}

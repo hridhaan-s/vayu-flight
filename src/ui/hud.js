@@ -209,8 +209,9 @@ export function createHud(c) {
 
   function systems(d) {
     const x = d.mapRight + 22 + (d.pad ? 164 : 0), y = d.h - (d.earth ? 96 : 88), burn = d.ab
-    txt('THR', x, y, 13, 'left', DIM); txt(burn ? 'AB' : Math.round(d.thr * 100) + '%', x + 96, y, 16, 'right', burn ? AMBER : GREEN)
+    txt(d.heli ? 'COL' : 'THR', x, y, 13, 'left', DIM); txt(burn ? 'AB' : Math.round(d.thr * 100) + '%', x + 96, y, 16, 'right', burn ? AMBER : GREEN)
     bar(x, y + 6, 96, burn ? 1 : d.thr, burn ? AMBER : GREEN)
+    if (d.heli) { c.save(); c.shadowColor = 'transparent'; c.fillStyle = AMBER; c.fillRect(x + 42, y + 3, 1.5, 10); c.fillRect(x + 54, y + 3, 1.5, 10); c.restore() }
     txt('RPM', x, y + 30, 13, 'left', DIM); txt(d.engine ? Math.round(d.rpm * 100) + '%' : 'OFF', x + 96, y + 30, 16, 'right', d.engine ? GREEN : AMBER)
     if (d.fuel != null) {
       const low = d.fuelFrac < .12
@@ -218,7 +219,8 @@ export function createHud(c) {
       bar(x, y + 60, 96, d.fuelFrac, low ? RED : GREEN)
     }
     const rows = []
-    if (d.mode === 0) {
+    if (d.heli) { if (d.heli.row[0]) rows.push([d.heli.row[0], [DIM, GREEN, AMBER][d.heli.row[1]]]) }
+    else if (d.mode === 0) {
       rows.push([d.gear > .01 && d.gear < .99 ? 'GEAR  MOVING' : d.gearDown ? 'GEAR  DOWN' : 'GEAR  UP', d.gear > .01 && d.gear < .99 ? AMBER : d.gearDown ? GREEN : DIM])
       rows.push(['FLAPS  ' + ['UP', 'HALF', 'FULL'][d.flaps], d.flaps ? GREEN : DIM])
     }
@@ -334,9 +336,15 @@ export function createHud(c) {
     tape(d, X + side, Y, -1, d.alt, d.altUnit === 'M' ? 20 : 100, 5, d.altUnit === 'M' ? .44 : .135, 'ALT ' + d.altUnit, 88, d.altBug)
     const lx = d.thumbs ? X - side + 14 * size : X - side - 46 * size, rx = X + side + 46 * size, by = Y + half + 22 * size
     if (full) {
-      txt('M ' + d.mach.toFixed(2), lx, by, 15, 'left')
-      txt('G ' + d.g.toFixed(1), lx, by + 20 * size, 15, 'left', d.g > 8 ? AMBER : GREEN)
-      txt('α ' + d.aoa.toFixed(1), lx, by + 40 * size, 15, 'left', d.aoa > 22 ? AMBER : GREEN)
+      if (d.heli) {
+        txt('TQ ' + Math.round(d.heli.tq * 100), lx, by, 15, 'left', d.heli.tq > .97 ? AMBER : GREEN)
+        txt('NR ' + Math.round(d.heli.nr * 100), lx, by + 20 * size, 15, 'left', d.heli.nr < .9 || d.heli.nr > 1.1 ? RED : GREEN)
+        txt('G ' + d.g.toFixed(1), lx, by + 40 * size, 15, 'left')
+      } else {
+        txt('M ' + d.mach.toFixed(2), lx, by, 15, 'left')
+        txt('G ' + d.g.toFixed(1), lx, by + 20 * size, 15, 'left', d.g > 8 ? AMBER : GREEN)
+        txt('α ' + d.aoa.toFixed(1), lx, by + 40 * size, 15, 'left', d.aoa > 22 ? AMBER : GREEN)
+      }
       if (d.showAgl) txt('R ' + Math.round(d.agl), rx, by, 15, 'right')
       txt((d.vs >= 0 ? '+' : '−') + Math.abs(d.vs).toFixed(d.vsUnit === 'M/S' ? 1 : 0) + ' ' + d.vsUnit, rx, by + (d.showAgl ? 20 * size : 0), 15, 'right')
     }
