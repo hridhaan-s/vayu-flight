@@ -69,6 +69,12 @@ void main() {
   #else
   float lit = clamp(dot(n, sun) * 1.1 + .1, 0., 1.) * clamp(sun.y * 6. + .25, 0., 1.);
   col *= (.44 + .14 * n.y + .74 * lit) * 1.12;
+  #ifdef DECK
+  float d1 = texture2D(grain, vUv / 5.3).r, d2 = texture2D(grain, vUv / 47.).r;
+  col *= .8 + .44 * d1 * d2;
+  vec2 ju = (vWorld - jetBox.xy) * jetBox.z + .5, je = min(ju, 1. - ju);
+  if (jetBox.w > 0. && je.x > 0. && je.y > 0.) col *= mix(vec3(1.), vec3(.5, .54, .66), texture2D(jetShade, ju).r * jetBox.w * step(.5, n.y));
+  #endif
   #endif
   if (cloudBox.w > 0.) col *= mix(vec3(1.), vec3(.56, .6, .7), min(1., texture2D(cloudShade, (vWorld - cloudBox.xy) * cloudBox.z + .5).r) * cloudBox.w);
   if (night > 0.) col = mix(col, col * (vec3(.06, .1, .2) + vec3(1., .8, .56) * .42 * flood) + vec3(1., .78, .48) * glowing, night);
@@ -342,6 +348,8 @@ const SOLID = {shelter: [12.5, 17, 9, 'a shelter'], pen: [18, 21, 5.2, 'a blast 
 
 const SHIFTS = [[0, 0]]
 for (const dc of [0, 70, 140, 210, 280]) for (const da of [0, 90, -90, 180, -180, 270, -270]) if (dc || da) SHIFTS.push([da, dc])
+
+export const coat = (land, defines = {}, extra = {}) => new T.ShaderMaterial({uniforms: {...land.shared}, vertexShader: vertex, fragmentShader: fragment, side: T.DoubleSide, defines, ...extra})
 
 export function airbase(scene, land, glow, options = {}) {
   const group = new T.Group(), bases = new Map(), high = land.height

@@ -101,6 +101,26 @@ export function createHud(c) {
     c.restore()
   }
 
+  function ols(d, x, y) {
+    const b = d.lens, s = size, by = y - Math.max(-2, Math.min(2, b.ball)) * 15 * s, lx = x - Math.max(-2, Math.min(2, b.line)) * 18 * s
+    c.save()
+    c.lineWidth = 3 * s
+    c.strokeStyle = GREEN
+    seg(x - 44 * s, y, x - 12 * s, y); seg(x + 12 * s, y, x + 44 * s, y)
+    c.lineWidth = 1
+    alpha(.4)
+    c.strokeRect(x - 8 * s, y - 34 * s, 16 * s, 68 * s)
+    alpha(1)
+    c.fillStyle = b.ball < -.62 ? RED : AMBER
+    c.beginPath(); c.arc(x, by, 6 * s, 0, 7); c.fill()
+    if (b.off && Math.floor(d.t * 5) % 2 === 0) { c.fillStyle = RED; c.fillRect(x - 30 * s, y - 30 * s, 6 * s, 60 * s); c.fillRect(x + 24 * s, y - 30 * s, 6 * s, 60 * s) }
+    c.lineWidth = 1.6
+    seg(x - 40 * s, y + 48 * s, x + 40 * s, y + 48 * s); seg(x, y + 43 * s, x, y + 53 * s)
+    c.strokeStyle = AMBER; c.lineWidth = 2.5
+    seg(lx, y + 40 * s, lx, y + 56 * s)
+    txt(b.range > 1000 ? (b.range / 1000).toFixed(1) + ' KM' : Math.round(b.range / 10) * 10 + ' M', x, y + 74 * s, 12, 'center', GREEN)
+    c.restore()
+  }
   function marks(d, X, Y) {
     if (d.nose) { const {x, y} = d.nose; c.beginPath(); c.moveTo(x - 20, y); c.lineTo(x - 8, y); c.lineTo(x - 4, y + 6); c.lineTo(x, y); c.lineTo(x + 4, y + 6); c.lineTo(x + 8, y); c.lineTo(x + 20, y); alpha(.7); c.stroke(); alpha(1) }
     if (d.path) {
@@ -356,6 +376,7 @@ export function createHud(c) {
       txt((d.vs >= 0 ? '+' : '−') + Math.abs(d.vs).toFixed(d.vsUnit === 'M/S' ? 1 : 0) + ' ' + d.vsUnit, rx, by + (d.showAgl ? 20 * size : 0), 15, 'right')
     }
     if (!d.top) marks(d, X, Y)
+    if (d.lens && !d.top) ols(d, X - side * .52, Y - 92 * size)
     if (d.fight && !d.top) combat(d, X, Y, view, rx, by + (full ? 40 * size : 0))
     alert(d, X, Y, view)
     if (d.warn && Math.floor(d.t * 4) % 2 === 0) txt(d.warn, X, Y - view * .2, 28, 'center', RED)

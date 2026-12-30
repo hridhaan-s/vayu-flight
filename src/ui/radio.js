@@ -548,6 +548,7 @@ export function controller(set) {
 
   return {
     begin, update, landed, crashed, ejected, rolling, mayday,
+    quit() { field = null; phase = '' },
     say(text, extra) { if (field) set.tx(field.hasField ? twr() : 'CONTROL', CALL + ', ' + text, 'tower', {pitch: 1.08, rate: 1.1, ...extra}) },
     report(text, extra) { if (field) me((field.hasField ? field.name + ' Tower, ' : 'Control, ') + CALL + ', ' + text, 1.04, extra) },
     belly() { if (crisis) crisis.belly = true },

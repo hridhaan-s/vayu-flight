@@ -4,6 +4,7 @@ import {shadows} from './shade.js'
 import {beacons} from './lights.js'
 import {clouds} from './clouds.js'
 import {airbase} from './base.js'
+import {carrier} from './ship.js'
 
 export function world(scene, spot, options) {
   const row = spot.airport || null, pick = row ? row[10][spot.strip || 0] || row[10][0] : null
@@ -12,17 +13,19 @@ export function world(scene, spot, options) {
   const land = terrain(scene, {lat, lon, airport: row}, options)
   const town = city(scene, land, options), lamps = beacons(scene, land), sky = clouds(scene, land), yard = airbase(scene, land, lamps.material, options)
   const shade = shadows(scene, land, {get stats() { const s = town.stats; s.version += yard.version * 4096; return s }}, town.reach)
+  const boat = spot.ship ? carrier(scene, land, options) : null
   let sin = 0, cos = 1
   const self = {
     land, spot, angle: 0, length: 0, width: 0, ident: '', x: 0, z: 0,
     shared: land.shared,
     along: (x, z) => (x - self.x) * sin - (z - self.z) * cos,
     across: (x, z) => (x - self.x) * cos + (z - self.z) * sin,
-    height: land.height,
-    kind: land.surface,
-    tick(cam, focus, speed, clear, dt) { land.tick(cam, focus, speed); town.tick(cam, focus, dt); yard.tick(cam, dt); sky.tick(cam, clear, dt); lamps.tick(cam, options.renderer ? options.renderer.domElement.height : 768, 1 - sky.inside) },
+    height: boat ? (x, z) => { const d = boat.deck(x, z); return d === null ? land.height(x, z) : d } : land.height,
+    kind: boat ? (x, z) => boat.deck(x, z) === null ? land.surface(x, z) : 0 : land.surface,
+    ship: boat,
+    tick(cam, focus, speed, clear, dt) { land.tick(cam, focus, speed); town.tick(cam, focus, dt); yard.tick(cam, dt); sky.tick(cam, clear, dt); lamps.tick(cam, options.renderer ? options.renderer.domElement.height : 768, 1 - sky.inside); if (boat) boat.tick(dt) },
     sky,
-    dispose() { yard.dispose(); sky.dispose(); lamps.dispose(); shade.dispose(); town.dispose(); land.dispose() },
+    dispose() { if (boat) boat.dispose(); yard.dispose(); sky.dispose(); lamps.dispose(); shade.dispose(); town.dispose(); land.dispose() },
     strike: yard.hit,
     crew: yard.crew,
     yard,

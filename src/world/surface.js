@@ -197,8 +197,8 @@ void main() {
     vec3 warm = mix(vec3(1., .7, .42), vec3(1., .97, .9), smoothstep(.15, .5, sun.y)) * (1. - night * .85);
     vec3 sea = mix(body, above, mirror * .86);
     sea += warm * (pow(gleam, 180.) * 3. + pow(gleam, 22.) * .2) * (1. - dark);
-    float cap = smoothstep(.66, .74, texture2D(grain, q / 96. + clock * vec2(.006, .003)).r) * smoothstep(.56, .7, swell) * (1. - smoothstep(500., 4200., dist)) * step(vTop, 2.);
-    sea = mix(sea, vec3(.82, .86, .88) * light * (1. - .4 * dark), cap * .7);
+    float cap = smoothstep(.69, .76, texture2D(grain, q / 48. + clock * vec2(.006, .003)).r) * smoothstep(.56, .7, swell) * (1. - smoothstep(500., 4200., dist)) * step(vTop, 2.);
+    sea = mix(sea, vec3(.82, .86, .88) * light * (1. - .4 * dark), cap * .55);
     col = mix(col, sea, wet);
   }
   if (night > 0.) {

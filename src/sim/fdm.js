@@ -83,6 +83,10 @@ export class Aircraft {
   reset(o) {
     const s = this.spec
     this.crashed = null
+    this.tug = null
+    this.chock = false
+    this.drift = null
+    this.fx = this.fz = 0
     this.damaged = false
     this.time = 0
     this.carry = 0
@@ -401,6 +405,7 @@ export class Aircraft {
   contact(dt, c, mass, speed) {
     const s = this.spec, q = this.quat, world = this.world, pos = this.pos
     let loaded = false
+    if (this.tug) fw.add(this.tug)
     if (pos.y - this.ground > s.length + 12) {
       for (const w of this.wheels) { w.on = false; w.force = 0 }
       for (const p of this.points) p.on = false
@@ -429,8 +434,10 @@ export class Aircraft {
       const pen = (hg - (pos.y + rw.y)) * nrm.y
       if (pen <= 0) continue
       vc.copy(ow).cross(rw).add(this.vel)
+      const afloat = world.carry ? world.carry(px, pz, vc) : false
       const vn = vc.dot(nrm)
       if (kind === 2) { this.crash('water', speed, 'gear'); return }
+      if (!was && afloat && pen > 1.1) { this.crash('impact', speed, 'ramp'); return }
       if (!was) {
         if (vn < -(s.sinkCrash || 13) || nrm.y < 0.72 && speed > 25) { this.crash('impact', speed, 'gear'); return }
         if (vn < -(s.sinkFail || 7.2)) {
@@ -456,9 +463,9 @@ export class Aircraft {
       const soft = kind === 1
       const slip = Math.atan2(vs, Math.abs(vl) + 1.2)
       let side = -(soft ? 0.5 : 0.78) * N * Math.sin(1.4 * Math.atan(9 * slip))
-      const hold = (soft ? 0.065 : 0.014) + (w.steer ? 0 : brake * (soft ? 0.33 : 0.56))
+      const hold = this.chock ? 7 : (soft ? 0.065 : 0.014) + (w.steer ? 0 : brake * (soft ? 0.33 : 0.56))
       let along = -N * hold * Math.tanh(vl / 0.22)
-      const limit = (soft ? 0.55 : 0.85) * N, total = Math.hypot(side, along)
+      const limit = (this.chock ? 7 : soft ? 0.55 : 0.85) * N, total = Math.hypot(side, along)
       if (total > limit) { side *= limit / total; along *= limit / total }
       fc.copy(nrm).multiplyScalar(N).addScaledVector(hd, along).addScaledVector(sd, side)
       fw.add(fc)
@@ -476,8 +483,10 @@ export class Aircraft {
       const pen = (hg - (pos.y + rw.y)) * nrm.y
       if (pen <= 0) continue
       vc.copy(ow).cross(rw).add(this.vel)
+      const afloat = world.carry ? world.carry(px, pz, vc) : false
       const vn = vc.dot(nrm)
       if (world.surface(px, pz) === 2) { this.crash('water', speed, p.name); return }
+      if (!was && afloat && pen > 1.6) { this.crash('impact', speed, 'ramp'); return }
       if (!was) {
         const limit = p.hard ? 3.2 : stuck && p.name === 'wing' ? 13 : s.crush || 5.5, soft = sliding && (p.name === 'wing' || p.name === 'nose' || p.name === 'tail') || stuck && p.name === 'wing'
         if (vn < -limit || !soft && (p.hard && speed > 38 || p.name === 'wing' && speed > 62) || nrm.y < 0.72 && speed > 25) { this.crash('impact', speed, p.name); return }
@@ -554,6 +563,10 @@ export class Rotorcraft extends Aircraft {
   reset(o) {
     const s = this.spec, run = o.engine !== false
     this.crashed = null
+    this.tug = null
+    this.chock = false
+    this.drift = null
+    this.fx = this.fz = 0
     this.damaged = false
     this.time = 0
     this.carry = 0
@@ -651,7 +664,9 @@ export class Rotorcraft extends Aircraft {
     const bankR = -Math.atan2(right.y, up.y), pitch = Math.asin(clamp(fwdv.y, -1, 1))
     const hdg = Math.atan2(fwdv.x, -fwdv.z)
     hdgv.set(Math.sin(hdg), 0, -Math.cos(hdg))
-    const vF = this.vel.x * hdgv.x + this.vel.z * hdgv.z, vR = this.vel.x * -hdgv.z + this.vel.z * hdgv.x
+    const fx = this.drift ? this.drift.vx : 0, fz = this.drift ? this.drift.vz : 0, ride = fx * hdgv.x + fz * hdgv.z
+    if (fx !== this.fx || fz !== this.fz) { this.vRef += (this.fx - fx) * hdgv.x + (this.fz - fz) * hdgv.z; this.fx = fx; this.fz = fz }
+    const vF = (this.vel.x - fx) * hdgv.x + (this.vel.z - fz) * hdgv.z, vR = (this.vel.x - fx) * -hdgv.z + (this.vel.z - fz) * hdgv.x
     const wowT = this.wowT, airH = Math.hypot(vb.x, vb.z)
 
     const nr = this.nr, Om = Math.max(nr, 0.02) * s.omega, tip = Om * R
@@ -776,8 +791,8 @@ export class Rotorcraft extends Aircraft {
         this.ease = clamp(this.ease + (this.limited ? -0.6 : 0.2) * dt, 0.1, 1)
         this.flat = clamp(this.flat + (this.coll < 0.03 && law !== 'auto' ? clamp((want + 0.8 - this.vel.y) * 0.5, -0.9, 0.3) : 0.3) * dt, 0.2, 1)
         const eff = push > 0 ? push * clamp(((law === 'auto' ? 43 : s.vmax) - vF) / 10, 0, 1) * this.ease : push * (law === 'auto' ? clamp((vF - 24) / 6, 0, 1) : clamp((vF + s.vBack) / 6, 0, 1) * this.flat)
-        pitchCmd = trimP(vF) - eff * s.tiltMax * lerp(0.5, 1, smooth(Math.abs(vF), 3, 20))
-      } else pitchCmd = trimP(this.vRef) - clamp((this.vRef - vF) * 0.03, -0.28, 0.28)
+        pitchCmd = trimP(vF + ride) - eff * s.tiltMax * lerp(0.5, 1, smooth(Math.abs(vF), 3, 20))
+      } else pitchCmd = trimP(this.vRef + ride) - clamp((this.vRef - vF) * 0.03, -0.28, 0.28)
       const slow = 1 - smooth(Math.abs(vF), 10, 22), rolling = Math.abs(stickR) > 0.05 && !c.level
       const side = clamp(((rolling ? stickR * s.vSide : 0) - vR) * 0.05, -0.3, 0.3)
       this.lean = clamp(this.lean + (this.limited && rolling ? -0.5 : 0.25) * dt, 0.3, 1)
@@ -842,10 +857,10 @@ export class Rotorcraft extends Aircraft {
     q.w -= x * hx + y * hy + zq * hz
     q.normalize()
 
-    if (this.wow && (c.brake > 0.5 || c.parking || this.coll < 0.12) && speed < 0.45) {
+    if (this.wow && (c.brake > 0.5 || c.parking || this.coll < 0.12) && Math.hypot(this.vel.x - this.fx, this.vel.z - this.fz) < 0.45) {
       const hold = Math.max(0, 1 - dt * 14)
-      this.vel.x *= hold
-      this.vel.z *= hold
+      this.vel.x = this.fx + (this.vel.x - this.fx) * hold
+      this.vel.z = this.fz + (this.vel.z - this.fz) * hold
       om.y *= hold
     }
     this.wowT = approach(this.wowT, this.wow ? 1 : 0, dt * (this.wow ? 5 : 2.5))

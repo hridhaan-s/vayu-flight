@@ -22,6 +22,7 @@ The modes:
 | Dogfight | Fight one to three bandits (enemy aircraft flown by the computer) with a gun and heat-seeking missiles. They shoot back. You choose how good they are and who starts behind whom. `Drone` is a practice target that never shoots, and a line at the bottom of the screen coaches you through each attack |
 | Scramble | A raid is 40 km away and you are still on the runway. Take off, find them, stop them |
 | Emergency | Something fails in flight: an engine fire, both engines dead, hydraulics, a jammed wheel, a fuel leak or battle damage. Get it back on the ground. Pick the helicopter and the list changes: engine fire, both engines out (autorotation), tail rotor failure, fuel leak or battle damage, with no ejection seat |
+| Carrier | An aircraft carrier steaming into the wind in the Arabian Sea off Goa. Run up to full afterburner on the chocks, launch off the ski-jump, then come back and fly the ball down to an arrested landing on one of three wires. Miss them and it is a bolter: full power and go around. The landing safety officer talks you down and grades the pass. The helicopter can lift off and land back on the moving deck |
 | Missions | Five scripted jobs with radio calls and a score at the end: identify an unknown aircraft, bomb a radar site, refuel from a tanker in the air, land at night with little fuel, and a helicopter rescue of a pilot who ejected |
 | Test pilot | Change the engine thrust, the weight, the wing, the nozzles or the fly-by-wire limiter, then fly the result. A card shows how the numbers changed |
 | Academy | Five lessons on made-up terrain |
@@ -162,6 +163,7 @@ Game code in the root folder:
 - `specs.js`: the numbers for each aircraft: size, mass, fuel, thrust, lift, drag and wheel positions. The helicopter's rotor, engine power and gearbox limit are here too.
 - `atmosphere.js`: the standard atmosphere. Air temperature, pressure and density at a given height, and the airspeed a cockpit gauge would show.
 - `trouble.js`: the Emergency mode. It breaks things (engine fire, dead engines, hydraulics, jammed gear, fuel leak, battle damage, bird strike, and for the helicopter a tail rotor failure) and scores how you handled it.
+- `boat.js`: the Carrier mode. It holds the jet on the chocks until full power, tracks the approach against the glideslope and centreline of the angled deck, works out which arresting wire the hook catches (or calls a bolter or a wave-off), pulls the aircraft to a stop and grades the pass.
 - `testbed.js`: the Test pilot mode. It builds a changed copy of an aircraft's numbers and works out the before and after figures for the card.
 
 `src/combat/` (fighting):
@@ -191,6 +193,7 @@ Game code in the root folder:
 - `clouds.js`: the 3D clouds, the white-out inside them, and their shadows.
 - `shade.js`: shadows of the buildings and of the jet on the ground.
 - `base.js`: what makes an airfield look military: shelters, hangars, a control tower, parked aircraft, trucks, the crash crew and a gate guardian (an old jet on a plinth).
+- `ship.js`: the aircraft carrier. It builds the hull, the flight deck with its ski-jump and angled landing area, the island, wires, deck markings and wake, moves the ship through the water and tells the flight model where the deck is.
 - `geo.js`: map math. Turns latitude and longitude into local metres and tile numbers.
 - `airports.json`: the airport database. About 6,400 airports with their runways.
 

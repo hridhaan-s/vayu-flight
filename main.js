@@ -17,6 +17,7 @@ import {jukebox,STATIONS} from './src/ui/music.js'
 import {trouble,FAILURES,ROTARY} from './src/sim/trouble.js'
 import {picker,station as posting} from './atlas'
 import {world as realm} from './src/world/world.js'
+import {afloat} from './src/sim/boat.js'
 import {statue} from './src/world/base.js'
 import {missions,MISSIONS} from './src/missions/ops.js'
 import {RIG,rig,book,bench,tag} from './src/sim/testbed.js'
@@ -161,22 +162,24 @@ function knob(name,n){
  if(name==='hdg'){apHdg=((Math.round(apHdg)+n)%360+360)%360;hdgPinAt=elapsed}
 }
 let earth=null,pending=null,chosen=null,grounded=false,gearDown=false,flaps=0,spool=0,stall=false,vs=0,braking=false,night=false,hold=null,touchdown='',groundHeight=0
-const boom=crashFx(scene),seat=ejection(scene)
+const boom=crashFx(scene),seat=ejection(scene),boat=afloat({say:(who,text,kind,extra)=>comms.tx(who,text,kind,extra)})
+const over=()=>{const b=earth&&earth.ship&&earth.ship.deck(pos.x,pos.z)!==null?earth.ship:null;return Math.hypot(sim.vel.x-(b?b.vx:0),sim.vel.z-(b?b.vz:0))}
 let ghost=null,punchOut=null
 const where=p=>earth?{dist:Math.hypot(p.x-earth.x,p.z-earth.z),bearing:(Math.atan2(p.x-earth.x,-(p.z-earth.z))*deg+360)%360}:{}
 const air={
  ground(x,z){return Math.max(0,height(x,z))},
  surface(x,z){return earth?[0,1,2,0][earth.kind(x,z)]:height(x,z)<0?2:1},
+ carry(x,z,v){const b=earth&&earth.ship;if(!b||b.deck(x,z)===null)return false;v.x-=b.vx;v.z-=b.vz;return true},
  wind(v,p,t){return v.set(windSpeed*(1+.08*Math.sin(t*1.2)+.05*Math.sin(t*3.9)),0,0)}
 }
 const frames=[...airframes,...rotors],sims=planes.map((p,i)=>p.heli?new Rotorcraft(frames[i],air):new Aircraft(frames[i],air))
 let sim=sims[0],ias=0,note='',noteUntil=0,wreckAt=null,crashTime=0
 const war=combatFx(scene),blips=[],missilesIn=[],aimPoint=new V()
-let tutor=true,briefed=false,endless=false,raid=false,tense=0,hull=100,hydr=false,doomAt=0,doomed=false,doomRoll=0,jolt=0,gunNode=null,seek=null,beepAt=0,smokeAt=0
+let perch=0,tutor=true,briefed=false,endless=false,raid=false,tense=0,hull=100,hydr=false,doomAt=0,doomed=false,doomRoll=0,jolt=0,gunNode=null,seek=null,beepAt=0,smokeAt=0
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
-window.vayu={spy:null,jukebox,get voices(){return voices},get mix(){return audio?{audio,...mixTap}:null},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
+window.vayu={spy:null,jukebox,get voices(){return voices},get mix(){return audio?{audio,...mixTap}:null},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get boat(){return boat},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
 function lighting(){
  env.configure(zone,day,night);reflections(scene,night);earth?.show(night);labels()
 }
@@ -223,7 +226,8 @@ function changeGear(){
 }
 function depart(spot,back=()=>{}){
  engine()
- if(state==='home'&&spot.combat===undefined&&duel())spot={...spot,start:duel().setup===3?'ground':'over',combat:duel()}
+ if(state==='home'&&sortie().key==='carrier'&&!spot.ship)spot={name:'Carrier  ·  Arabian Sea',lat:15.38,lon:73.45,ship:true,start:choice.cstart?'final':'ground'}
+ else if(state==='home'&&spot.combat===undefined&&duel())spot={...spot,start:duel().setup===3?'ground':'over',combat:duel()}
  else if(state==='home'&&spot.crisis===undefined&&plight()&&spot.airport){const r=plight(),far=crisis.plan(r.kind,heli);spot={...spot,start:far.ground?'ground':'far',crisis:{...r,plan:far}}}
  else if(state==='home'&&spot.mission===undefined&&tasking()&&spot.airport){const j=tasking();spot={...spot,start:j.start,mission:j.key,far:j.far}}
  else if(state==='home'&&spot.rig===undefined&&trial())spot={...spot,rig:trial()}
@@ -256,15 +260,24 @@ function freeStart(){
  let a=earth?.angle||0,d=runway?-28:final?3500:far?far.dist:earth?2600:0,x=(earth?.x||0)-Math.sin(a)*d+(far?Math.cos(a)*far.side:0),z=(earth?.z||0)+Math.cos(a)*d+(far?Math.sin(a)*far.side:0)
  let y=final?Math.max(earth.base+202,height(x,z)+170):far?Math.max(earth.base+far.over,height(x,z)+(far.clear||500)):earth?Math.max(height(x,z),earth.base)+(combat?4000:chosen.airport?365:900):zone?430:138,v=far?far.speed:earth?(combat?250:216):268
  if(far){let top=-1e9;for(let i=0;i<=24;i++){const f=i/24;top=Math.max(top,height(x+(earth.x-x)*f,z+(earth.z-z)*f)-earth.base-far.over*(1-f))}y+=Math.max(0,top+(far.clear||500)*.56)}
- const hdg=far?Math.atan2(earth.x-x,-(earth.z-z))+far.off:a
+ let hdg=far?Math.atan2(earth.x-x,-(earth.z-z))+far.off:a
  raid=false
+ boat.reset()
  if(heli)v=final?45:55
+ const sea=earth&&earth.ship||null
+ if(sea){
+  sea.place(0,0,Math.PI*1.5,10.3)
+  const l=sea.lane,q=runway?heli?sea.pad:sea.spot:{x:l.x-l.dx*2250,z:l.z-l.dz*2250},at=sea.world(q.x,q.z,{})
+  x=at.x;z=at.z;hdg=runway?sea.heading:sea.heading-sea.cant+.021
+  if(!runway)y=sea.height+(2250+l.aim)*Math.tan(l.slope)+(heli?2:3.4)
+ }
  if(final&&!heli){
   atmosphere(y,air0)
   v=Math.sqrt(2*(p.empty+p.payload+p.fuelStart)*9.80665/(air0.rho*p.area*sim.lift(.175,.2,flaps/2,1)))
  }
  throttle=heli?(runway?0:final?.35:.5):runway?0:final?.34:far?far.throttle:combat?.95:.78
  sim.reset({x,z,y,heading:hdg,speed:v,gamma:final?-.05236:0,ground:runway,gear:gearDown,flaps:flaps/2,throttle,engine:online})
+ if(sea&&runway){sim.vel.set(sea.vx,0,sea.vz);sim.chock=!heli;if(heli){sim.drift=sea;sim.fx=sea.vx;sim.fz=sea.vz}}
  ctl.pitch=ctl.roll=ctl.yaw=0
  sync();follow.copy(rot);mapX=Infinity
  if(combat)fight.begin({sim,spec:p,count:combat.count,skill:combat.skill,setup:combat.setup,heading:a,floor:earth.base-60,goal:{x:earth.x,z:earth.z},bearing:a+(Math.random()-.5)*2.2,far:combat.setup===3?40000:0,alt:combat.setup===3?earth.base+5200:0})
@@ -278,7 +291,7 @@ function sync(){
  pos.copy(sim.pos);rot.copy(sim.quat)
  forward.set(0,0,-1).applyQuaternion(rot);up.set(0,1,0).applyQuaternion(rot);right.set(1,0,0).applyQuaternion(rot)
  bank=Math.atan2(right.y,up.y);pitch=Math.asin(clamp(forward.y,-1,1));yaw=Math.atan2(forward.x,-forward.z)
- speed=sim.tas;ias=sim.cas;gForce=sim.nz;aoa=sim.alpha;sideslip=sim.beta;vs=sim.vel.y;agl=sim.agl
+ speed=sim.wow&&earth&&earth.ship?Math.hypot(sim.vel.x-earth.ship.vx,sim.vel.z-earth.ship.vz):sim.tas;ias=sim.cas;gForce=sim.nz;aoa=sim.alpha;sideslip=sim.beta;vs=sim.vel.y;agl=sim.agl
  grounded=sim.wow;stall=sim.stall;fuel=sim.fuel;gearFraction=sim.gearPos;flapFraction=sim.flap*2
  spool=clamp((sim.rpm-.62)/.38,0,1)+sim.ab*.45
  if(sim.vel.lengthSq()>400)velDir.copy(sim.vel).normalize();else velDir.copy(forward)
@@ -293,26 +306,50 @@ function dynamics(dt,a,p,r){
  ctl.parking=parking;ctl.engine=engOn;ctl.fbw=!direct;ctl.assist=ctl.autoLevel=assist;ctl.hold=hold;ctl.level=level
  ctl.turn=hdgHold?-clamp((((apHdg-yaw*deg)%360+540)%360-180)*.08,-.7,.7):null
  const bot=window.vayu.auto&&fight.active&&!fight.free&&!doomed&&fight.auto(window.vayu.auto,dt)
+ if(earth&&earth.ship){earth.ship.advance(dt);if(heli)sim.drift=boat.live&&boat.range<320&&pos.y<earth.ship.height+90?earth.ship:null}
  if(bot){if(bot.flare)changeControl('flare');sim.update(dt,bot.c)}else sim.update(dt,ctl)
  sync()
  battle(dt,true)
  if(ops.live&&state==='air')for(const e of ops.step(dt,{pos,vel:sim.vel,fwd:forward,right,up,agl,grounded,fuel,tap:coarse}))tasked(e)
  if(lab.live&&state==='air'){lab.step(dt,{x:pos.x,z:pos.z,y:pos.y,tas:sim.tas,ias:sim.cas,mach:sim.mach,g:sim.nz,aoa:sim.alpha,yaw,vs:sim.vel.y,agl:sim.agl,grounded:sim.wow,throttle});while(lab.events.length)tested(lab.events.shift())}
  if(crisis.active&&state==='air')for(const e of crisis.step(dt,{grounded,agl,airborne,over:earth?pos.y-earth.base:agl,dist:earth?Math.hypot(pos.x-earth.x,pos.z-earth.z):0,engOn,gear:gearDown,fuel,speed}))mishap(e)
+ if(boat.live&&state==='air')for(const e of boat.step(dt,{pos,vel:sim.vel,grounded,gear:gearDown&&gearFraction>.9,fuel,ride:sim.ride}))shipped(e)
  if(doomAt&&elapsed>doomAt&&state==='air'){doomAt=0;jolt=1.6;war.blast(pos,sim.vel,1.5);burst(700,50,4,2.2);doomRoll=Math.sign(doomRoll)}
  if(fuel<=0){online=false;engOn=[false,false]}
  for(const e of sim.events)happen(e)
  sim.events.length=0
  if(state==='air'&&env.hit(pos))wreck('Bridge strike')
  if(state==='air'&&earth&&!grounded&&agl<450&&(earth.hit(pos.x,pos.y,pos.z)||earth.hit(pos.x+forward.x*9,pos.y+forward.y*9,pos.z+forward.z*9)))wreck('Hit a building')
+ if(state==='air'&&earth&&earth.ship){const what=earth.ship.hit(pos.x,pos.y,pos.z)||earth.ship.hit(pos.x+forward.x*8,pos.y+forward.y*8,pos.z+forward.z*8);if(what)wreck('Hit '+what)}
  if(state==='air'&&earth&&agl<70){const what=earth.strike(pos.x,pos.y,pos.z)||earth.strike(pos.x+forward.x*8,pos.y+forward.y*8,pos.z+forward.z*8);if(what)wreck('Hit '+what)}
 }
+function afloatMark(){const b=earth.ship,a=b.world(0,131,{}),c=b.world(0,-131,{});return {code:'MOTHER',home:true,x:b.x-pos.x,z:b.z-pos.z,strips:[[a.x-pos.x,a.z-pos.z,c.x-pos.x,c.z-pos.z]]}}
+function shipped(e){
+ if(e.type==='note'){note=e.text;noteUntil=elapsed+e.secs;ding(e.text.startsWith('CHOCKS')?880:300)}
+ else if(e.type==='trap'){jolt=1.3;squeal()}
+ else if(e.type==='card'){report=boat.report();reportAt=elapsed;ding(880)}
+}
+function decktip(tap){
+ const k=boat.stage
+ if(k==='spot')return online&&sim.rpm>=.6?(tap?'Push both throttles all the way up into A/B':coarse?'Slide THR to the top, tap AB':'Hold Space for full afterburner')+'  ·  The chocks drop at full power':null
+ if(k==='run')return grounded?'Let the ramp throw you  ·  Hold the nose 10 to 15° up  ·  Do not haul back':null
+ if(k==='hook'||k==='wire')return 'WIRE  ·  HOLD ON'
+ if(k==='stop')return 'Trapped  ·  Throttle to idle'+(coarse?'':'  ·  R  fly again  ·  Esc  menu')
+ if(k!=='air'||grounded)return null
+ if(note&&elapsed<noteUntil)return note
+ const b=boat.lens
+ if(b)return b.off?'WAVE OFF  ·  FULL POWER  ·  GO AROUND':!gearDown?'GEAR DOWN  ·  '+(coarse?'tap GEAR':'G'):(b.ball<-.55?'LOW  ·  ADD POWER':b.ball>.55?'HIGH  ·  EASE THE POWER':Math.abs(b.line)>.9?(b.line>0?'COME LEFT':'COME RIGHT'):'ON THE BALL')+'  ·  No flare  ·  Full power the moment you touch'
+ if(airborne>20&&boat.range>1500)return 'Mother  ·  '+(boat.range/1000).toFixed(1)+' km  ·  Come back from astern  ·  Gear down, flaps full, about '+(aviation?'500 ft':'150 m')
+ return null
+}
 function happen(e){
- if(e.type==='crash')wreck(doomed?(crisis.live?'Lost to the fire':'Shot down'):e.kind==='water'?'Hit the water':e.part==='rotor'?'Rotor strike':e.part==='gear'?'Came down too hard':'Hit the ground',e.kind==='water')
+ if(e.type==='crash')wreck(doomed?(crisis.live?'Lost to the fire':'Shot down'):e.kind==='water'?'Hit the water':e.part==='rotor'?'Rotor strike':e.part==='ramp'?'Ramp strike':e.part==='gear'?'Came down too hard':earth&&earth.ship&&earth.ship.deck(pos.x,pos.z)!==null?'Hit the ship':'Hit the ground',e.kind==='water')
  else if(e.type==='touchdown'){
   let k=e.sink;note='';touchdown=(e.belly?'On the belly':'Touchdown')+'  ·  '+k.toFixed(1)+' m/s  ·  '+(k<1?'Butter':k<2.2?'Smooth':k<4?'Firm':'Hard');noteUntil=elapsed+10
+  const caught=boat.live&&!heli?boat.touch(e,{pos,vel:sim.vel,gear:gearDown}):null
+  if(caught)for(const x of caught)shipped(x)
   if(landing)landing.hops++
-  else if(earth&&!mode&&airborne>4)landing={sink:k,kmh:(heli?Math.hypot(sim.vel.x,sim.vel.z):speed)*3.6,r:earth.runway(pos.x,pos.z,sim.vel.x,sim.vel.z),x:pos.x,z:pos.z,hops:0,roll:0,belly:!!e.belly}
+  else if(earth&&!mode&&airborne>4&&!(boat.live&&!heli))landing={sink:k,kmh:(heli?over():speed)*3.6,r:earth.runway(pos.x,pos.z,sim.vel.x,sim.vel.z),x:pos.x,z:pos.z,hops:0,roll:0,belly:!!e.belly}
   airborne=0
  }
  else if(e.type==='wheel'){if(e.speed>18){boom.puff(e.x,e.y,e.z,e.kind===1);squeal()}}
@@ -324,7 +361,7 @@ function debrief(){
  const l=landing,r=l.r,rows=[],q=v=>v>.75?0:v>.4?1:2,soft=clamp(1-(l.sink-1)/3.5,0,1)
  if(heli){
   const drift=clamp(1-(l.kmh-5)/45,0,1),on=!!(r&&r.on),score=Math.min(sim.damaged?30:100,Math.round(62*soft+38*drift))
-  return {title:'LANDING  ·  '+spec.name.toUpperCase(),score,grade:sim.damaged?'Airframe damaged':score>=90?'Feather touch':score>=75?'Good landing':score>=55?'Firm, but down':'Needs work',rows:[['Sink rate',l.sink.toFixed(1)+' m/s  ·  '+Math.round(l.sink*196.85)+' fpm',q(soft)],['Speed over the ground',Math.round(l.kmh)+' km/h',q(drift)],['Where',on?'Runway '+r.ident:air.surface(pos.x,pos.z)===1?'Open ground':'Hard standing',0]],stayed:true}
+  return {title:'LANDING  ·  '+spec.name.toUpperCase(),score,grade:sim.damaged?'Airframe damaged':score>=90?'Feather touch':score>=75?'Good landing':score>=55?'Firm, but down':'Needs work',rows:[['Sink rate',l.sink.toFixed(1)+' m/s  ·  '+Math.round(l.sink*196.85)+' fpm',q(soft)],[earth&&earth.ship&&earth.ship.deck(pos.x,pos.z)!==null?'Speed over the deck':'Speed over the ground',Math.round(l.kmh)+' km/h',q(drift)],['Where',on?'Runway '+r.ident:earth&&earth.ship&&earth.ship.deck(pos.x,pos.z)!==null?'Flight deck':air.surface(pos.x,pos.z)===1?'Open ground':'Hard standing',0]],stayed:true}
  }
  rows.push(['Sink rate',l.sink.toFixed(1)+' m/s  ·  '+Math.round(l.sink*196.85)+' fpm',q(soft)],['Touchdown speed',Math.round(l.kmh)+' km/h',0])
  let score=null,title='FIELD LANDING',grade=sim.damaged?'Airframe damaged':l.sink<2.2?'Down in one piece':'Rough arrival'
@@ -477,7 +514,7 @@ function warView(dt){
  fight.frame(dt,renderer.domElement.width,renderer.domElement.height,renderer.getPixelRatio(),renderer.domElement.height/Math.tan(cam.fov*pi/360),night?.3:day?1:.8)
 }
 function wreck(reason,water){
- state='crash';input.stop();wreckAt=pos.clone();crashTime=0;fight.lose();fight.quiet()
+ state='crash';input.stop();wreckAt=pos.clone();crashTime=0;fight.lose();fight.quiet();boat.down(reason==='Ramp strike'?'ramp':'crash',{pos})
  boom.fireball(pos,mode?forward.clone().multiplyScalar(speed):sim.vel,water,Math.max(0,height(pos.x,pos.z)),{dim:night?.28:day?1:.8,ground:height})
  jet.visible=false;shadow.visible=false;trails.forEach(o=>o.visible=false)
  burst(1100,60,4.5,3.4)
@@ -537,7 +574,9 @@ function advice(){
  if(heli&&!mode&&!(earth&&!earth.stats.depth)){coach.textContent=tips();return}
  let msg='',tip='',tap=deck.shown&&deck.touch
  const hint=!mode&&crisis.live?crisis.hint({tap,thumb:coarse&&!tap,grounded,agl,gear:gearDown,fuel,doomed,speed,engOn,glide:aviation?'245 kt':'450 km/h'}):''
+ const afloatTip=boat.live?decktip(tap):null
  if(doomed)msg='AIRCRAFT LOST  ·  EJECT  ·  '+(tap?'pull the yellow handle twice':coarse?'tap EJECT twice':'Backspace twice')
+ else if(afloatTip!==null)msg=afloatTip
  else if(crisis.live&&note&&elapsed<noteUntil)msg=note
  else if(hint)msg=hint
  else if((crisis.over||crisis.live||report&&report.done)&&grounded&&speed<22&&!(touchdown&&elapsed<noteUntil))msg=''
@@ -589,13 +628,14 @@ const sorties=[
  {key:'dogfight',mode:0,name:'Dogfight',brief:()=>choice.skill?'Gun and heat-seekers against bandits that shoot back.':'A practice drone that flies gentle turns and never shoots back. Learn to find it, lock it and fire.',opts:[['foes','Bandits',['One','Two','Three']],['skill','They fly like',['Drone','Rookie','Veteran','Ace']],['setup','Start',['Head-on','On their six','On your six']]]},
  {key:'scramble',mode:0,name:'Scramble',brief:'Raid inbound, forty kilometres out. You are still on the runway.',opts:[['foes','Bandits',['One','Two','Three']],['skill','They fly like',['Drone','Rookie','Veteran','Ace']],['jet','Your jet',['Engines running','Cold']]]},
  {key:'emergency',mode:0,name:'Emergency',brief:()=>planes[plane].heli?'Something breaks at the worst moment, and there is no ejection seat. Fly it all the way down.':'Something breaks at the worst moment. Bring it home.',opts:()=>[planes[plane].heli?['hfail','What breaks',ROTARY.map(f=>f.name)]:['fail','What breaks',FAILURES.map(f=>f.name)]]},
+ {key:'carrier',mode:0,name:'Carrier',brief:()=>planes[plane].heli?'A flight deck doing twenty knots into the wind. Lift off, fly a circuit and put it back on the spot.':'A ski-jump, three wires and a runway that sails away from you. Launch, come back, catch a wire.',opts:[['cstart','Start',['On deck','On approach']]]},
  {key:'missions',mode:0,name:'Missions',brief:()=>MISSIONS[choice.task||0].brief,opts:[['task','Tasking',MISSIONS.map(m=>m.name)]]},
  {key:'test',mode:0,name:'Test pilot',brief:'Bolt on thrust, clip the wing, pull the limiter. Then go and find out what you did.',opts:RIG.map(r=>[r[0],r[1],r[2]])},
  {key:'academy',mode:1,name:'Academy',brief:'Five manoeuvres, taught properly.',opts:[['lesson','Lesson',lessons]]},
  {key:'trial',mode:2,name:'Time trial',brief:'Fourteen gates against the clock.'}
 ]
 const sheet={'LCH Prachand':['Twin-engine attack helicopter  ·  Tandem seat','Hovers where the jets fall out of the sky. Built for thin air.',0,0],'Su-30MKI':['Twin-engine air dominance  ·  Thrust vectoring','Big, loud, and bends the rules at low speed.',2.25,305],'Rafale':['Twin-engine omnirole  ·  Canard delta','Does everything. Knows it.',1.87,281],'Tejas Mk 1':['Single-engine light fighter  ·  Tailless delta','Small jet, sharp turn, short legs.',1.55,191],'Mirage 2000':['Single-engine interceptor  ·  Delta','Fast in a straight line. Lands fast too.',2.07,277]}
-let pick=0,choice={start:0,lesson:0,foes:0,skill:0,setup:0,jet:0,fail:0,hfail:0,task:0,eng:0,load:0,wing:0,tvc:0,fbw:0},before=null
+let pick=0,choice={start:0,cstart:0,lesson:0,foes:0,skill:0,setup:0,jet:0,fail:0,hfail:0,task:0,eng:0,load:0,wing:0,tvc:0,fbw:0},before=null
 const trial=()=>sortie().key==='test'?{eng:choice.eng||0,load:choice.load||0,wing:choice.wing||0,tvc:choice.tvc||0,fbw:choice.fbw||0}:null
 const books={},rigs={}
 const fitted=(i,t)=>{const k=i+JSON.stringify(t);return rigs[k]||(rigs[k]=rig(airframes[i],t))}
@@ -607,7 +647,7 @@ const duel=()=>sortie().key==='dogfight'?{count:(choice.foes||0)+1,skill:choice.
 const sortie=()=>sorties[pick]
 function keep(){try{localStorage.vayuHome=JSON.stringify({v:2,pick,choice,plane,base})}catch{}}
 const rotaryOnly=()=>{const j=tasking();return !!(j&&j.heli)}
-const fits=i=>planes[i].heli?sortie().key==='free'||sortie().key==='emergency'||rotaryOnly():!rotaryOnly()
+const fits=i=>planes[i].heli?sortie().key==='free'||sortie().key==='emergency'||sortie().key==='carrier'||rotaryOnly():!rotaryOnly()
 function suit(){if(!fits(plane))choosePlane(rotaryOnly()?planes.findIndex(p=>p.heli):lastJet)}
 function strips(){
  const box=$('#strips'),at=box.scrollTop;box.textContent=''
@@ -646,9 +686,9 @@ function plate(){
  $('#stats').classList.toggle('lab',!!t)
 }
 function labels(){
- plate();$('#place').textContent=bases[base][1].replace(/\s+·\s+/,' · ');{const row=ports.find(p=>p[0]===bases[base][0]),kind=row?posting(row):'Base';$('#region i').textContent=kind==='Civil'?'Civil airport':kind}$('#time span').textContent=night?'Night':day?'Daylight':'Golden hour';$('#weather span').textContent=skies[weather][0]
+ plate();$('#place').textContent=sortie().key==='carrier'?'Arabian Sea · off Goa':bases[base][1].replace(/\s+·\s+/,' · ');{const row=ports.find(p=>p[0]===bases[base][0]),kind=row?posting(row):'Base';$('#region i').textContent=sortie().key==='carrier'?'Aircraft carrier':kind==='Civil'?'Civil airport':kind}$('#time span').textContent=night?'Night':day?'Daylight':'Golden hour';$('#weather span').textContent=skies[weather][0]
  const s=sortie();$('#fly').classList.toggle('off',!!s.soon);$('#fly span').textContent=s.soon?'Not yet':'Fly'
- $('#region').hidden=!!s.mode
+ $('#region').hidden=!!s.mode;$('#region').disabled=s.key==='carrier'
  setSound()
 }
 try{const m=JSON.parse(localStorage.vayuHome||'{}');if(sorties[m.pick])pick=m.pick;Object.assign(choice,m.choice);if(!m.v&&m.choice&&m.choice.skill!=null)choice.skill=Math.min(3,m.choice.skill+1);if(bases[m.base]){base=m.base;zone=bases[base][2]}if(planes[m.plane]&&m.plane)choosePlane(m.plane)}catch{}
@@ -820,7 +860,8 @@ function start(){
  gForce=1;gear.visible=false;gearDown=false;grounded=false
  $('#more').hidden=mode!==0;$('#gear').hidden=mode!==0||heli;$('#flight').classList.toggle('heli',heli&&!mode);$('#plabel').textContent=heli&&!mode?'COL':'THR'
  if(mode===0)freeStart();else{fight.reset();crisis.reset();online=true;gearFraction=aoa=sideslip=0;stall=false;vs=0}
- if(mode===0&&earth){const row=chosen.airport;atc.begin({name:chosen.call||(row?(row[3]||row[2]).split(/[,(\/]/)[0].trim():'Area'),runway:earth.ident,wind:{dir:270,kt:windSpeed*1.944},start:chosen.start,hasField:!!row,glide:sim.spec.glide,heli,quiet:!!chosen.combat&&chosen.start!=='ground'||chosen.start==='far'})}else comms.reset()
+ if(mode===0&&earth&&!earth.ship){const row=chosen.airport;atc.begin({name:chosen.call||(row?(row[3]||row[2]).split(/[,(\/]/)[0].trim():'Area'),runway:earth.ident,wind:{dir:270,kt:windSpeed*1.944},start:chosen.start,hasField:!!row,glide:sim.spec.glide,heli,quiet:!!chosen.combat&&chosen.start!=='ground'||chosen.start==='far'})}else comms.reset()
+ if(mode===0&&earth&&earth.ship){atc.quit();boat.begin({ship:earth.ship,sim,spec:sim.spec,heli,start:chosen.start,wind:windSpeed})}
  if(mode===0&&earth&&chosen.combat&&fight.bandits.length){const b=fight.bandits[0].sim.pos;sentinel.begin({count:chosen.combat.count,setup:chosen.combat.setup,drone:!chosen.combat.skill,range:b.distanceTo(pos),bearing:Math.atan2(b.x-pos.x,-(b.z-pos.z))*deg})}else sentinel.stop()
  forward.set(0,0,-1).applyQuaternion(rot);up.set(0,1,0).applyQuaternion(rot);right.set(1,0,0).applyQuaternion(rot)
 }
@@ -838,7 +879,7 @@ function eject(){
  hold=null;level=false;hdgHold=false;report=null;landing=null
  cam.clearViewOffset();$('#flight').classList.add('down');$('#flight').classList.remove('done');$('#flight').classList.remove('pit');coach.textContent=''
  burst(3600,400,2.2,.14,'highpass');burst(1100,90,3.6,.9)
- atc.ejected('out',where(pos))
+ boat.down('eject',{pos});atc.ejected('out',where(pos))
 }
 function verdict(){
  const o=punchOut,r=seat.result,rows=[],fast=o.kmh>1100,m=aviation?3.28084:1,u=aviation?' ft':' m'
@@ -1088,7 +1129,8 @@ function flight(dt){
  }else{
    cam.quaternion.copy(follow);cam.rotateZ(-followerBank)
    cam.rotateY(input.yaw);cam.rotateX(-input.tilt)
-   let elevation=grounded?.14:.265
+   perch+=((boat.live&&boat.lens&&!grounded?.47:0)-perch)*.035
+   let elevation=(grounded?.14:.265)+perch
    cam.position.set(0,dist*elevation,dist).multiplyScalar(Math.max(1,.91*h/w)).applyQuaternion(cam.quaternion).add(pos)
    cam.position.y=Math.max(cam.position.y,Math.max(0,height(cam.position.x,cam.position.z))+1.7)
    cam.rotateX(-Math.atan(elevation)+.136)
@@ -1130,7 +1172,7 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
  {const on=fight.active&&fight.armed&&!mode&&coarse,a=$('#arms');if(a.hidden===on)a.hidden=!on;if(on){const t=fight.weapon==='GUN'?'GUN '+(endless?'∞':fight.rounds):fight.weapon==='BOMB'?'BOMB ×'+fight.bombs:fight.kit.ir.name+' ×'+fight.heaters,b=$('#wpn'),g=$('#tgt'),many=fight.left<2;if(b.textContent!==t)b.textContent=t;if(g.hidden!==many)g.hidden=many}}
  if(!grounded)airborne+=dt
  if(landing&&!grounded&&airborne>3){landing=null;report=null}
- if(landing&&!report&&grounded&&speed<1.5){landing.roll=Math.hypot(pos.x-landing.x,pos.z-landing.z);if(crisis.live&&!crisis.over){report=rescue();crisis.finish();ding(880);earth?.crew(2,pos.x,pos.z)}else{report=debrief();if(ops.live)report=ops.report(report);else if(lab.live)report=lab.report({...report,hull});if(report.belly)earth?.crew(2,pos.x,pos.z)}reportAt=elapsed;if(!report.mid)atc.landed(report)}
+ if(landing&&!report&&grounded&&speed<1.5){landing.roll=Math.hypot(pos.x-landing.x,pos.z-landing.z);if(crisis.live&&!crisis.over){report=rescue();crisis.finish();ding(880);earth?.crew(2,pos.x,pos.z)}else{report=debrief();if(ops.live)report=ops.report(report);else if(lab.live)report=lab.report({...report,hull});if(report.belly)earth?.crew(2,pos.x,pos.z)}reportAt=elapsed;if(!report.mid)atc.landed(report);if(boat.live)boat.landed(report.score)}
  if(report&&report.done&&elapsed-reportAt>3&&$('#after').hidden){$('#after').hidden=false;$('#flight').classList.add('done')}
  if(speed>22&&$('#flight').classList.contains('done')){$('#after').hidden=true;$('#flight').classList.remove('done');report=null;landing=null}
  if(!mode&&earth){
@@ -1207,6 +1249,10 @@ function draw(){
  }
  const wp=!mode&&ops.live&&view!==3?ops.mark:null
  if(wp){const spot=seen(new V(wp.x,wp.y,wp.z));if(spot)target={x:clamp(spot.x,30,w-30),y:clamp(spot.y,96,h-150),label:wp.label}}
+ else if(!mode&&earth&&earth.ship&&view!==3&&!grounded){
+ const b=earth.ship,far=Math.hypot(b.x-pos.x,b.z-pos.z),spot=seen(new V(b.x,b.height+14,b.z))
+ if(spot&&far>1200&&!boat.lens)target={x:clamp(spot.x,30,w-30),y:clamp(spot.y,96,h-150),label:'MOTHER  '+(far/1000).toFixed(1)+' KM'}
+ }
  else if(!mode&&earth&&chosen?.airport&&view!==3&&!grounded&&!(fight.active&&fight.left)){
  const far=Math.hypot(earth.x-pos.x,earth.z-pos.z),spot=seen(new V(earth.x,earth.base+3,earth.z))
  if(spot&&far>600)target={x:clamp(spot.x,30,w-30),y:clamp(spot.y,96,h-150),label:'RWY '+earth.ident+'  '+(far/1000).toFixed(1)+' KM'}
@@ -1242,7 +1288,7 @@ function draw(){
    threats:fight.threats(missilesIn).filter(t=>t.live).map(t=>({clock:t.clock,high:t.high,ang:where(t.pos).ang}))}
  }
  const wantVs=heli&&!mode?(aviation?Math.round(Math.abs(sim.want)*196.85/50)*50+' FPM':Math.abs(sim.want).toFixed(1)+' M/S'):''
- paint({w,h,t:elapsed,pit,top:view===3,heli:heli&&!mode?{tq:sim.torque,nr:sim.nr,row:sim.limited?['POWER LIMIT',2]:sim.law==='hold'?['HEIGHT HOLD',1]:sim.law==='climb'?['CLIMB  +'+wantVs,1]:sim.law==='sink'?['DESCEND  −'+wantVs,1]:sim.law==='auto'?['AUTOROTATION',2]:sim.law==='direct'?['DIRECT',0]:['',0]}:null,free,small:w<750||h<480,thumbs:thumbs()&&w>h&&h<520,pad:thumbs(),mode,earth:!!earth,grounded,mapRight:wide?188:0,fight:duelData,task:!mode&&ops.live&&state==='air'?ops.hud:null,
+ paint({w,h,t:elapsed,pit,top:view===3,heli:heli&&!mode?{tq:sim.torque,nr:sim.nr,row:sim.limited?['POWER LIMIT',2]:sim.law==='hold'?['HEIGHT HOLD',1]:sim.law==='climb'?['CLIMB  +'+wantVs,1]:sim.law==='sink'?['DESCEND  −'+wantVs,1]:sim.law==='auto'?['AUTOROTATION',2]:sim.law==='direct'?['DIRECT',0]:['',0]}:null,free,small:w<750||h<480,thumbs:thumbs()&&w>h&&h<520,pad:thumbs(),mode,earth:!!earth,grounded,mapRight:wide?188:0,fight:duelData,task:!mode&&state==='air'?ops.live?ops.hud:boat.live?boat.hud:null:null,lens:!mode&&boat.live&&state==='air'&&view!==3?boat.lens:null,
  hdg:(yaw*deg+360)%360,speed:(mode?speed:ias)*(aviation?1.94384:3.6),speedUnit:aviation?'KT':'KM/H',
  alt:pos.y*(aviation?3.28084:1),altUnit:aviation?'FT':'M',agl:agl*(aviation?3.28084:1),showAgl:!grounded&&agl<1500,
  vs:aviation?vs*196.85:vs,vsUnit:aviation?'FPM':'M/S',mach:speed/Math.sqrt(401.87*Math.max(216.65,288.15-.0065*pos.y)),g:gForce,aoa:aoa*deg,
@@ -1254,7 +1300,7 @@ function draw(){
  alarm=warn
  if(earth)earth.land.frame.geo(pos.x,pos.z,geo)
  const foes=fight.active&&!mode?fight.contacts(blips).filter(c=>!c.dead).map(c=>({x:c.pos.x-pos.x,z:c.pos.z-pos.z,hdg:Math.atan2(c.b.body.fwd.x,-c.b.body.fwd.z),focus:c.focus})).concat(fight.threats(missilesIn).map(t=>({x:t.pos.x-pos.x,z:t.pos.z-pos.z,shot:true}))).concat(ops.live?ops.tracks.map(tr=>({x:tr.f.pos.x-pos.x,z:tr.f.pos.z-pos.z,hdg:tr.f.hdg,friend:true})):[]).concat(ops.live&&ops.mark?[{x:ops.mark.x-pos.x,z:ops.mark.z-pos.z,mark:true}]:[]):null
- const plot=(c,x,y,r,range)=>earth?chart(c,{x,y,r,lat:geo.lat,lon:geo.lon,yaw,range,foes,fields:earth.land.pads.filter(p=>p.ready&&Math.hypot(p.x-pos.x,p.z-pos.z)<range*1.8).map(p=>({code:p.row[1]||p.row[0],home:p===earth.land.home,x:p.x-pos.x,z:p.z-pos.z,strips:p.strips.map(s=>[s.ax-pos.x,s.az-pos.z,s.bx-pos.x,s.bz-pos.z])}))}):radar(c,x,y,r/72)
+ const plot=(c,x,y,r,range)=>earth?chart(c,{x,y,r,lat:geo.lat,lon:geo.lon,yaw,range,foes,fields:earth.land.pads.filter(p=>p.ready&&Math.hypot(p.x-pos.x,p.z-pos.z)<range*1.8).map(p=>({code:p.row[1]||p.row[0],home:p===earth.land.home,x:p.x-pos.x,z:p.z-pos.z,strips:p.strips.map(s=>[s.ax-pos.x,s.az-pos.z,s.bx-pos.x,s.bz-pos.z])})).concat(earth.ship?[afloatMark()]:[])}):radar(c,x,y,r/72)
  if(deck.shown){
  let nav=null
  if(!mode&&earth&&chosen?.airport){
