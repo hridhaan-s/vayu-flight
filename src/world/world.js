@@ -16,7 +16,7 @@ export function world(scene, spot, options) {
   const boat = spot.ship ? carrier(scene, land, {...options, glow: lamps.material}) : null
   let sin = 0, cos = 1
   const self = {
-    land, spot, angle: 0, length: 0, width: 0, ident: '', x: 0, z: 0,
+    land, spot, angle: 0, length: 0, width: 0, ident: '', x: 0, z: 0, port: null,
     shared: land.shared,
     along: (x, z) => (x - self.x) * sin - (z - self.z) * cos,
     across: (x, z) => (x - self.x) * cos + (z - self.z) * sin,
@@ -31,18 +31,26 @@ export function world(scene, spot, options) {
     yard,
     shadow: shade.update,
     hit: town.hit,
+    aim(p, index = 0, end = 0) {
+      const s = p.strips[index] || p.strips[0], k = end ? -1 : 1
+      self.angle = Math.atan2(k * s.ux, -k * s.uz)
+      self.length = s.len
+      self.width = s.half * 2
+      self.ident = s.ids[end ? 1 : 0]
+      self.x = end ? s.bx : s.ax
+      self.z = end ? s.bz : s.az
+      sin = Math.sin(self.angle)
+      cos = Math.cos(self.angle)
+      self.port = p.row
+    },
+    home() {
+      if (land.home && land.home.ready) self.aim(land.home, spot.strip || 0, spot.end ? 1 : 0)
+      else if (!land.home) { self.angle = 0; self.length = 0; self.width = 0; self.ident = ''; self.x = 0; self.z = 0; sin = 0; cos = 1; self.port = null }
+    },
     async prepare(distance, ground, side = 0) {
       if (land.home) {
         await land.home.promise
-        const s = land.home.strips[spot.strip || 0] || land.home.strips[0], k = spot.end ? -1 : 1
-        self.angle = Math.atan2(k * s.ux, -k * s.uz)
-        self.length = s.len
-        self.width = s.half * 2
-        self.ident = s.ids[spot.end ? 1 : 0]
-        self.x = spot.end ? s.bx : s.ax
-        self.z = spot.end ? s.bz : s.az
-        sin = Math.sin(self.angle)
-        cos = Math.cos(self.angle)
+        self.aim(land.home, spot.strip || 0, spot.end ? 1 : 0)
       }
       const x = self.x - sin * distance + cos * side, z = self.z + cos * distance + sin * side
       await land.prepare({x, z, ground})

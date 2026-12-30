@@ -63,6 +63,13 @@ export function minimap() {
         c.fillText(f.code, lx, ly - 10)
       }
     }
+    if (d.zones) for (const f of d.zones) {
+      const zx = (f.x * cos + f.z * sin) / k, zy = (-f.x * sin + f.z * cos) / k
+      c.strokeStyle = '#ff5d3f'; c.fillStyle = 'rgba(255,93,63,.14)'; c.lineWidth = 1.5
+      c.setLineDash([5, 4])
+      c.beginPath(); c.arc(zx, zy, f.r / k, 0, 7); c.fill(); c.stroke()
+      c.setLineDash([])
+    }
     if (d.foes) for (const f of d.foes) {
       let fx = (f.x * cos + f.z * sin) / k, fy = (-f.x * sin + f.z * cos) / k
       const far = Math.hypot(fx, fy), edge = r - 9

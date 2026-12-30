@@ -475,6 +475,31 @@ export function controller(set) {
     vec.show = vec.said === null ? null : {hdg: vec.said, alt: vec.above === null ? null : s.alt - s.over + vec.above, leg: vec.leg, km: s.dist / 1000}
   }
 
+  function move(next, s) {
+    const old = field
+    if (!old) return
+    set.tx(old.hasField ? rad() : 'CONTROL', CALL + ', ' + (old.hasField ? old.name + ' Radar' : 'Control') + '. Radar service ends. Contact ' + next.name + ' Radar. Good day.')
+    field = {...old, ...next, hasField: true, quiet: false, start: 'over'}
+    said = {}
+    phase = 'area'
+    vec = null
+    crisis = null
+    far = s.dist
+    lastDist = s.dist
+    closing = 0
+    passes = 0
+    approach++
+    me(field.name + ' Radar, ' + CALL + ', with you, ' + place(s) + '.')
+    set.tx(rad(), CALL + ', ' + field.name + ' Radar, identified. RWY ' + field.runway + ' in use, ' + wind() + ', QNH 1013. Call for vectors when ready.')
+  }
+
+  function point(text) {
+    if (!field) return false
+    me((field.hasField ? field.name + ' Radar, ' : 'Control, ') + CALL + ', ' + text.ask)
+    set.tx(field.hasField ? rad() : 'CONTROL', CALL + ', ' + text.reply)
+    return true
+  }
+
   function ask(kind, s) {
     if (!field) return false
     const tower = field.hasField ? field.name + ' Tower' : 'Control', who = field.hasField ? twr() : 'CONTROL'
@@ -683,9 +708,10 @@ export function controller(set) {
   }
 
   return {
-    begin, update, landed, crashed, ejected, rolling, mayday, ask,
+    begin, update, landed, crashed, ejected, rolling, mayday, ask, move, point,
     quit(start) { field = null; phase = ''; roll = null; was = null; dive = 0; crisis = null; vec = null; clock = 0; aloft = 0; flown = start === 'ground' ? 0 : 20 },
     say(text, extra) { if (field) set.tx(field.hasField ? twr() : 'CONTROL', CALL + ', ' + text, 'tower', {pitch: 1.08, rate: 1.1, ...extra}) },
+    radar(text, extra) { if (field) set.tx(field.hasField ? rad() : 'CONTROL', CALL + ', ' + text, 'tower', extra) },
     report(text, extra) { if (field) me((field.hasField ? field.name + ' Tower, ' : 'Control, ') + CALL + ', ' + text, 1.04, extra) },
     belly() { if (crisis) crisis.belly = true },
     get phase() { return phase },
