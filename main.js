@@ -23,6 +23,7 @@ import {RIG,rig,book,bench,tag} from './src/sim/testbed.js'
 import {createHud} from './src/ui/hud.js'
 import {minimap} from './src/ui/minimap.js'
 import {radio,controller} from './src/ui/radio.js'
+import {voicePack} from './src/ui/voice.js'
 import {panel} from './src/ui/panel.js'
 import ports from './src/world/airports.json'
 import {scenery,height} from './scenery'
@@ -175,7 +176,7 @@ let tutor=true,briefed=false,endless=false,raid=false,tense=0,hull=100,hydr=fals
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
-window.vayu={spy:null,jukebox,get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
+window.vayu={spy:null,jukebox,get voices(){return voices},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
 function lighting(){
  env.configure(zone,day,night);reflections(scene,night);earth?.show(night);labels()
 }
@@ -1120,7 +1121,7 @@ function vmarks(){
 }
 const COMMS=['OFF','ALL','TWR','GCI']
 let comm=1
-const comms=radio({audio:()=>audio,enabled:()=>sound,channel:()=>COMMS[comm],active:()=>chatter&&!mode&&!!earth&&(state==='air'||state==='crash'||state==='eject')}),atc=controller(comms.on('TWR')),sentinel=gci(comms.on('GCI'))
+const voices=voicePack(location.protocol==='file:'?'':'voice.pack'),comms=radio({pack:voices,audio:()=>audio,enabled:()=>sound,channel:()=>COMMS[comm],active:()=>chatter&&!mode&&!!earth&&(state==='air'||state==='crash'||state==='eject')}),atc=controller(comms.on('TWR')),sentinel=gci(comms.on('GCI'))
 const ops=missions({scene,fight,fx:war,kind:(x,z)=>earth?earth.kind(x,z):1,hit:(x,y,z)=>!!(earth&&earth.hit(x,y,z)),ground:(x,z)=>height(x,z),say:(who,text,kind,extra)=>comms.tx(who,text,kind,extra),boom:farBoom,gunfire:farGun,puff:(x,y,z)=>boom.puff(x,y,z,false),yard:()=>earth?.yard,unlimited:()=>endless})
 function save(){try{localStorage.vayuAudio=JSON.stringify({comm,music:tunes.station===5?1:tunes.station,vol:tunes.volume})}catch{}}
 function tune(i,quiet){comm=(i%4+4)%4;chatter=comm>0;if(!chatter)comms.reset();if(!quiet){note=['RADIO OFF','COMM  ·  ALL CHANNELS','COMM  ·  TOWER ONLY','COMM  ·  FIGHTER CONTROLLER ONLY'][comm];noteUntil=elapsed+2.5}save()}

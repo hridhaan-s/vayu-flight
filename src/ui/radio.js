@@ -19,7 +19,7 @@ export function spoken(text) {
 }
 
 export function radio(options) {
-  const synth = window.speechSynthesis || null
+  const synth = window.speechSynthesis || null, pack = options.pack || null
   let tower = null, pilot = null, betty = null, native = false, shared = false, queue = [], busy = false, air = null, lines = [], stamp = 0, last = {}, buffer = null, token = 0, cue = null, cabin = 0, gen = 0, wail = null, hush = -1e9
 
   function pick() {
@@ -37,6 +37,7 @@ export function radio(options) {
 
   function silence() {
     try { synth && synth.cancel() } catch {}
+    if (pack) pack.stop()
     hush = performance.now()
     gen++
     cabin = 0
@@ -125,18 +126,24 @@ export function radio(options) {
     if (item.sfx === 'siren') siren()
     const finish = () => { item.line.until = stamp + (item.panic ? 5 : 3.2); done(mine, item.panic) }
     const voice = item.kind === 'pilot' ? pilot : tower
-    if (!loud || !synth || !voice) { setTimeout(finish, (loud ? 700 + item.say.length * 52 : 900 + item.say.length * 30) / item.rate); return }
-    const u = new SpeechSynthesisUtterance(item.say)
-    u.voice = voice
-    u.lang = voice.lang
-    u.rate = Math.min(1.9, (item.kind === 'pilot' ? 1.14 : native ? 1.06 : 1.1) * item.rate)
-    u.pitch = Math.max(0.3, Math.min(1.9, (item.kind === 'pilot' ? (shared ? 0.76 : 1) : shared ? 1 : 0.92) * item.pitch))
-    u.volume = 1
-    let closed = false
-    const close = () => { if (!closed) { closed = true; finish() } }
-    u.onend = u.onerror = close
-    setTimeout(close, 2500 + item.say.length * 110)
-    say(u)
+    const speak = () => {
+      if (!loud || !synth || !voice) { setTimeout(finish, (loud ? 700 + item.say.length * 52 : 900 + item.say.length * 30) / item.rate); return }
+      const u = new SpeechSynthesisUtterance(item.say)
+      u.voice = voice
+      u.lang = voice.lang
+      u.rate = Math.min(1.9, (item.kind === 'pilot' ? 1.14 : native ? 1.06 : 1.1) * item.rate)
+      u.pitch = Math.max(0.3, Math.min(1.9, (item.kind === 'pilot' ? (shared ? 0.76 : 1) : shared ? 1 : 0.92) * item.pitch))
+      u.volume = 1
+      let closed = false
+      const close = () => { if (!closed) { closed = true; finish() } }
+      u.onend = u.onerror = close
+      setTimeout(close, 2500 + item.say.length * 110)
+      say(u)
+    }
+    const who = item.line.who, cast = item.kind === 'pilot' ? who === 'VAYU 1' ? 'pilot' : 'traffic' : who === 'SENTINEL' ? 'gci' : who === 'SURVIVOR' ? 'survivor' : 'tower'
+    const seq = loud && ctx && pack ? pack.plan(cast, item.say) : null
+    if (seq) pack.play(ctx, cast, seq, {radio: true, rate: 1 + (item.rate - 1) * 0.35, onend: ok => { if (mine !== token) return; if (ok) finish(); else speak() }, onstop: () => { if (mine === token) finish() }})
+    else speak()
   }
 
   function tx(who, text, kind = 'tower', extra = {}) {
@@ -163,20 +170,28 @@ export function radio(options) {
     last[key] = stamp
     const show = o.show ?? text
     if (show) cue = {text: show.replace(/\.$/, '').replace(/\. /g, ' · ').toUpperCase(), born: stamp, until: stamp + (o.hold || 1.8), level}
-    if (!options.enabled() || !synth || !betty) return true
+    if (!options.enabled()) return true
+    const ctx = options.audio(), seq = pack && ctx ? pack.plan('betty', o.say || text) : null
+    if (!seq && (!synth || !betty)) return true
     if (level === 3 || level === 2 && busy || cabin > 1) silence()
-    const u = new SpeechSynthesisUtterance(o.say || text), mine = gen
-    u.voice = betty
-    u.lang = betty.lang
-    u.rate = o.rate || 1.08
-    u.pitch = 1.12
-    u.volume = 1
+    const mine = gen
     cabin++
     let open = true
     const end = () => { if (open) { open = false; if (mine === gen) cabin = Math.max(0, cabin - 1) } }
-    u.onend = u.onerror = end
+    const speak = () => {
+      if (!synth || !betty) { end(); return }
+      const u = new SpeechSynthesisUtterance(o.say || text)
+      u.voice = betty
+      u.lang = betty.lang
+      u.rate = o.rate || 1.08
+      u.pitch = 1.12
+      u.volume = 1
+      u.onend = u.onerror = end
+      say(u)
+    }
+    if (seq) pack.play(ctx, 'betty', seq, {rate: 1, onend: ok => { if (ok || mine !== gen) end(); else speak() }, onstop: end})
+    else speak()
     setTimeout(end, 3500)
-    say(u)
     return true
   }
 

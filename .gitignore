@@ -3,6 +3,7 @@ build/
 data/
 .shots/
 game.js
+voice.pack
 VAYU*.html
 main.old.js
 *.log

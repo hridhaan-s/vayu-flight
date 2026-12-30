@@ -5,6 +5,7 @@ const host = '127.0.0.1'
 const port = Number(process.env.PORT || 8790)
 const page = new URL('VAYU.html', import.meta.url)
 const notes = new URL('notes.json', import.meta.url)
+const pack = new URL('voice.pack', import.meta.url)
 const log = process.env.VAYU_LOG || '/tmp/vayu-live.log'
 const version = () => Math.round(statSync(page).mtimeMs).toString()
 let polled = 0
@@ -86,6 +87,11 @@ createServer((req, res) => {
   if (req.url === '/notes') {
     res.setHeader('Content-Type', 'application/json')
     res.end(existsSync(notes) ? readFileSync(notes) : '[]')
+    return
+  }
+  if (req.url === '/voice.pack' && existsSync(pack)) {
+    res.setHeader('Content-Type', 'application/octet-stream')
+    res.end(readFileSync(pack))
     return
   }
   if (req.url !== '/') { res.writeHead(404); res.end(); return }
