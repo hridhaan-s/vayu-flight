@@ -76,5 +76,6 @@
 {"id": 75, "text": "New: Free flight → Start → Hangar. You begin parked inside a hangar with the brake on. Press P, tap W for a little power, steer with Q and E, and follow the yellow line out to the runway. The tower clears you when you get there. The world map has a Hangar start button too."},
 {"id": 76, "text": "Music is now real radio: main mix, rock, mellow, world and soul, streamed live from Radio Paradise, with the name of the song. Press ; to change station. Your own files still work."},
 {"id": 77, "text": "The MiG-27 now swings its wings: spread wide for take-off and landing, halfway back as you speed up, fully swept past Mach 0.9."},
-{"id": 78, "text": "New look merged in: one button per aircraft, a redrawn head-up display, metal cockpit switches, live radio stations and a hangar start. Tap VAYU or the line next to it for an About card. The game is now open source under the MIT licence."}
+{"id": 78, "text": "New look merged in: one button per aircraft, a redrawn head-up display, metal cockpit switches, live radio stations and a hangar start. Tap VAYU or the line next to it for an About card. The game is now open source under the MIT licence."},
+{"id": 79, "text": "There is now a game trailer: 96 seconds of take-offs, refuelling, carrier work, a dogfight and an ejection, all recorded in the game. It is at the top of the README."}
 ]

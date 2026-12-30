@@ -1,5 +1,11 @@
 # VAYU
 
+## Game trailer
+
+[![Watch the VAYU game trailer](media/trailer.gif)](https://vayu-flight.vercel.app/trailer.mp4)
+
+Click the picture to watch the full trailer with sound (1 minute 36 seconds). It shows a take-off from Leh, the ten aircraft, the cockpit panel, the flight planner and radio navigation, mid-air refuelling, a carrier launch and landing, a dogfight and an ejection. Every shot was recorded in the game. The music was written for this trailer, so nobody else owns it. The file is also in this repo at [`media/trailer.mp4`](media/trailer.mp4).
+
 ## What it is
 
 VAYU is a fighter jet flight simulator that runs in a web browser. You fly one of nine jets (Su-30MKI, Rafale, Tejas Mk 1, Mirage 2000, MiG-29UPG, MiG-21 Bison, Jaguar, MiG-27, and the AMCA, which is a concept that has not flown yet) or the LCH Prachand attack helicopter over the real Earth, drawn from satellite photos and real ground heights, and you can take off and land at about 6,400 real airports. On top of free flying there are dogfights against computer pilots, scrambles, emergencies, scripted missions and a test pilot mode where you change the aircraft and see what happens. It also has a flight academy with five lessons and a time trial through 14 gates, both on made-up terrain that works offline.

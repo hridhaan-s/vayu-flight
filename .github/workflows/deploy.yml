@@ -24,7 +24,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: mkdir -p site && bash build.sh site/index.html
+      - run: mkdir -p site && bash build.sh site/index.html && cp -r media/. site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

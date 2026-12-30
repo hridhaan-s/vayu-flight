@@ -1,7 +1,7 @@
 {
   "framework": null,
   "installCommand": "npm ci",
-  "buildCommand": "mkdir -p site && bash build.sh site/index.html",
+  "buildCommand": "mkdir -p site && bash build.sh site/index.html && cp -r media/. site/",
   "outputDirectory": "site",
   "rewrites": [
     {

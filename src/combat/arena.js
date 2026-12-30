@@ -469,6 +469,7 @@ export function arena(o) {
     quiet() { pull = false; if (gunOn) { gunOn = false; o.sound.gun(false) } if (tone) { tone = 0; o.sound.tone(0) } },
     arm(on) { armed = on ?? !armed; if (!armed) { pull = false; lock = null } return armed },
     get active() { return active }, get free() { return free }, get armed() { return armed }, get weapon() { return weapon }, get rounds() { return rounds }, get heaters() { return heaters }, get kit() { return kit }, get tone() { return tone }, get lock() { return lock }, get time() { return time }, get firing() { return gunOn },
+    get shots() { return ord.missiles },
     get left() { return bandits.filter(b => b.state === 'alive').length }
   }
 }
