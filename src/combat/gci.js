@@ -18,8 +18,11 @@ export function gci(set) {
     total = s.count
     blind = 0
     live = true
-    const group = COUNT[s.count] + (s.count > 1 ? ' bandits' : ' bandit')
-    if (s.setup === 3) {
+    const group = COUNT[s.count] + (s.drone ? s.count > 1 ? ' target drones' : ' target drone' : s.count > 1 ? ' bandits' : ' bandit')
+    if (s.drone && s.setup !== 3) {
+      say(CALL + ', Sentinel. ' + group + (s.setup === 2 ? ' behind you, ' + far(s.range) + '. Turn around and get on its tail.' : s.setup === 1 ? ' on your nose, ' + far(s.range) + '.' : ', bearing ' + brg(s.bearing) + ', ' + far(s.range) + '.') + ' It will not shoot back. Take your time. Cleared hot.')
+      me('Cleared hot, ' + CALL + '.')
+    } else if (s.setup === 3) {
       say(CALL + ', Sentinel. Scramble, scramble, scramble. ' + group + ' inbound, bearing ' + brg(s.bearing) + ', ' + far(s.range) + ', high. Vector ' + brg(s.bearing) + ' and climb. Buster.', {pitch: 1.12, rate: 1.16})
       me('Scrambling, ' + CALL + '.', {rate: 1.15})
     } else if (s.setup === 1) {

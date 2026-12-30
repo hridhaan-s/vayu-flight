@@ -8,6 +8,7 @@ const lerp = (a, b, t) => a + (b - a) * t
 const UP = new Vector3(0, 1, 0)
 
 export const SKILLS = {
+  drone: {name: 'Drone', drone: true, g: 3, react: 0.7, cone: 2.6 * D, gunRange: 0, spread: 0.0105, burst: 0, energy: false, vertical: false, lock: 99, flare: 0, jink: 9, notice: 99, allAspect: 0, close: 0},
   rookie: {name: 'Rookie', g: 6.6, react: 0.7, cone: 2.6 * D, gunRange: 460, spread: 0.0105, burst: 0.8, energy: false, vertical: false, lock: 3.4, flare: 0.3, jink: 3.1, notice: 2.6, allAspect: 50 * D, close: 2600},
   veteran: {name: 'Veteran', g: 7.6, react: 0.28, cone: 1.5 * D, gunRange: 720, spread: 0.005, burst: 0.6, energy: true, vertical: false, lock: 2.1, flare: 0.75, jink: 2, notice: 1.1, allAspect: 110 * D, close: 3600},
   ace: {name: 'Ace', g: 9, react: 0.14, cone: 1 * D, gunRange: 880, spread: 0.0032, burst: 0.45, energy: true, vertical: true, lock: 1.4, flare: 0.95, jink: 1.4, notice: 0.4, allAspect: 180 * D, close: 9000}
@@ -18,7 +19,7 @@ export function brain(level, quirk = Math.random()) {
   const log = [], seen = {pos: new Vector3(), vel: new Vector3(), fwd: new Vector3(0, 0, -1), heat: 1}
   const r = new Vector3(), los = new Vector3(), vhat = new Vector3(), up = new Vector3(), want = new Vector3(), perp = new Vector3(), lift = new Vector3(), tmp = new Vector3(), e1 = new Vector3(), e2 = new Vector3(), aim = new Vector3(), flat = new Vector3()
   const sol = {aim: new Vector3(), time: 0, range: 0}, atm = {}, past = new Vector3(0, 0, -1), slew = new Vector3(), rate = new Vector3()
-  let pastAt = -9
+  let pastAt = -9, track = null
   const out = {fire: false, launch: false, flare: false, mode: 'merge', aimErr: 9}
   const c = {pitch: 0, roll: 0, yaw: 0, g: 1, throttle: 1, ab: true, brake: 0, airbrake: 0, gear: false, flaps: 0, parking: false, engine: true, assist: false, autoLevel: false, hold: null, level: false, turn: null}
   let clock = 0, sample = 0, wait = 0, strain = 0, tired = false, jinkAt = 0, jinkAngle = 0, burstUntil = 0, restUntil = 0, lockTime = 0, lastShot = -99, flareAt = -99, recovering = false, threatSeen = null, threatAt = 0, side = quirk < 0.5 ? -1 : 1, corner = 220, bias = 0, biasAt = 0
@@ -102,7 +103,18 @@ export function brain(level, quirk = Math.random()) {
       return c
     }
 
-    if ((!foe || !foe.alive) && env.goal) {
+    if (k.drone && !env.goal) {
+      if (track == null) track = Math.atan2(me.fwd.x, -me.fwd.z)
+      const a = track + side * 0.045 * Math.max(0, clock - 8)
+      want.set(Math.sin(a), 0, -Math.cos(a))
+      want.y = clamp((env.cruise - me.pos.y) / 1500, -0.25, 0.25)
+      steer(sim, me, want.normalize(), 3, false)
+      c.throttle = 0.72; c.ab = false; c.airbrake = 0
+      out.mode = 'drone'
+      return c
+    }
+
+    if ((!foe || !foe.alive || k.drone) && env.goal) {
       want.set(env.goal.x - me.pos.x, 0, env.goal.z - me.pos.z)
       const far = want.length()
       if (far > 900) {
@@ -115,7 +127,7 @@ export function brain(level, quirk = Math.random()) {
       }
     }
 
-    if (!foe || !foe.alive) {
+    if (!foe || !foe.alive || k.drone) {
       want.set(Math.cos(clock * 0.05), 0, Math.sin(clock * 0.05))
       want.y = clamp((env.cruise - me.pos.y) / 1500, -0.25, 0.25)
       steer(sim, me, want.normalize(), 3, false)

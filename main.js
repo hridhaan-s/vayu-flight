@@ -171,7 +171,7 @@ const air={
 const frames=[...airframes,...rotors],sims=planes.map((p,i)=>p.heli?new Rotorcraft(frames[i],air):new Aircraft(frames[i],air))
 let sim=sims[0],ias=0,note='',noteUntil=0,wreckAt=null,crashTime=0
 const war=combatFx(scene),blips=[],missilesIn=[],aimPoint=new V()
-let endless=false,raid=false,tense=0,hull=100,hydr=false,doomAt=0,doomed=false,doomRoll=0,jolt=0,gunNode=null,seek=null,beepAt=0,smokeAt=0
+let tutor=true,briefed=false,endless=false,raid=false,tense=0,hull=100,hydr=false,doomAt=0,doomed=false,doomRoll=0,jolt=0,gunNode=null,seek=null,beepAt=0,smokeAt=0
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
@@ -199,6 +199,7 @@ function setup(back){
  ['Sound, radio and music',()=>mixer(()=>setup(back))],
  ['Flight units  ·  '+(aviation?'Knots / feet':'km/h / metres'),()=>{aviation=!aviation;setup(back)}],
  ['Ammunition  ·  '+(endless?'Unlimited':'Real load'),()=>{endless=!endless;setup(back)}],
+ ['Combat coach  ·  '+(tutor?'On':'Off'),()=>{tutor=!tutor;setup(back)}],
  ['Cockpit panel  ·  '+({'':'Auto',desk:'Desktop',touch:'Tablet'})[deck.pick],()=>{deck.mode(deck.pick===''?'touch':deck.pick==='touch'?'desk':'');trim();setup(back)}]
  ])
 }
@@ -514,7 +515,7 @@ function tips(){
 }
 function advice(){
  if(heli&&!mode&&!(earth&&!earth.stats.depth)){coach.textContent=tips();return}
- let msg='',tap=deck.shown&&deck.touch
+ let msg='',tip='',tap=deck.shown&&deck.touch
  const hint=!mode&&crisis.live?crisis.hint({tap,thumb:coarse&&!tap,grounded,agl,gear:gearDown,fuel,doomed,speed,engOn,glide:aviation?'245 kt':'450 km/h'}):''
  if(doomed)msg='AIRCRAFT LOST  ·  EJECT  ·  '+(tap?'pull the yellow handle twice':coarse?'tap EJECT twice':'Backspace twice')
  else if(crisis.live&&note&&elapsed<noteUntil)msg=note
@@ -533,6 +534,7 @@ function advice(){
  let d=-earth.along(pos.x,pos.z),glide=pos.y-earth.base-(d+300)*.0524
  msg='RWY '+earth.ident+'  ·  '+(d>2000?(d/1000).toFixed(1)+' km':Math.round(d)+' m')+'  ·  '+(Math.abs(glide)<6?'ON PATH':Math.abs(Math.round(glide))+' m '+(glide>0?'HIGH':'LOW'))+'  ·  '+Math.abs(Math.round(earth.across(pos.x,pos.z)))+' m off centre'+(gearDown||d>7000?'':tap?'  ·  GEAR UP, pull the lever down':coarse?'  ·  GEAR UP, tap GEAR':'  ·  GEAR UP, press G')
  }else if(gearDown&&airborne>6&&(vs>2&&agl>60||ias>128))msg=tap?'Gear is down  ·  Push the GEAR lever up':coarse?'Gear is down  ·  Tap GEAR':'Gear is down  ·  G to retract'
+ else if(fight.active&&!fight.free&&fight.left&&tutor&&!grounded&&(tip=fightTip(tap)))msg=tip
  else if(fight.active&&!fight.free&&elapsed<16)msg=tap?'FIRE and weapon on the left  ·  Stick on the right  ·  FLARE when a missile is called':coarse?'FIRE by your right thumb  ·  Tap the weapon name to switch':'Enter  fire  ·  Tab  gun or missile  ·  X  flares  ·  `  next bandit  ·  Y  master arm'
  else if(!mode&&earth&&!coarse&&airborne>1&&airborne<45&&!boost&&!landing&&!crisis.live&&!(ops.live&&chosen.start==='far'))msg='Afterburner: hold Space, or tap W again at 100% to lock it on  ·  S cancels'
  else if(elapsed<18)msg=tap?'Stick on the right  ·  Throttles on the left  ·  Drag the sky to look around':coarse?'Left stick to steer  ·  Drag sky to look around':earth?'G gear  ·  F flaps  ·  B brake  ·  L level  ·  H hold altitude  ·  C camera  ·  M map':'Left drag to fly  ·  Right drag to look  ·  Wheel for throttle  ·  X flares'
@@ -560,8 +562,8 @@ function ding(freq=670){
 }
 const sorties=[
  {key:'free',mode:0,name:'Free flight',brief:'Any runway on Earth. No tasking, no excuses.',opts:[['start','Start',['Runway','Final','Airborne']]]},
- {key:'dogfight',mode:0,name:'Dogfight',brief:'Gun and heat-seekers against bandits that shoot back.',opts:[['foes','Bandits',['One','Two','Three']],['skill','They fly like',['Rookie','Veteran','Ace']],['setup','Start',['Head-on','On their six','On your six']]]},
- {key:'scramble',mode:0,name:'Scramble',brief:'Raid inbound, forty kilometres out. You are still on the runway.',opts:[['foes','Bandits',['One','Two','Three']],['skill','They fly like',['Rookie','Veteran','Ace']],['jet','Your jet',['Engines running','Cold']]]},
+ {key:'dogfight',mode:0,name:'Dogfight',brief:()=>choice.skill?'Gun and heat-seekers against bandits that shoot back.':'A practice drone that flies gentle turns and never shoots back. Learn to find it, lock it and fire.',opts:[['foes','Bandits',['One','Two','Three']],['skill','They fly like',['Drone','Rookie','Veteran','Ace']],['setup','Start',['Head-on','On their six','On your six']]]},
+ {key:'scramble',mode:0,name:'Scramble',brief:'Raid inbound, forty kilometres out. You are still on the runway.',opts:[['foes','Bandits',['One','Two','Three']],['skill','They fly like',['Drone','Rookie','Veteran','Ace']],['jet','Your jet',['Engines running','Cold']]]},
  {key:'emergency',mode:0,name:'Emergency',brief:'Something breaks at the worst moment. Bring it home.',opts:[['fail','What breaks',FAILURES.map(f=>f.name)]]},
  {key:'missions',mode:0,name:'Missions',brief:()=>MISSIONS[choice.task||0].brief,opts:[['task','Tasking',MISSIONS.map(m=>m.name)]]},
  {key:'test',mode:0,name:'Test pilot',brief:'Bolt on thrust, clip the wing, pull the limiter. Then go and find out what you did.',opts:RIG.map(r=>[r[0],r[1],r[2]])},
@@ -579,7 +581,7 @@ const tasking=()=>sortie().key==='missions'?MISSIONS[choice.task||0]||MISSIONS[0
 const plight=()=>sortie().key==='emergency'?{kind:(FAILURES[choice.fail]||FAILURES[0]).key}:null
 const duel=()=>sortie().key==='dogfight'?{count:(choice.foes||0)+1,skill:choice.skill||0,setup:choice.setup||0}:sortie().key==='scramble'?{count:(choice.foes||0)+1,skill:choice.skill||0,setup:3,cold:choice.jet===1}:null
 const sortie=()=>sorties[pick]
-function keep(){try{localStorage.vayuHome=JSON.stringify({pick,choice,plane,base})}catch{}}
+function keep(){try{localStorage.vayuHome=JSON.stringify({v:2,pick,choice,plane,base})}catch{}}
 const rotaryOnly=()=>{const j=tasking();return !!(j&&j.heli)}
 const fits=i=>planes[i].heli?sortie().key==='free'||rotaryOnly():!rotaryOnly()
 function suit(){if(!fits(plane))choosePlane(rotaryOnly()?planes.findIndex(p=>p.heli):lastJet)}
@@ -625,7 +627,7 @@ function labels(){
  $('#region').hidden=!!s.mode
  setSound()
 }
-try{const m=JSON.parse(localStorage.vayuHome||'{}');if(sorties[m.pick])pick=m.pick;Object.assign(choice,m.choice);if(bases[m.base]){base=m.base;zone=bases[base][2]}if(planes[m.plane]&&m.plane)choosePlane(m.plane)}catch{}
+try{const m=JSON.parse(localStorage.vayuHome||'{}');if(sorties[m.pick])pick=m.pick;Object.assign(choice,m.choice);if(!m.v&&m.choice&&m.choice.skill!=null)choice.skill=Math.min(3,m.choice.skill+1);if(bases[m.base]){base=m.base;zone=bases[base][2]}if(planes[m.plane]&&m.plane)choosePlane(m.plane)}catch{}
 suit()
 mode=sortie().mode;env.configure(zone,day)
 $('#today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}).toUpperCase()
@@ -635,6 +637,33 @@ function modal(title,copy,actions){
  for(const [name,act] of actions){
  let b=document.createElement('button');b.textContent=name;b.onclick=()=>{dialog.close();act()};dialog.append(b)}
  if(!dialog.open)dialog.showModal()
+ dialog.scrollTop=0
+}
+function engage(back){
+ const tap=coarse,fire=tap?'tap <i>FIRE</i>':'press <i>Enter</i>',swap=tap?'Tap the weapon name':'<i>Tab</i>',flare=tap?'tap <i>FLARE</i>':'press <i>X</i>'
+ modal('How to engage','<p class="steps"><b>1 · Find</b>The bandit wears an orange box. When it is off the screen an orange arrow points to it. Roll until the arrow points up, then pull back, and the box swings in front of you.</p><p class="steps"><b>2 · Missile</b>Works from about 5 km down to 400 m. Point your nose at the bandit. A growl means the missile can see it. When the growl turns into a steady tone and <i>SHOOT</i> flashes, '+fire+'. It locks best from behind, on the hot engines.</p><p class="steps"><b>3 · Gun</b>Works inside 800 m. '+swap+' switches between missile and gun. Put the dot of the gunsight on the bandit and '+(tap?'hold <i>FIRE</i>':'hold <i>Enter</i>')+' while <i>IN RANGE</i> shows.</p><p class="steps"><b>4 · Stay alive</b>When you hear <i>MISSILE</i>, '+flare+' for flares and turn hard. If a bandit sits behind you, roll on your side and pull.</p><p>The line at the bottom of the screen tells you the next move all the way through. First time? Choose <i>Drone</i> under They fly like. It flies gentle turns and never shoots back.</p>',[[back===launch?'Fly':'Back',back]])
+}
+function fightTip(tap){
+ const thumb=coarse&&!tap,touch=tap||thumb,fire=touch?'TAP FIRE':'PRESS ENTER',swap=touch?'TAP THE WEAPON NAME':'TAB'
+ if(fight.threats(missilesIn).some(t=>t.live&&t.range<6500))return 'MISSILE COMING AT YOU  ·  '+(touch?'TAP FLARE':'X FOR FLARES')+'  ·  TURN HARD'
+ if(!fight.armed)return 'WEAPONS ARE SAFE  ·  '+(tap?'FLICK THE ARM SWITCH UP':thumb?'OPEN ••• AND TAP ARM':'Y TO ARM')
+ const f=fight.focus();if(!f||fight.weapon==='BOMB')return ''
+ const rel=f.body.pos.clone().sub(pos),d=Math.max(1,rel.length()),off=Math.acos(clamp(rel.dot(forward)/d,-1,1))*deg
+ const far=v=>aviation?(v/1852).toFixed(1)+' NM':v<1000?Math.round(v/10)*10+' M':(v/1000).toFixed(1)+' KM'
+ const who=f.level==='drone'?'DRONE':'BANDIT',where=off>125?'BEHIND YOU':rel.dot(right)>0?'ON YOUR RIGHT':'ON YOUR LEFT'
+ if(f.level!=='drone'&&rel.dot(forward)<-.4*d&&d<2000&&-rel.dot(f.body.fwd)/d>.9)return 'BANDIT BEHIND YOU  ·  '+far(d)+'  ·  BREAK: ROLL ON YOUR SIDE AND PULL HARD'
+ if(fight.weapon==='GUN'){
+  if(fight.heaters>0&&d>1500)return 'TOO FAR FOR THE GUN  ·  '+swap+' FOR MISSILES'
+  if(off>35)return who+' '+where+'  ·  '+far(d)+'  ·  ROLL UNTIL THE ORANGE ARROW POINTS UP, THEN PULL'
+  if(d>850)return 'THE GUN REACHES 800 M  ·  '+who+' AT '+far(d)+'  ·  CLOSE IN'
+  return 'PUT THE DOT ON THE '+who+'  ·  '+(touch?'HOLD FIRE':'HOLD ENTER')
+ }
+ const l=fight.lock
+ if(l&&fight.tone===2){const ld=l.body.pos.distanceTo(pos),reach=fight.reach(l);return ld<=350?'TOO CLOSE FOR A MISSILE  ·  '+swap+' FOR THE GUN':ld>=reach?'LOCKED BUT TOO FAR  ·  CLOSE TO '+far(reach):'LOCKED  ·  SHOOT  ·  '+fire}
+ if(l)return 'GOOD  ·  KEEP YOUR NOSE ON IT  ·  LOCKING'
+ if(d<350)return 'TOO CLOSE FOR A MISSILE  ·  '+swap+' FOR THE GUN'
+ if(off>fight.kit.ir.cone*deg*.85)return who+' '+where+'  ·  '+far(d)+'  ·  ROLL UNTIL THE ORANGE ARROW POINTS UP, THEN PULL'
+ return d>4200?'TOO FAR TO LOCK  ·  '+who+' AT '+far(d)+'  ·  CLOSE IN':'NO LOCK YET  ·  GET BEHIND IT, THE MISSILE WANTS THE HOT ENGINES'
 }
 function controls(){
  modal('Flight controls','<p>Steer and climb <b>Left drag toward sky</b><br>Free look / Reset <b>Right drag / Z</b><br>Zoom <b>Shift + wheel</b><br>Set throttle <b>Lever / wheel / 0–9</b><br>Fire or drop / Next weapon <b>Enter / Tab</b><br>Master arm / Next target <b>Y / `</b><br>Flares <b>X</b><br>Eject <b>Backspace twice</b><br>Pitch up / down <b>↓ / ↑</b><br>Roll left / right <b>A / D or ← / →</b><br>Rudder <b>Q / E</b><br>Throttle <b>W / S</b><br>Afterburner <b>Hold Space, or W at 100%</b><br>Air brake <b>Hold B</b><br>Level flight <b>L</b><br>Camera <b>C</b><br>Engine start / stop <b>I</b><br>Parking brake (ground) <b>P</b><br>Gear / Cycle flaps <b>G / F</b><br>Wheel brake <b>B</b><br>Altitude hold <b>H</b><br>Map / Teleport <b>M</b><br>Overhead view <b>V</b><br>Time of day <b>T</b><br>Clouds <b>O</b><br>Radio channel <b>J</b><br>Music station / Next track <b>; / \'</b><br>HUD / Cockpit panel <b>U / N</b><br>Restart <b>R</b><br>Pause <b>Esc / P</b></p><p>Bank to turn. Pull back to tighten the turn. In the helicopter hold W / S to climb and descend (let go and it holds its height), the arrows fly it, Q / E turn it and L brings it to a hover. On touch, drag the left stick and hold +, − or AB for power.</p>',[['Back',()=>{if(state==='paused')pause()}],['Roll assist  ·  '+(assist?'On':'Off'),()=>{assist=!assist;controls()}]])
@@ -654,6 +683,7 @@ $('#next').onclick=()=>shift(1)
 function launch(){
  const s=sortie()
  if(s.soon){ding(220);return}
+ if(duel()&&!briefed){briefed=true;try{if(!localStorage.vayuEngage){localStorage.vayuEngage=1;engage(launch);return}}catch{}}
  mode=s.mode
  if(mode===0){
  const b=bases[base],row=ports.find(p=>p[0]===b[0]),combat=duel(),risk=plight(),far=risk&&crisis.plan(risk.kind),job=tasking(),mods=trial()
@@ -687,7 +717,7 @@ function home(){
 function resume(){screen(seat.active?'eject':wreckAt?'crash':'air');try{speechSynthesis.resume()}catch{}}
 function pause(){
  screen('paused');try{speechSynthesis.pause()}catch{}
- modal('Flight paused','',[['Resume',resume],['Controls',controls],['World map / Teleport',trip],['Simulator setup',()=>setup(pause)],['Time of day',()=>{cycle();pause()}],['Sound, radio and music',()=>mixer(pause)],['Restart',start],['Main menu',home]])
+ modal('Flight paused','',[['Resume',resume],...(fight.active&&!fight.free&&!mode?[['How to engage',()=>engage(pause)]]:[]),['Controls',controls],['World map / Teleport',trip],['Simulator setup',()=>setup(pause)],['Time of day',()=>{cycle();pause()}],['Sound, radio and music',()=>mixer(pause)],['Restart',start],['Main menu',home]])
 }
 $('#pause').onclick=pause
 document.querySelectorAll('#after button').forEach(b=>b.onclick=()=>({again:start,map:trip,menu:home})[b.dataset.act]())
@@ -724,7 +754,7 @@ function start(){
  $('#more').hidden=mode!==0;$('#gear').hidden=mode!==0||heli;$('#flight').classList.toggle('heli',heli&&!mode);$('#plabel').textContent=heli&&!mode?'COL':'THR'
  if(mode===0)freeStart();else{fight.reset();crisis.reset();online=true;gearFraction=aoa=sideslip=0;stall=false;vs=0}
  if(mode===0&&earth){const row=chosen.airport;atc.begin({name:chosen.call||(row?(row[3]||row[2]).split(/[,(\/]/)[0].trim():'Area'),runway:earth.ident,wind:{dir:270,kt:windSpeed*1.944},start:chosen.start,hasField:!!row,glide:sim.spec.glide,quiet:!!chosen.combat&&chosen.start!=='ground'||chosen.start==='far'})}else comms.reset()
- if(mode===0&&earth&&chosen.combat&&fight.bandits.length){const b=fight.bandits[0].sim.pos;sentinel.begin({count:chosen.combat.count,setup:chosen.combat.setup,range:b.distanceTo(pos),bearing:Math.atan2(b.x-pos.x,-(b.z-pos.z))*deg})}else sentinel.stop()
+ if(mode===0&&earth&&chosen.combat&&fight.bandits.length){const b=fight.bandits[0].sim.pos;sentinel.begin({count:chosen.combat.count,setup:chosen.combat.setup,drone:!chosen.combat.skill,range:b.distanceTo(pos),bearing:Math.atan2(b.x-pos.x,-(b.z-pos.z))*deg})}else sentinel.stop()
  forward.set(0,0,-1).applyQuaternion(rot);up.set(0,1,0).applyQuaternion(rot);right.set(1,0,0).applyQuaternion(rot)
 }
 function camera(){input.reset();view=(view+1)%3}
@@ -812,7 +842,7 @@ $('#cam').onclick=camera
 {const f=$('#fire'),off=()=>{f.classList.remove('on');fight.trigger(false)}
  f.onpointerdown=e=>{e.preventDefault();try{f.setPointerCapture(e.pointerId)}catch{}f.classList.add('on');if(state==='air')fight.trigger(true)}
  f.onpointerup=f.onpointercancel=f.onlostpointercapture=off;f.oncontextmenu=e=>e.preventDefault()
- $('#wpn').onclick=()=>command('Tab')}
+ $('#wpn').onclick=()=>command('Tab');$('#tgt').onclick=()=>{fight.next();ding(560)}}
 function command(code,soft){
  if(code==='Escape'||code==='KeyP'&&!grounded&&!soft)pause()
  if(code==='KeyP'&&grounded)parking=!parking
@@ -1029,7 +1059,7 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
  }
  ops.frame(dt)
  warView(dt)
- {const on=fight.active&&fight.armed&&!mode&&coarse,a=$('#arms');if(a.hidden===on)a.hidden=!on;if(on){const t=fight.weapon==='GUN'?'GUN '+(endless?'∞':fight.rounds):fight.weapon==='BOMB'?'BOMB ×'+fight.bombs:fight.kit.ir.name+' ×'+fight.heaters,b=$('#wpn');if(b.textContent!==t)b.textContent=t}}
+ {const on=fight.active&&fight.armed&&!mode&&coarse,a=$('#arms');if(a.hidden===on)a.hidden=!on;if(on){const t=fight.weapon==='GUN'?'GUN '+(endless?'∞':fight.rounds):fight.weapon==='BOMB'?'BOMB ×'+fight.bombs:fight.kit.ir.name+' ×'+fight.heaters,b=$('#wpn'),g=$('#tgt'),many=fight.left<2;if(b.textContent!==t)b.textContent=t;if(g.hidden!==many)g.hidden=many}}
  if(!grounded)airborne+=dt
  if(landing&&!grounded&&airborne>3){landing=null;report=null}
  if(landing&&!report&&grounded&&speed<1.5){landing.roll=Math.hypot(pos.x-landing.x,pos.z-landing.z);if(crisis.live&&!crisis.over){report=rescue();crisis.finish();ding(880);earth?.crew(2,pos.x,pos.z)}else{report=debrief();if(ops.live)report=ops.report(report);else if(lab.live)report=lab.report({...report,hull});if(report.belly)earth?.crew(2,pos.x,pos.z)}reportAt=elapsed;if(!report.mid)atc.landed(report)}
@@ -1128,7 +1158,7 @@ function draw(){
  if(fight.active&&!mode&&view!==3){
   const where=p=>{const rel=p.clone().sub(cam.position),z=rel.dot(sight),x=rel.dot(ct),y=rel.dot(cu),s=z>1?seen(p.clone()):null;return{x:s?s.x:0,y:s?s.y:0,on:!!s&&s.x>12&&s.x<w-12&&s.y>12&&s.y<h-deck.height-12,ang:Math.atan2(-y,x),off:Math.atan2(Math.hypot(x,y),z)*deg}}
   const far=d=>aviation?(d/1852).toFixed(1)+' NM':d<1000?Math.round(d/10)*10+' M':(d/1000).toFixed(1)+' KM',k=aviation?1.94384:3.6
-  const contacts=fight.contacts(blips).map(c=>({...where(c.pos),focus:c.focus,dead:c.dead,label:far(c.range),rate:(c.vc>=0?'+':'−')+Math.abs(Math.round(c.vc*k))}))
+  const contacts=fight.contacts(blips).map(c=>({...where(c.pos),focus:c.focus,dead:c.dead,name:c.name,label:far(c.range),rate:(c.vc>=0?'+':'−')+Math.abs(Math.round(c.vc*k))}))
   if(ops.live)for(const tr of ops.tracks){const d=tr.f.pos.distanceTo(pos);contacts.push({...where(tr.f.pos),focus:true,dead:false,label:tr.label+'  '+far(d),rate:Math.round(tr.f.speed*k)+(aviation?' KT':' KM/H')})}
   const f=fight.focus(),armed=fight.armed,gun=fight.weapon==='GUN',bomb=fight.weapon==='BOMB'
   let pip=null,ring=null,ccip=null
@@ -1138,7 +1168,7 @@ function draw(){
    if(q)pip={x:q.x,y:q.y,frac:near?s.range/1600:null,hot:!!near&&s.range<850}
   }else if(armed&&!bomb&&fight.heaters>0){
    const l=fight.lock,q=seen(l?l.body.pos.clone():pos.clone().addScaledVector(forward,1400))
-   if(q){const d=l?l.body.pos.distanceTo(pos):0;ring={x:q.x,y:q.y,state:l?fight.tone===2?2:1:0,shoot:!!l&&fight.tone===2&&d>350&&d<fight.reach(l)}}
+   if(q){const d=l?l.body.pos.distanceTo(pos):0;ring={x:q.x,y:q.y,state:l?fight.tone===2?2:1:0,shoot:!!l&&fight.tone===2&&d>350&&d<fight.reach(l),why:!l?'':fight.tone!==2?'LOCKING':d<=350?'TOO CLOSE':d>=fight.reach(l)?'TOO FAR':''}}
   }
   duelData={contacts,pip,ring,ccip,armed,touch:coarse&&armed,text:gun?'GUN '+(endless?'∞':fight.rounds):bomb?'BOMB ×'+fight.bombs:fight.kit.ir.name+' ×'+fight.heaters,empty:gun?!endless&&fight.rounds<1:bomb?fight.bombs<1:fight.heaters<1,
    threats:fight.threats(missilesIn).filter(t=>t.live).map(t=>({clock:t.clock,high:t.high,ang:where(t.pos).ang}))}

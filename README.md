@@ -19,7 +19,7 @@ The modes:
 | Mode | What you do |
 | --- | --- |
 | Free flight | Fly anywhere. Start on the runway, on final approach (lined up to land) or already in the air. The helicopter is here too |
-| Dogfight | Fight one to three bandits (enemy aircraft flown by the computer) with a gun and heat-seeking missiles. They shoot back. You choose how good they are and who starts behind whom |
+| Dogfight | Fight one to three bandits (enemy aircraft flown by the computer) with a gun and heat-seeking missiles. They shoot back. You choose how good they are and who starts behind whom. `Drone` is a practice target that never shoots, and a line at the bottom of the screen coaches you through each attack |
 | Scramble | A raid is 40 km away and you are still on the runway. Take off, find them, stop them |
 | Emergency | Something fails in flight: an engine fire, both engines dead, hydraulics, a jammed wheel, a fuel leak or battle damage. Get it back on the ground |
 | Missions | Five scripted jobs with radio calls and a score at the end: identify an unknown aircraft, bomb a radar site, refuel from a tanker in the air, land at night with little fuel, and a helicopter rescue of a pilot who ejected |

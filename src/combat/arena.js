@@ -7,7 +7,7 @@ import {brain, SKILLS} from './pilot.js'
 const D = Math.PI / 180, G = 9.80665
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x
 const rnd = (a, b) => a + Math.random() * (b - a)
-const LEVELS = ['rookie', 'veteran', 'ace']
+const LEVELS = ['drone', 'rookie', 'veteran', 'ace']
 const atm = {}
 
 export function arena(o) {
@@ -82,6 +82,7 @@ export function arena(o) {
     active = true
     free = false
     armed = true
+    if (heaters > 0) weapon = 'IR'
     floor = cfg.floor || 0
     cruise = cfg.alt || sim.pos.y
     goal = cfg.setup === 3 ? cfg.goal : null
@@ -114,7 +115,7 @@ export function arena(o) {
       a.fuel = a.spec.fuelMax * 0.72
       const gear = loadout(a.spec.name, true)
       const b = {
-        id: i + 1, name: 'BANDIT ' + (i + 1), sim: a, model: m, kit: gear, mind: brain(level), level, hp: 100, state: 'alive', rounds: gear.gun.rounds, heaters: level === 'rookie' ? 1 : 2, flares: level === 'rookie' ? 3 : 6,
+        id: i + 1, name: (level === 'drone' ? 'DRONE' : 'BANDIT') + (n > 1 ? ' ' + (i + 1) : ''), sim: a, model: m, kit: gear, mind: brain(level), level, hp: level === 'drone' ? 60 : 100, state: 'alive', rounds: gear.gun.rounds, heaters: level === 'rookie' ? 1 : 2, flares: level === 'rookie' ? 3 : 6,
         gunT: 0, sleep, smoke: 0, fall: null, down: 0, seenAt: -9, hunt: cfg.setup !== 3, bombed: false,
         body: {id: i + 1, pos: a.pos, vel: a.vel, quat: a.quat, fwd: new Vector3(0, 0, -1), right: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), was: a.pos.clone(), alive: true, heat: 1, hull: [a.spec.span * 0.47, 2.1, a.spec.length * 0.56], speed}
       }

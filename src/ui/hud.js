@@ -136,23 +136,29 @@ export function createHud(c) {
       if (!t.on) continue
       const s = (t.focus ? 15 : 9) * size
       alpha(t.dead ? .45 : 1)
+      if (t.focus && !t.dead) { c.strokeStyle = AMBER; c.lineWidth = 2.2 }
       c.strokeRect(t.x - s, t.y - s, s * 2, s * 2)
       if (t.dead) { seg(t.x - s, t.y - s, t.x + s, t.y + s); seg(t.x + s, t.y - s, t.x - s, t.y + s) }
       else if (t.focus) {
-        txt(t.label, t.x, t.y + s + 16 * size, 13)
-        txt(t.rate, t.x, t.y + s + 31 * size, 12, 'center', DIM)
+        if (t.name) txt(t.name, t.x, t.y - 34 * size, 12, 'center', AMBER)
+        txt(t.label, t.x, t.y + 45 * size, 13, 'center', AMBER)
+        txt(t.rate, t.x, t.y + 60 * size, 12, 'center', DIM)
       }
+      c.strokeStyle = GREEN; c.lineWidth = 1.6
     }
     alpha(1)
     const lost = f.contacts.find(t => t.focus && !t.on && !t.dead)
     if (lost) {
-      const cx = Math.cos(lost.ang), cy = Math.sin(lost.ang)
+      const cx = Math.cos(lost.ang), cy = Math.sin(lost.ang), q = R - 60 * size
+      c.strokeStyle = AMBER; c.fillStyle = AMBER; c.lineWidth = 2.4
       c.save(); c.translate(X + cx * R, Y + cy * R); c.rotate(lost.ang)
-      c.beginPath(); c.moveTo(13, 0); c.lineTo(-5, -7.5); c.lineTo(-5, 7.5); c.closePath(); c.stroke()
-      seg(-5, 0, -24, 0)
+      c.beginPath(); c.moveTo(20 * size, 0); c.lineTo(-3 * size, -10 * size); c.lineTo(-3 * size, 10 * size); c.closePath(); c.fill()
+      seg(-3 * size, 0, -30 * size, 0)
       c.restore()
-      txt(Math.round(lost.off) + '°', X + cx * (R - 50 * size), Y + cy * (R - 50 * size) + 1, 15)
-      txt(lost.label, X + cx * (R - 50 * size), Y + cy * (R - 50 * size) + 16 * size, 12, 'center', DIM)
+      c.strokeStyle = GREEN; c.lineWidth = 1.6
+      if (lost.name) txt(lost.name, X + cx * q, Y + cy * q - 15 * size, 12, 'center', AMBER)
+      txt(lost.label, X + cx * q, Y + cy * q + 2, 15, 'center', AMBER)
+      txt(Math.round(lost.off) + '°', X + cx * q, Y + cy * q + 17 * size, 12, 'center', DIM)
     }
     if (f.pip) {
       const p = f.pip, r = 18 * size
@@ -186,8 +192,9 @@ export function createHud(c) {
         c.setLineDash([])
         if (q.state === 2) {
           c.beginPath(); c.moveTo(q.x, q.y - r); c.lineTo(q.x + r, q.y); c.lineTo(q.x, q.y + r); c.lineTo(q.x - r, q.y); c.closePath(); c.stroke()
-          if (q.shoot && blink) txt('SHOOT', q.x, q.y - r - 12 * size, 18, 'center', AMBER)
+          if (q.shoot && blink) txt('SHOOT', q.x, q.y - 54 * size, 24, 'center', AMBER)
         }
+        if (q.why && !q.shoot) txt(q.why, q.x, q.y - 54 * size, 13, 'center', q.state === 2 ? AMBER : GREEN)
       }
     }
     for (const m of f.threats.slice(0, 2)) {
