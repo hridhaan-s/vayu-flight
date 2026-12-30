@@ -77,6 +77,10 @@ function figure() {
     for (const [thigh, shin] of legs) { thigh.rotation.x = hip; shin.rotation.x = knee }
     for (const [arm, fore, s] of arms) { arm.rotation.x = shoulder; arm.rotation.z = s * spread; fore.rotation.x = elbow }
   }
+  function run(t) {
+    legs.forEach(([thigh, shin], i) => { const a = t * 9.5 + i * Math.PI; thigh.rotation.x = 0.8 * Math.sin(a); shin.rotation.x = -0.55 - 0.5 * Math.cos(a) })
+    arms.forEach(([arm, fore, s], i) => { arm.rotation.x = -0.75 * Math.sin(t * 9.5 + i * Math.PI); arm.rotation.z = s * -0.1; fore.rotation.x = 1.15 })
+  }
   function wave(t) {
     const [arm, fore, s] = arms[1]
     arm.rotation.x = 2.95
@@ -84,7 +88,7 @@ function figure() {
     fore.rotation.x = 0.18
   }
   pose('sit')
-  return {g, pose, wave}
+  return {g, pose, wave, run}
 }
 
 function chair() {
@@ -109,6 +113,8 @@ function chair() {
   g.add(flame, core)
   return {g, flame, core}
 }
+
+export {chute, figure}
 
 export function ejection(scene) {
   const root = new T.Group()

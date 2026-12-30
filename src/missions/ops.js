@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {liner} from './craft.js'
+import {chute, figure} from '../fx/eject.js'
 import {kit, box, tube, mat, dish} from '../world/base.js'
 
 const PI = Math.PI, D = PI / 180, G = 9.80665
@@ -16,7 +17,8 @@ export const MISSIONS = [
   {key: 'intercept', name: 'Unknown track', start: 'ground', brief: 'Radar has a track with no flight plan and no transponder, heading for the city. Get airborne, find it, tell us what it is.'},
   {key: 'strike', name: 'Radar site', start: 'ground', brief: 'A hostile radar is watching the valley. Go in low, flatten it with four bombs and the gun, and come home in one piece.'},
   {key: 'tanker', name: 'Tanker', start: 'far', fuel: 480, far: {dist: 15000, side: 0, over: 5000, speed: 185, throttle: .6, off: 0}, brief: 'You are light on fuel and a long way from a runway. The tanker is ahead with its hose out. Plug in, fill up, go home.'},
-  {key: 'recovery', name: 'Night recovery', start: 'far', fuel: 560, night: true, cover: 3, far: {dist: 36000, side: 8000, over: 2200, speed: 195, throttle: .58, off: 0}, brief: 'Night. Broken cloud. Thirty-six kilometres out and the fuel gauge says go home now. One approach, make it count.'}
+  {key: 'recovery', name: 'Night recovery', start: 'far', fuel: 560, night: true, cover: 3, far: {dist: 36000, side: 8000, over: 2200, speed: 195, throttle: .58, off: 0}, brief: 'Night. Broken cloud. Thirty-six kilometres out and the fuel gauge says go home now. One approach, make it count.'},
+  {key: 'rescue', name: 'Rescue', heli: true, start: 'ground', brief: 'A pilot is down in open country with a smoke flare and a radio. Take the helicopter, find the orange smoke, land beside them and bring them home.'}
 ]
 
 const AAA = {speed: 930, k: 0.0004, dmg: 5, rate: 10}
@@ -88,6 +90,7 @@ export function missions(o) {
     for (const f of craft.values()) { f.live = false; o.scene.remove(f.model.group) }
     for (const b of bombs) o.scene.remove(b.mesh)
     bombs.length = 0
+    if (m && m.things) for (const g of m.things) o.scene.remove(g)
     if (m && m.site) {
       const yard = o.yard()
       for (const it of m.site.items) for (const x of [it.mesh, it.dish, it.wreck]) if (x && yard) yard.remove(x)
@@ -235,7 +238,140 @@ export function missions(o) {
     return false
   }
 
+  const slope = (x, z, r) => { const h = o.ground(x, z); let worst = 0; for (const [ax, az] of [[r, 0], [-r, 0], [0, r], [0, -r], [r * .7, r * .7], [-r * .7, -r * .7], [r * .7, -r * .7], [-r * .7, r * .7]]) worst = Math.max(worst, Math.abs(o.ground(x + ax, z + az) - h)); return worst }
+  const open = (x, z) => ![[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]].some(([ax, az]) => o.kind(x + ax, z + az) !== 1 || o.hit(x + ax, o.ground(x + ax, z + az) + 4, z + az))
+
   const SCRIPT = {
+    rescue: {
+      begin() {
+        const panel = chute(4.3, 0, 16, [0xe2581c, 0xeeeade, 0xe2581c, 0xeeeade], .2), man = figure()
+        panel.shape(1)
+        panel.dome.scale.y = .1
+        panel.lines.visible = false
+        man.pose('stand')
+        Object.assign(m, {site: null, spot: null, tries: 0, panel, man, set: 0, seatAt: 0, smoke: false, puff: 0, pickAt: 0, miss: 0, board: 0, mx: 0, mz: 0, at: new T.Vector3(), near: 1e9, twr: m.c.name.toUpperCase() + ' TWR'})
+        m.things = [panel.rig, man.g]
+        for (const g of m.things) { g.visible = false; o.scene.add(g) }
+        m.tasks = [{text: 'Find the survivor', state: 0}, {text: 'Pick them up', state: 0}, {text: 'Bring them home', state: 0}]
+      },
+      pick() {
+        const E = m.c.earth
+        let best = null
+        for (let i = 0; i < 90; i++) {
+          const b = Math.random() * PI * 2, far = rnd(6200, 9200), x = E.x + Math.sin(b) * far, z = E.z - Math.cos(b) * far, h = o.ground(x, z)
+          if (o.kind(x, z) !== 1 || Math.abs(h - E.base) > 420) continue
+          const cost = slope(x, z, 70) + Math.abs(h - E.base) * .04
+          if (!best || cost < best.cost) best = {x, z, cost}
+        }
+        if (!best && ++m.tries > 10) { const b = Math.random() * PI * 2; best = {x: E.x + Math.sin(b) * 7000, z: E.z - Math.cos(b) * 7000} }
+        if (best) m.spot = {x: best.x, z: best.z, y: o.ground(best.x, best.z)}
+      },
+      settle(reach) {
+        const sp = m.spot
+        let best = null
+        for (let dx = -reach; dx <= reach; dx += 25) for (let dz = -reach; dz <= reach; dz += 25) {
+          const x = sp.x + dx, z = sp.z + dz
+          if (!open(x, z)) continue
+          const cost = slope(x, z, 18) * 8 + Math.hypot(dx, dz) * .01
+          if (!best || cost < best.cost) best = {x, z, cost}
+        }
+        if (best) { sp.x = best.x; sp.z = best.z }
+        sp.y = o.ground(sp.x, sp.z)
+        m.mx = sp.x + 5
+        m.mz = sp.z + 3
+        for (const g of m.things) g.visible = true
+      },
+      step(dt, s) {
+        m.at.copy(s.pos)
+        if (!m.spot && gap('pick', 1)) SCRIPT.rescue.pick()
+        if (!m.spot) { hud = {text: 'STAND BY FOR TASKING', sub: ''}; mark = null; return }
+        const E = m.c.earth, sp = m.spot, dx = sp.x - s.pos.x, dz = sp.z - s.pos.z, d = Math.hypot(dx, dz), home = Math.hypot(E.x - s.pos.x, E.z - s.pos.z)
+        if (m.set < 1 && d < 2600) { m.set = 1; SCRIPT.rescue.settle(200) }
+        if (m.set < 2 && d < 900) { m.set = 2; if (!open(sp.x, sp.z)) SCRIPT.rescue.settle(300) }
+        if (m.set && m.stage < 3 && t > m.seatAt) {
+          m.seatAt = t + (d < 500 ? .5 : 2)
+          sp.y = o.ground(sp.x, sp.z)
+          m.panel.rig.position.set(sp.x, sp.y + .12, sp.z)
+          if (m.stage < 2) m.man.g.position.set(m.mx, o.ground(m.mx, m.mz) + .98, m.mz)
+        }
+        if (once('go')) {
+          say(m.twr, 'Vayu 1, ' + m.c.name + ' Tower. Scramble for rescue. One pilot down, bearing ' + brg(Math.atan2(dx, -dz)) + ', ' + km(d) + '. They are out of the seat and on the radio. Bring them home.', {pitch: 1.08, rate: 1.12})
+          me('Vayu 1 is lifting for the pick-up.')
+        }
+        if (m.stage === 0) {
+          if (d < 3600 && once('smoke')) { m.smoke = true; say('SURVIVOR', 'Rescue, this is the survivor. I can hear your rotors. Popping orange smoke now.', {pitch: 1.16, rate: 1.12}) }
+          if (m.smoke && d < 1700 && once('tally')) { me('Tally smoke. Vayu 1 is coming in.'); pass(0); m.stage = 1 }
+          hud = {text: m.smoke ? 'LOOK FOR ORANGE SMOKE' : 'FLY TO THE SURVIVOR', sub: 'SURVIVOR ' + KM(d) + '  ·  BEARING ' + brg(Math.atan2(dx, -dz))}
+        } else if (m.stage === 1) {
+          if (d < 350 && once('sight')) say('SURVIVOR', 'I see you. Ground is flat here. Land anywhere close and I will run to you.', {pitch: 1.16, rate: 1.12})
+          const still = s.grounded && Math.hypot(s.vel.x, s.vel.z) < 1
+          if (still && d < 75) {
+            m.stage = 2
+            m.miss = d
+            m.pickAt = t
+            m.board = 0
+            say('SURVIVOR', 'Coming to you!', {pitch: 1.2, rate: 1.2})
+          } else if (still && gap('far', 9)) note('TOO FAR FROM THE SURVIVOR  ·  ' + Math.round(d) + ' M  ·  LAND CLOSER', 5)
+          hud = {text: 'LAND BY THE SMOKE', sub: 'SURVIVOR ' + KM(d) + (s.grounded ? '' : '  ·  HEIGHT ' + Math.round(s.agl) + ' M')}
+        } else if (m.stage === 2) {
+          if (!s.grounded) {
+            m.stage = 1
+            note('YOU LEFT WITHOUT THEM  ·  LAND AGAIN', 5)
+          } else {
+            const tx = s.pos.x + s.right.x * 2.4, tz = s.pos.z + s.right.z * 2.4, rx = tx - m.mx, rz = tz - m.mz, left = Math.hypot(rx, rz)
+            if (!m.board) m.board = left
+            const go = Math.min(left, 4.6 * dt)
+            if (left > .01) { m.mx += rx / left * go; m.mz += rz / left * go }
+            m.man.g.position.set(m.mx, o.ground(m.mx, m.mz) + .98, m.mz)
+            m.man.g.rotation.y = -Math.atan2(rx, -rz)
+            m.man.run(t)
+            hud = {text: 'HOLD STILL  ·  SURVIVOR IS RUNNING IN', sub: Math.round(left) + ' M TO GO', prog: 1 - left / Math.max(1, m.board)}
+            if (left < 2.2) {
+              m.stage = 3
+              m.smoke = false
+              m.man.g.visible = false
+              m.aboard = t
+              pass(1)
+              me('Survivor is aboard. Vayu 1 is coming home.')
+              say(m.twr, 'Vayu 1, Tower. Good work. Medics are waiting on the apron.')
+            }
+          }
+        } else {
+          mark = {x: E.x, y: E.base + 40, z: E.z, label: 'BASE  ' + KM(home)}
+          hud = {text: 'BRING THEM HOME  ·  LAND AT BASE', sub: 'FIELD ' + KM(home)}
+        }
+        if (m.stage < 3) {
+          mark = {x: sp.x, y: sp.y + 25, z: sp.z, label: 'SURVIVOR  ' + KM(d)}
+          if (m.stage < 2 && m.set) { if (d < 600) m.man.wave(t); m.man.g.rotation.y = -Math.atan2(-dx, dz) }
+        }
+        m.puff -= dt
+        if (m.smoke && m.set && d < 7000 && m.puff <= 0) {
+          m.puff = .11
+          o.fx.smoke(sp.x - 6 + rnd(-.3, .3), sp.y + .6, sp.z + 4 + rnd(-.3, .3), rnd(-.5, .5), rnd(2.4, 4.2), rnd(-.5, .5), {r: 1.1, grow: 2.3, life: rnd(8, 12), a: .78, tint: [.98, .44, .1], drag: .55, rise: 1.5})
+        }
+      },
+      home() {
+        const E = m.c.earth, al = E.along(m.at.x, m.at.z), ac = E.across(m.at.x, m.at.z)
+        return al > -900 && al < E.length + 900 && Math.abs(ac) < 1100
+      },
+      mid(land) {
+        if (!m.spot || SCRIPT.rescue.home()) return null
+        const d = Math.hypot(m.spot.x - m.at.x, m.spot.z - m.at.z), sink = land.rows.find(r => /Sink/.test(r[0]))
+        if (m.stage < 3 && d > 400) return {title: 'RESCUE', score: null, grade: 'Wrong place', rows: [['Survivor', KM(d) + ' from here', 2]], keep: 5, mid: true}
+        if (m.stage >= 3) return {title: 'RESCUE', score: null, grade: 'Not home yet', rows: [['Survivor', 'Aboard', 0], ['Base', KM(Math.hypot(m.c.earth.x - m.at.x, m.c.earth.z - m.at.z)), 1]], keep: 6, mid: true}
+        return {title: 'RESCUE  ·  PICK-UP', score: null, grade: d < 75 ? 'Hold still' : 'Too far away', rows: [['Distance to the survivor', Math.round(d) + ' m', d < 40 ? 0 : d < 75 ? 1 : 2], ...(sink ? [sink] : [])], keep: 6, mid: true}
+      },
+      rows(rows) {
+        const got = m.stage >= 3, home = got && SCRIPT.rescue.home()
+        rows.push(['Survivor', got ? 'Aboard' : 'Left behind', got ? 0 : 2])
+        if (got) {
+          rows.push(['Time to the pick-up', clock(m.pickAt), m.pickAt < 240 ? 0 : m.pickAt < 360 ? 1 : 2])
+          rows.push(['Landed', Math.round(m.miss) + ' m from the survivor', m.miss < 40 ? 0 : 1])
+          rows.push(['Door to door', clock(t), t < 520 ? 0 : 1])
+        }
+        return {ok: home, points: 100 - clamp((m.pickAt - 200) / 4, 0, 30) - clamp((m.miss - 30) / 2, 0, 20) - clamp((t - 480) / 8, 0, 25)}
+      }
+    },
     intercept: {
       begin() {
         const E = m.c.earth, b = Math.random() * PI * 2, f = flyer('liner'), far = 46000
@@ -557,11 +693,13 @@ export function missions(o) {
 
   function report(land) {
     if (!m) return land
+    const part = SCRIPT[m.key].mid && SCRIPT[m.key].mid(land)
+    if (part) return part
     const rows = [], res = SCRIPT[m.key].rows(rows), ok = res.ok && !m.failed
     if (ok) pass(m.tasks.length - 1)
     const keep = land.rows.filter(r => /Sink|Centreline|Touchdown point/.test(r[0])).slice(0, 8 - rows.length)
     const score = ok ? Math.round(clamp(res.points, 0, 100) * .7 + (land.score == null ? 50 : land.score) * .3) : null
-    const grade = m.failed ? 'Mission failed' : !ok ? 'Task not finished' : land.belly || land.bent ? 'Done, but the jet is bent' : score >= 85 ? 'Outstanding' : score >= 68 ? 'Good sortie' : 'Job done'
+    const grade = m.failed ? 'Mission failed' : !ok ? 'Task not finished' : land.belly || land.bent ? 'Done, but the aircraft is bent' : score >= 85 ? 'Outstanding' : score >= 68 ? 'Good sortie' : 'Job done'
     return {title: 'MISSION  ·  ' + m.def.name.toUpperCase(), score, grade, rows: [...rows, ...keep], keep: 60, done: true, belly: land.belly, stayed: land.stayed}
   }
 

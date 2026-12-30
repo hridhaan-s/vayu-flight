@@ -580,19 +580,22 @@ const plight=()=>sortie().key==='emergency'?{kind:(FAILURES[choice.fail]||FAILUR
 const duel=()=>sortie().key==='dogfight'?{count:(choice.foes||0)+1,skill:choice.skill||0,setup:choice.setup||0}:sortie().key==='scramble'?{count:(choice.foes||0)+1,skill:choice.skill||0,setup:3,cold:choice.jet===1}:null
 const sortie=()=>sorties[pick]
 function keep(){try{localStorage.vayuHome=JSON.stringify({pick,choice,plane,base})}catch{}}
+const rotaryOnly=()=>{const j=tasking();return !!(j&&j.heli)}
+const fits=i=>planes[i].heli?sortie().key==='free'||rotaryOnly():!rotaryOnly()
+function suit(){if(!fits(plane))choosePlane(rotaryOnly()?planes.findIndex(p=>p.heli):lastJet)}
 function strips(){
  const box=$('#strips'),at=box.scrollTop;box.textContent=''
  sorties.forEach((s,i)=>{
   const el=document.createElement('div'),head=document.createElement('button')
   el.className='strip'+(i===pick?' on':'')+(s.soon?' soon':'')
   head.innerHTML='<em>'+String(i+1).padStart(2,'0')+'</em><span>'+s.name+'</span>'+(s.soon?'<small>Being built</small>':'')
-  head.onclick=()=>{pick=i;mode=s.mode;if(heli&&s.key!=='free')choosePlane(lastJet);strips();labels();keep();ding()}
+  head.onclick=()=>{pick=i;mode=s.mode;suit();strips();labels();keep();ding()}
   el.append(head)
   if(i===pick){
    const more=document.createElement('div');more.className='more';more.innerHTML='<p>'+(typeof s.brief==='function'?s.brief():s.brief)+'</p>'
    for(const [key,label,list] of s.opts||[]){
     const row=document.createElement('div');row.className=s.key==='test'?'opt tight':'opt';row.innerHTML='<label>'+label+'</label>'
-    list.forEach((name,j)=>{const b=document.createElement('button');b.textContent=name;if((choice[key]||0)===j)b.className='sel';b.onclick=()=>{choice[key]=j;strips();labels();keep();ding(560)};row.append(b)})
+    list.forEach((name,j)=>{const b=document.createElement('button');b.textContent=name;if((choice[key]||0)===j)b.className='sel';b.onclick=()=>{choice[key]=j;suit();strips();labels();keep();ding(560)};row.append(b)})
     more.append(row)
    }
    el.append(more)
@@ -623,7 +626,7 @@ function labels(){
  setSound()
 }
 try{const m=JSON.parse(localStorage.vayuHome||'{}');if(sorties[m.pick])pick=m.pick;Object.assign(choice,m.choice);if(bases[m.base]){base=m.base;zone=bases[base][2]}if(planes[m.plane]&&m.plane)choosePlane(m.plane)}catch{}
-if(heli&&sortie().key!=='free')choosePlane(0)
+suit()
 mode=sortie().mode;env.configure(zone,day)
 $('#today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}).toUpperCase()
 strips();labels()
@@ -645,7 +648,7 @@ const overcast=()=>{weather=(weather+1)%skies.length;earth?.weather(skies[weathe
 $('#weather').onclick=overcast
 $('#planner').onclick=$('#tele').onclick=trip
 $('#gear').onclick=changeGear
-const shift=d=>{let i=plane;do{i=(i+d+planes.length)%planes.length}while(planes[i].heli&&sortie().key!=='free');choosePlane(i);ding(560)}
+const shift=d=>{let i=plane;do{i=(i+d+planes.length)%planes.length}while(!fits(i));choosePlane(i);ding(560)}
 $('#prev').onclick=()=>shift(-1)
 $('#next').onclick=()=>shift(1)
 function launch(){
@@ -854,7 +857,7 @@ function command(code,soft){
 }
 onkeydown=e=>{
  if(dialog.open)return
- if(state==='home'){if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')launch();if(e.key==='?')controls();if(e.code==='ArrowDown'||e.code==='ArrowUp'){pick=(pick+(e.code==='ArrowDown'?1:sorties.length-1))%sorties.length;mode=sortie().mode;if(heli&&sortie().key!=='free')choosePlane(lastJet);strips();labels();keep();ding()}if(e.code==='ArrowLeft')$('#prev').click();if(e.code==='ArrowRight')$('#next').click();return}
+ if(state==='home'){if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')launch();if(e.key==='?')controls();if(e.code==='ArrowDown'||e.code==='ArrowUp'){pick=(pick+(e.code==='ArrowDown'?1:sorties.length-1))%sorties.length;mode=sortie().mode;suit();strips();labels();keep();ding()}if(e.code==='ArrowLeft')$('#prev').click();if(e.code==='ArrowRight')$('#next').click();return}
  if(state==='crash'||state==='eject'){if(e.code==='KeyR')start();if(e.code==='KeyM')trip();if(e.code==='Escape')pause();return}
  if(state!=='air')return
  e.preventDefault();keys[e.code]=1;if(e.repeat&&!/^(Minus|Equal|Bracket)/.test(e.code))return
@@ -1029,7 +1032,7 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
  {const on=fight.active&&fight.armed&&!mode&&coarse,a=$('#arms');if(a.hidden===on)a.hidden=!on;if(on){const t=fight.weapon==='GUN'?'GUN '+(endless?'∞':fight.rounds):fight.weapon==='BOMB'?'BOMB ×'+fight.bombs:fight.kit.ir.name+' ×'+fight.heaters,b=$('#wpn');if(b.textContent!==t)b.textContent=t}}
  if(!grounded)airborne+=dt
  if(landing&&!grounded&&airborne>3){landing=null;report=null}
- if(landing&&!report&&grounded&&speed<1.5){landing.roll=Math.hypot(pos.x-landing.x,pos.z-landing.z);if(crisis.live&&!crisis.over){report=rescue();crisis.finish();ding(880);earth?.crew(2,pos.x,pos.z)}else{report=debrief();if(ops.live)report=ops.report(report);else if(lab.live)report=lab.report({...report,hull});if(report.belly)earth?.crew(2,pos.x,pos.z)}reportAt=elapsed;atc.landed(report)}
+ if(landing&&!report&&grounded&&speed<1.5){landing.roll=Math.hypot(pos.x-landing.x,pos.z-landing.z);if(crisis.live&&!crisis.over){report=rescue();crisis.finish();ding(880);earth?.crew(2,pos.x,pos.z)}else{report=debrief();if(ops.live)report=ops.report(report);else if(lab.live)report=lab.report({...report,hull});if(report.belly)earth?.crew(2,pos.x,pos.z)}reportAt=elapsed;if(!report.mid)atc.landed(report)}
  if(report&&report.done&&elapsed-reportAt>3&&$('#after').hidden){$('#after').hidden=false;$('#flight').classList.add('done')}
  if(speed>22&&$('#flight').classList.contains('done')){$('#after').hidden=true;$('#flight').classList.remove('done');report=null;landing=null}
  if(!mode&&earth){
@@ -1088,7 +1091,7 @@ function vmarks(){
 const COMMS=['OFF','ALL','TWR','GCI']
 let comm=1
 const comms=radio({audio:()=>audio,enabled:()=>sound,channel:()=>COMMS[comm],active:()=>chatter&&!mode&&!!earth&&(state==='air'||state==='crash'||state==='eject')}),atc=controller(comms.on('TWR')),sentinel=gci(comms.on('GCI'))
-const ops=missions({scene,fight,fx:war,ground:(x,z)=>height(x,z),say:(who,text,kind,extra)=>comms.tx(who,text,kind,extra),boom:farBoom,gunfire:farGun,puff:(x,y,z)=>boom.puff(x,y,z,false),yard:()=>earth?.yard,unlimited:()=>endless})
+const ops=missions({scene,fight,fx:war,kind:(x,z)=>earth?earth.kind(x,z):1,hit:(x,y,z)=>!!(earth&&earth.hit(x,y,z)),ground:(x,z)=>height(x,z),say:(who,text,kind,extra)=>comms.tx(who,text,kind,extra),boom:farBoom,gunfire:farGun,puff:(x,y,z)=>boom.puff(x,y,z,false),yard:()=>earth?.yard,unlimited:()=>endless})
 function save(){try{localStorage.vayuAudio=JSON.stringify({comm,music:tunes.station===5?1:tunes.station,vol:tunes.volume})}catch{}}
 function tune(i,quiet){comm=(i%4+4)%4;chatter=comm>0;if(!chatter)comms.reset();if(!quiet){note=['RADIO OFF','COMM  ·  ALL CHANNELS','COMM  ·  TOWER ONLY','COMM  ·  FIGHTER CONTROLLER ONLY'][comm];noteUntil=elapsed+2.5}save()}
 try{const m=JSON.parse(localStorage.vayuAudio||'{}');if(m.comm>=0&&m.comm<4)tune(m.comm,1);if(m.vol>=0)tunes.volume=m.vol;if(m.music>=0&&m.music<5)tunes.set(m.music,1)}catch{}
