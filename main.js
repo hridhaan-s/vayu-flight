@@ -424,9 +424,10 @@ function struck(e){
 }
 function tally(){
  const s=fight.stats,k=chosen.combat,acc=s.fired?Math.round(100*s.hits/s.fired):0,t=Math.round(s.time)
- const rows=[['Bandits down',s.kills+' of '+k.count,0],['Opposition',['Rookie','Veteran','Ace'][k.skill],0],['Time',Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),0],['Gun',s.fired?s.fired+' rounds  ·  '+acc+'% hits':'Not fired',s.fired&&acc<8?1:0],['Missiles',s.shots?s.shots+' fired':'None fired',0],['Missiles dodged',String(s.evaded),0],['Damage taken',hull>=100?'None':Math.round(100-hull)+'%',hull<50?2:hull<100?1:0]]
+ const drone=!k.skill,rows=[[drone?'Drones down':'Bandits down',s.kills+' of '+k.count,0],['Opposition',['Practice drone','Rookie','Veteran','Ace'][k.skill],0],['Time',Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),0],['Gun',s.fired?s.fired+' rounds  ·  '+acc+'% hits':'Not fired',s.fired&&acc<8?1:0],['Missiles',s.shots?s.shots+' fired':'None fired',0],['Missiles dodged',String(s.evaded),0],['Damage taken',hull>=100?'None':Math.round(100-hull)+'%',hull<50?2:hull<100?1:0]]
  if(k.setup===3)rows.splice(1,0,['The base',raid?'Hit':'Untouched',raid?2:0])
- return {title:(k.setup===3?'SCRAMBLE':'DOGFIGHT')+'  ·  '+spec.name.toUpperCase(),score:null,keep:true,grade:k.setup===3&&raid?'Too late for the base':hull>=100?'Clean sweep':hull<40?'Won it the hard way':'Picture clean',rows}
+ if(drone)rows.push(['Next','Try a Rookie. It shoots back',0])
+ return {title:(k.setup===3?'SCRAMBLE':'DOGFIGHT')+'  ·  '+spec.name.toUpperCase(),score:null,keep:true,grade:k.setup===3&&raid?'Too late for the base':drone?'Drone down':hull>=100?'Clean sweep':hull<40?'Won it the hard way':'Picture clean',rows}
 }
 function tested(e){
  const say=(t,x)=>comms.tx('FLIGHT TEST',t,'tower',x),r=chosen.rig||{},n=v=>String(Math.round(v))
@@ -445,7 +446,7 @@ function clash(e){
  const th=fight.threats(missilesIn).find(t=>t.live)
  if(e.type==='dust'||e.type==='guest'||e.type==='pickle'){ops.event(e,{pos,vel:sim.vel,up});if(e.type==='pickle'){note='BOMB AWAY  ·  '+e.left+' LEFT';noteUntil=elapsed+2;burst(240,90,1.2,.25)}return}
  if(e.type==='hurt'){struck(e);ops.hurt(e.dmg*.5)}
- else if(e.type==='splash'){note=e.mine?'SPLASH  ·  BANDIT DOWN':'BANDIT DOWN';noteUntil=elapsed+4;if(e.mine)ding(880)}
+ else if(e.type==='splash'){const what=chosen.combat&&!chosen.combat.skill?'DRONE':'BANDIT';note=e.mine?'SPLASH  ·  '+what+' DOWN':what+' DOWN';noteUntil=elapsed+4;if(e.mine)ding(880)}
  else if(e.type==='clean'){report=tally();reportAt=elapsed}
  else if(e.type==='collide'){if(state==='air')wreck('Mid-air collision')}
  else if(e.type==='fox'&&!e.locked){note='NO LOCK  ·  MISSILE IS UNGUIDED';noteUntil=elapsed+3}
@@ -537,7 +538,8 @@ function advice(){
  }else if(gearDown&&airborne>6&&(vs>2&&agl>60||ias>128))msg=tap?'Gear is down  ·  Push the GEAR lever up':coarse?'Gear is down  ·  Tap GEAR':'Gear is down  ·  G to retract'
  else if(fight.active&&!fight.free&&fight.left&&tutor&&!grounded&&(tip=fightTip(tap)))msg=tip
  else if(fight.active&&!fight.free&&elapsed<16)msg=tap?'FIRE and weapon on the left  ·  Stick on the right  ·  FLARE when a missile is called':coarse?'FIRE by your right thumb  ·  Tap the weapon name to switch':'Enter  fire  ·  Tab  gun or missile  ·  X  flares  ·  `  next bandit  ·  Y  master arm'
- else if(!mode&&earth&&!coarse&&airborne>1&&airborne<45&&!boost&&!landing&&!crisis.live&&!(ops.live&&chosen.start==='far'))msg='Afterburner: hold Space, or tap W again at 100% to lock it on  ·  S cancels'
+ else if(report&&report.keep===true&&!grounded)msg=coarse?'':'R  fly again  ·  Esc  menu  ·  or head home and land'
+ else if(!mode&&earth&&!coarse&&airborne>1&&airborne<45&&!boost&&!landing&&!crisis.live&&!fight.left&&!(ops.live&&chosen.start==='far'))msg='Afterburner: hold Space, or tap W again at 100% to lock it on  ·  S cancels'
  else if(elapsed<18)msg=tap?'Stick on the right  ·  Throttles on the left  ·  Drag the sky to look around':coarse?'Left stick to steer  ·  Drag sky to look around':earth?'G gear  ·  F flaps  ·  B brake  ·  L level  ·  H hold altitude  ·  C camera  ·  M map':'Left drag to fly  ·  Right drag to look  ·  Wheel for throttle  ·  X flares'
  coach.textContent=msg
 }
