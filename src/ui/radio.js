@@ -237,7 +237,7 @@ const LEAN = {slight: 'slightly ', well: 'well '}
 export function controller(set) {
   const CALL = 'Vayu 1'
   let field = null, phase = '', said = {}, clock = 0, far = 0, gap = 40, approach = 0, lastDist = 0, closing = 0, passes = 0
-  let roll = null, was = null, dive = 0, flown = 0, crisis = null
+  let roll = null, was = null, dive = 0, flown = 0, aloft = 0, crisis = null
   const once = (key, fn) => { if (!said[key]) { said[key] = 1; fn() } }
   const wind = () => field.wind.kt < 2 ? 'wind calm' : 'wind ' + String(Math.round(field.wind.dir / 10) * 10).padStart(3, '0') + '° ' + Math.round(field.wind.kt) + ' kt'
   const cap = s => s[0].toUpperCase() + s.slice(1)
@@ -306,12 +306,14 @@ export function controller(set) {
     }
     if (!was) { was = {agl: s.agl, alt: s.alt, mach: s.mach, pos: s.gearPos, flaps: s.flaps, hold: s.hold}; return }
     if (s.grounded) {
+      if (flown) aloft = flown
       flown = 0
       if (s.kmh < 20 && (!roll || roll.alive)) roll = {alive: false, v1: false, vr: false, rate: false, v2: false, clean: false, peak: 0, stop: false}
+      else if ((!roll || roll.rate) && aloft > 8 && !s.afloat && s.throttle > 0.6 && s.accel > 0.5 && s.kmh > 60) { roll = {alive: true, v1: true, vr: false, rate: false, v2: true, clean: false, peak: s.cas, stop: false}; aloft = 0 }
       if (roll && !roll.rate) {
         const lead = s.cas + Math.max(0, s.accel) * 0.4
         roll.peak = Math.max(roll.peak, s.cas)
-        if (s.throttle > 0.5) {
+        if (s.throttle > 0.5 && !s.afloat) {
           if (!roll.alive && s.cas > 30) { roll.alive = true; set.call('alive', 'Airspeed alive.', {gap: 15}) }
           if (roll.alive && !roll.v1 && lead >= s.v.v1) { roll.v1 = true; set.call('v1', 'V one.', {gap: 15, show: 'V1'}) }
           if (roll.v1 && !roll.vr && lead >= s.v.vr) { roll.vr = true; set.call('vr', 'Rotate.', {gap: 15}) }
@@ -325,17 +327,17 @@ export function controller(set) {
     } else {
       flown += dt
       if (roll && !roll.rate) {
-        if (s.vs > 2.5 && s.agl > 5) { roll.rate = roll.alive = roll.v1 = roll.vr = true; set.call('rate', s.gear && !s.fixed ? 'Positive rate. Gear up.' : 'Positive rate.', {gap: 15}) }
-      } else if (roll && roll.rate) {
+        if (s.vs > 2.5 && s.agl > 5) { roll.rate = roll.alive = roll.v1 = roll.vr = true; set.call('rate', s.gear && !s.fixed && !s.afloat ? 'Positive rate. Gear up.' : 'Positive rate.', {gap: 15}) }
+      } else if (roll && roll.rate && !s.afloat) {
         if (!roll.v2 && s.cas >= s.v.v2) { roll.v2 = true; set.call('v2', 'V two.', {gap: 15, show: 'V2'}) }
         if (!roll.clean && s.flaps > 0 && s.cas > s.v.v2 * 1.28 && s.agl > 110) { roll.clean = true; set.call('clean', 'Flaps.', {gap: 30, show: 'FLAPS UP · F'}) }
       }
       if (s.gear && s.vs < -0.4 && flown > 8) {
-        for (const m of s.feet ? FEET : METRES) if (was.agl > m[0] && s.agl <= m[0]) { set.call('h' + m[0], m[1] + '.', {gap: 9, show: m[1].split('.')[0] + (s.feet ? '' : ' m')}); break }
-        if (was.agl > 4 && s.agl <= 4 && s.throttle > 0.08) set.call('retard', 'Retard. Retard.', {gap: 12})
+        if (!s.afloat) for (const m of s.feet ? FEET : METRES) if (was.agl > m[0] && s.agl <= m[0]) { set.call('h' + m[0], m[1] + '.', {gap: 9, show: m[1].split('.')[0] + (s.feet ? '' : ' m')}); break }
+        if (was.agl > 4 && s.agl <= 4 && s.throttle > 0.08 && !s.afloat) set.call('retard', 'Retard. Retard.', {gap: 12})
         if (s.agl < 300 && s.agl > 25 && s.vs < -11 && s.warn !== 'PULL UP') set.call('sink', 'Sink rate. Sink rate.', {gap: 5})
         if (s.agl < 150 && s.agl > 8 && Math.abs(s.bank) > 0.72) set.call('bank', 'Bank angle. Bank angle.', {gap: 5})
-        if (s.cone && s.along < -900 && s.along > -9000 && s.over < -s.along * 0.03 - 12) set.call('glide', 'Glide slope.', {gap: 7})
+        if (s.cone && !s.afloat && s.along < -900 && s.along > -9000 && s.over < -s.along * 0.03 - 12) set.call('glide', 'Glide slope.', {gap: 7})
         if (s.agl > 6 && s.aoa > 0.3 && s.warn !== 'STALL') set.call('slow', 'Speed. Speed.', {gap: 5})
       }
       if (!s.gear && flown > 12 && s.agl < 110 && s.cas < 105 && s.vs < -1 && s.dist < 9000 && field && field.hasField) set.call('lowgear', 'Too low. Gear.', {gap: 5, level: 3})
@@ -425,10 +427,10 @@ export function controller(set) {
   }
 
   function update(s, dt) {
-    if (!field) return
+    if (!field && !s.afloat) return
     clock += dt
     cockpit(s, dt)
-    if (!field.hasField) return
+    if (!field || !field.hasField) return
     closing += ((lastDist - s.dist) / Math.max(dt, 0.001) - closing) * Math.min(1, dt * 0.8)
     lastDist = s.dist
     far = Math.max(far, s.dist)
@@ -548,7 +550,7 @@ export function controller(set) {
 
   return {
     begin, update, landed, crashed, ejected, rolling, mayday,
-    quit() { field = null; phase = '' },
+    quit(start) { field = null; phase = ''; roll = null; was = null; dive = 0; crisis = null; clock = 0; aloft = 0; flown = start === 'ground' ? 0 : 20 },
     say(text, extra) { if (field) set.tx(field.hasField ? twr() : 'CONTROL', CALL + ', ' + text, 'tower', {pitch: 1.08, rate: 1.1, ...extra}) },
     report(text, extra) { if (field) me((field.hasField ? field.name + ' Tower, ' : 'Control, ') + CALL + ', ' + text, 1.04, extra) },
     belly() { if (crisis) crisis.belly = true },
