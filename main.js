@@ -817,14 +817,14 @@ function strips(){
  sorties.forEach((s,i)=>{
   const el=document.createElement('div'),head=document.createElement('button')
   el.className='strip'+(i===pick?' on':'')+(s.soon?' soon':'')
-  head.innerHTML='<em>'+String(i+1).padStart(2,'0')+'</em><span>'+s.name+'</span>'+(s.soon?'<small>Being built</small>':'')
+  head.innerHTML='<span>'+s.name+'</span>'+(s.soon?'<small>Being built</small>':'')
   head.onclick=()=>{pick=i;mode=s.mode;suit();strips();labels();keep();ding()}
   el.append(head)
   if(i===pick){
    const more=document.createElement('div');more.className='more';more.innerHTML='<p>'+(typeof s.brief==='function'?s.brief():s.brief)+'</p>'
    for(const [key,label,list] of (typeof s.opts==='function'?s.opts():s.opts)||[]){
-    const row=document.createElement('div');row.className=s.key==='test'?'opt tight':'opt';row.innerHTML='<label>'+label+'</label>'
-    list.forEach((name,j)=>{const b=document.createElement('button');b.textContent=name;if((choice[key]||0)===j)b.className='sel';b.onclick=()=>{choice[key]=j;suit();strips();labels();keep();ding(560)};row.append(b)})
+    const row=document.createElement('div');row.className=s.key==='test'?'opt tight':'opt';row.innerHTML='<label>'+label+'</label><div></div>'
+    list.forEach((name,j)=>{const b=document.createElement('button');b.textContent=name;if((choice[key]||0)===j)b.className='sel';b.onclick=()=>{choice[key]=j;suit();strips();labels();keep();ding(560)};row.lastChild.append(b)})
     more.append(row)
    }
    el.append(more)
@@ -848,8 +848,13 @@ function plate(){
  $('#stats').innerHTML=rows.map(r=>{const d=t?Math.round((r[2]/r[3]-1)*100):0;return '<div'+(d?' class="'+(d>0?'up':'dn')+'"':'')+'><dt>'+r[0]+(d?'<b>'+(d>0?'+':'−')+Math.abs(d)+'%</b>':'')+'</dt><dd>'+r[1]+'</dd><span style="--v:'+Math.min(1,r[2]/k).toFixed(3)+';--w:'+Math.min(1,r[3]/k).toFixed(3)+'"></span></div>'}).join('')
  $('#stats').classList.toggle('lab',!!t)
 }
+function roster(){
+ const box=$('#hangar')
+ if(box.children.length!==planes.length)box.replaceChildren(...planes.map((p,i)=>{const b=document.createElement('button');b.textContent=frames[i].name;b.onclick=()=>{if(i===plane)return;choosePlane(i);if(typeof sortie().opts==='function')strips();ding(560)};return b}))
+ planes.forEach((p,i)=>{const b=box.children[i];b.disabled=!fits(i);b.classList.toggle('sel',i===plane);b.setAttribute('aria-pressed',i===plane)})
+}
 function labels(){
- plate();$('#place').textContent=sortie().key==='carrier'?'Arabian Sea · off Goa':bases[base][1].replace(/\s+·\s+/,' · ');{const row=ports.find(p=>p[0]===bases[base][0]),kind=row?posting(row):'Base';$('#region i').textContent=sortie().key==='carrier'?'Aircraft carrier':kind==='Civil'?'Civil airport':kind}$('#time span').textContent=night?'Night':day?'Daylight':'Golden hour';$('#weather span').textContent=skies[weather][0]
+ plate();roster();$('#place').textContent=sortie().key==='carrier'?'Arabian Sea · off Goa':bases[base][1].replace(/\s+·\s+/,' · ');{const row=ports.find(p=>p[0]===bases[base][0]),kind=row?posting(row):'Base';$('#region i').textContent=sortie().key==='carrier'?'Aircraft carrier':kind==='Civil'?'Civil airport':kind}$('#time span').textContent=night?'Night':day?'Daylight':'Golden hour';$('#weather span').textContent=skies[weather][0]
  const s=sortie();$('#fly').classList.toggle('off',!!s.soon);$('#fly span').textContent=s.soon?'Not yet':'Fly'
  $('#region').hidden=!!s.mode;$('#region').disabled=s.key==='carrier'
  setSound()
@@ -857,14 +862,25 @@ function labels(){
 try{const m=JSON.parse(localStorage.vayuHome||'{}');if(sorties[m.pick])pick=m.pick;Object.assign(choice,m.choice);if(!m.v&&m.choice&&m.choice.skill!=null)choice.skill=Math.min(3,m.choice.skill+1);if(bases[m.base]){base=m.base;zone=bases[base][2]}if(planes[m.plane]&&m.plane)choosePlane(m.plane)}catch{}
 suit()
 mode=sortie().mode;env.configure(zone,day)
-$('#today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}).toUpperCase()
+$('#today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})
 strips();labels()
+let left=null
 function modal(title,copy,actions){
- dialog.innerHTML='<h2>'+title+'</h2>'+copy
- for(const [name,act] of actions){
- let b=document.createElement('button');b.textContent=name;b.onclick=()=>{dialog.close();act()};dialog.append(b)}
+ const rows=actions.map(([name,act],i)=>{
+  const b=document.createElement('button'),[key,...rest]=name.split(/\s+·\s+/)
+  if(rest.length){b.className='pair';const k=document.createElement('span'),v=document.createElement('em');k.textContent=key;v.textContent=rest.join(' · ');b.append(k,v)}
+  else{b.textContent=name;if(!i)b.className='main'}
+  b.onclick=()=>{left={title,i,y:dialog.scrollTop};dialog.close();act()}
+  return b
+ })
+ const again=left&&left.title===title?left:null;left=null
+ dialog.className=rows.some(b=>b.className==='pair')?'sheet':'';dialog.innerHTML='<h2>'+title+'</h2>'+copy
+ const focus=again&&rows[again.i]
+ if(dialog.className&&rows[0].className==='main')rows.push(rows.shift())
+ dialog.append(...rows)
  if(!dialog.open)dialog.showModal()
- dialog.scrollTop=0
+ if(focus)focus.focus({preventScroll:true})
+ dialog.scrollTop=again?again.y:0
 }
 function engage(back){
  const tap=coarse,fire=tap?'tap <i>FIRE</i>':'press <i>Enter</i>',swap=tap?'Tapping the weapon name':'<i>Tab</i>',flare=tap?'tap <i>FLARE</i>':'press <i>X</i>'
@@ -899,6 +915,9 @@ function fightTip(tap){
 }
 function controls(){
  modal('Flight controls','<p>Steer and climb <b>Left drag toward sky</b><br>Free look / Reset <b>Right drag / Z</b><br>Zoom <b>Shift + wheel</b><br>Set throttle <b>Lever / wheel / 0–9</b><br>Fire or drop / Next weapon <b>Enter / Tab</b><br>Master arm / Next target <b>Y / `</b><br>Flares <b>X</b><br>Eject <b>Backspace twice</b><br>Pitch up / down <b>↓ / ↑</b><br>Roll left / right <b>A / D or ← / →</b><br>Rudder <b>Q / E</b><br>Throttle <b>W / S</b><br>Afterburner <b>Hold Space, or W at 100%</b><br>Air brake <b>Hold B</b><br>Level flight <b>L</b><br>Camera <b>C</b><br>Engine start / stop <b>I</b><br>Parking brake (ground) <b>P</b><br>Gear / Cycle flaps <b>G / F</b><br>Wheel brake <b>B</b><br>Altitude hold <b>H</b><br>Map / Teleport <b>M</b><br>Overhead view <b>V</b><br>Time of day <b>T</b><br>Clouds <b>O</b><br>Radio channel <b>J</b><br>Call the tower <b>\\</b><br>Music station / Next track <b>; / \'</b><br>HUD / Cockpit panel <b>U / N</b><br>Restart <b>R</b><br>Pause <b>Esc / P</b></p><p>Bank to turn. Pull back to tighten the turn. In the helicopter hold W / S to climb and descend (let go and it holds its height), the arrows fly it, Q / E turn it and L brings it to a hover. On touch, drag the left stick and hold +, − or AB for power.</p>',[['Back',()=>{if(state==='paused')pause()}],['Roll assist  ·  '+(assist?'On':'Off'),()=>{assist=!assist;controls()}]])
+ dialog.className='keys'
+ const list=dialog.querySelector('p');list.className='legend'
+ list.innerHTML=list.innerHTML.split('<br>').map(r=>'<span>'+r.replace(/<b>(.*)<\/b>/,(m,t)=>'<b>'+t.replace(/(^|\s)(Backspace|Enter|Space|Shift|Tab|Esc|0–9|[A-Z]|[↑↓←→;'`\\])(?=\s|,|$)/g,'$1<kbd>$2</kbd>')+'</b>')+'</span>').join('')
 }
 $('#controls').onclick=controls
 $('#log').onclick=logbook

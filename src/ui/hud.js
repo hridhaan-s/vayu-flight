@@ -1,4 +1,4 @@
-const GREEN = '#8dffb8', DIM = 'rgba(141,255,184,.62)', AMBER = '#ffbb55', RED = '#ff5d3f', RAD = Math.PI / 180
+const GREEN = '#8dffb8', DIM = 'rgba(141,255,184,.86)', AMBER = '#ffbb55', RED = '#ff5d3f', RAD = Math.PI / 180
 
 export function createHud(c) {
   let size = 1, lum = 1
