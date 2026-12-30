@@ -6,7 +6,7 @@ const digits = n => String(Math.max(0, Math.round(n))).split('').map(c => WORDS[
 const CALL = 'Vayu 1'
 
 export function afloat(o) {
-  let ship = null, sim = null, spec = null, heli = false, stage = '', t = 0, hold = 0, pass = null, bolters = 0, waved = -9, trapped = null, spoke = -9, steady = -9, wod = 0, away = 0, lens = null, range = 0, hookAt = 0, ax = 0, az = 0, greeted = false, final = false
+  let ship = null, sim = null, spec = null, heli = false, stage = '', t = 0, hold = 0, pass = null, bolters = 0, waved = -9, trapped = null, spoke = -9, steady = -9, wod = 0, away = 0, lens = null, range = 0, hookAt = 0, ax = 0, az = 0, greeted = false, final = false, trend = 0, prior = 0, seen = -9
   const v = {x: 0, z: 0}, tug = new Vector3()
   const say = (who, text, extra) => o.say(who, text, 'tower', extra)
   const knots = () => digits(wod * 1.944)
@@ -94,6 +94,8 @@ export function afloat(o) {
           if (pass && pass.said === 1 && t - pass.at > 4.8) { pass.said = 2; spoke = t; say('LSO', 'Roger ball, ' + knots() + ' knots down the angle.') }
           if (!s.gear && f.along > -1500 && f.along < -480 && t - spoke > 4) { spoke = t; say('LSO', CALL + ', check your gear.') }
           if (pass && f.along > -1000) { pass.n++; pass.ball += Math.abs(ball); pass.line += Math.abs(line) }
+          if (t - seen > .4) { trend = t - seen < 1 ? (ball - prior) / (t - seen) : 0; prior = ball; seen = t }
+          if (pass && pass.said === 2 && !pass.settle && f.along > -380 && f.along < -60 && ball < -.1 && ball > -1.2 && trend < -.09 && waved < t) { pass.settle = true; spoke = t; say('LSO', 'A little power.', {now: true}) }
           if (pass && pass.said === 2 && f.along > -1100 && f.along < -50 && t - spoke > 2.3 && waved < t) {
             const text = ball < -1.2 ? 'Power. Power!' : ball < -.55 ? 'You are low.' : ball > 1.2 ? 'You are high. Ease it down.' : line > .9 ? 'Come left for line up.' : line < -.9 ? 'Come right for line up.' : ball > .55 ? 'A little high.' : t - steady > 6 ? 'On glidepath.' : ''
             if (text) { say('LSO', text, ball < -1.2 ? {panic: true} : {}); spoke = t; if (ball > -.55 && ball < .55 && Math.abs(line) < .9) steady = t }
