@@ -392,6 +392,8 @@ export function controller(set) {
       hydraulics: rwy + 'Full length is available.',
       gear: 'Recycle the gear and say what you see.',
       leak: fix + 'Straight in approved.',
+      auto: fix + 'Put it down wherever you can. We will come to you.',
+      tail: fix + rwy + 'Full length is available. Run it on.',
       damage: fix + rwy + 'Say when you have the field in sight.'
     }[m.reply] || rwy
     set.tx(twr(), CALL + ', ' + field.name + ' Tower, ' + word + ' copied. ' + reply, 'tower', {pitch: 1.1, rate: 1.14})
@@ -402,13 +404,18 @@ export function controller(set) {
     const k = 'e' + approach
     if (s.cone && s.dist < 7000 && s.agl < 900 && s.vs > -30) {
       once(k + 'land', () => set.tx(twr(), CALL + ', cleared to land, ' + wind() + '. Crash crew is in position.', 'tower', {pitch: 1.06, rate: 1.08}))
-      if ((s.gear || crisis.belly) && !s.dead) talkdown(s)
+      if ((s.gear || crisis.belly) && !s.dead && !field.heli) talkdown(s)
       return
     }
     if (clock < crisis.next || set.busy || s.dist < 2600 || s.agl < 120) return
     crisis.next = clock + 24 + Math.random() * 8
     const where = run(s) + ' to run, steer ' + steer(s) + '. '
-    if (s.dead) {
+    if (s.dead && field.heli) {
+      const need = s.dist / Math.max(40, s.over - 40), ld = field.glide || 4
+      if (need > ld * 0.95) set.tx(twr(), CALL + ', ' + where + 'You will not reach the field. Pick flat ground and put it down. We will come to you.', 'tower', {pitch: 1.14, rate: 1.14})
+      else if (need > ld * 0.7) set.tx(twr(), CALL + ', ' + where + 'It is tight. Hold your speed and keep it coming.', 'tower', {pitch: 1.1, rate: 1.1})
+      else set.tx(twr(), CALL + ', ' + where + 'You have the height.', 'tower', {pitch: 1.04})
+    } else if (s.dead) {
       const need = s.dist / Math.max(60, s.over - 120), ld = field.glide || 9
       if (need > ld * 1.04) set.tx(twr(), CALL + ', ' + where + 'You are too low to reach the field. If that does not change, eject while you have the height.', 'tower', {pitch: 1.18, rate: 1.16})
       else if (need > ld * 0.78) set.tx(twr(), CALL + ', ' + where + 'It is tight. Hold best glide, keep the gear up until the runway is made.', 'tower', {pitch: 1.1, rate: 1.1})
@@ -458,7 +465,7 @@ export function controller(set) {
     if (phase === 'inbound' && !s.grounded) {
       const k = 'a' + approach
       if (s.cone && s.dist < 7000 && s.agl < 900 && s.vs > -25 && s.kmh < 700) {
-        if (s.gear) once(k + 'land', () => { me(field.name + ' Tower, ' + CALL + ', finals, three greens.'); set.tx(twr(), CALL + ', cleared to land RWY ' + field.runway + ', ' + wind() + '.') })
+        if (s.gear) once(k + 'land', () => { me(field.name + ' Tower, ' + CALL + (s.fixed ? ', finals.' : ', finals, three greens.')); set.tx(twr(), CALL + ', cleared to land RWY ' + field.runway + ', ' + wind() + '.') })
         else if (s.dist < 4200) once(k + 'check', () => set.tx(twr(), CALL + ', check gear.'))
         if (!s.gear && s.dist < 1500 && s.agl < 110) once(k + 'around', () => set.tx(twr(), CALL + ', go around! I say again, go around! Gear not down!', 'tower', {panic: true, pitch: 1.22, rate: 1.2}))
         if (s.gear && said[k + 'land']) talkdown(s)

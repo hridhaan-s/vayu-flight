@@ -829,7 +829,7 @@ export function panel(root, o) {
   }
 
   function lamps(x, y, cols, cw, ch, px = 8.5) {
-    const list = [[rotary ? 'PWR LIM' : 'A/B', AMBER], [rotary ? 'WHL BRK' : 'SPD BRK', AMBER], ['PARK BRK', AMBER], ['A/P', GREEN], [rotary ? 'LOW NR' : 'STALL', RED], [rotary ? 'SINK' : 'PULL UP', RED], [rotary ? 'VORTEX' : 'OVER G', RED], ['FUEL LOW', AMBER], [twin ? 'L ENG' : 'ENGINE', RED], [twin ? 'R ENG' : 'GEN', twin ? RED : AMBER], ['FIRE', RED], ['HYD', AMBER], ['GEAR', RED], ['CAUTION', RED]]
+    const list = [[rotary ? 'PWR LIM' : 'A/B', AMBER], [rotary ? 'WHL BRK' : 'SPD BRK', AMBER], ['PARK BRK', AMBER], ['A/P', GREEN], [rotary ? 'LOW NR' : 'STALL', RED], [rotary ? 'SINK' : 'PULL UP', RED], [rotary ? 'VORTEX' : 'OVER G', RED], ['FUEL LOW', AMBER], [twin ? 'L ENG' : 'ENGINE', RED], [twin ? 'R ENG' : 'GEN', twin ? RED : AMBER], ['FIRE', RED], [rotary ? 'TAIL RTR' : 'HYD', rotary ? RED : AMBER], ['GEAR', RED], ['CAUTION', RED]]
     const rows = Math.ceil(list.length / cols)
     part({x, y, w: cols * cw, h: rows * ch,
       still(g) {
@@ -846,7 +846,7 @@ export function panel(root, o) {
       live(g, d) {
         const blink = Math.floor(d.t * 3.5) % 2 === 0, low = d.fuel / d.fuelMax
         const out = i => !d.eng[i].on || d.eng[i].rpm < .55
-        const lit = [d.heli ? d.heli.limited : d.burn[0] || d.burn[1], d.heli ? d.brake && d.grounded : d.spd, d.parking, d.hold || d.level || d.hdgHold, d.warn === (d.heli ? 'LOW ROTOR RPM' : 'STALL'), d.warn === (d.heli ? 'SINK RATE' : 'PULL UP') && blink, d.heli ? d.warn === 'VORTEX RING' && blink : d.g > 8.6, low < .12, out(0), twin ? out(1) : out(0), d.fire && blink, d.hyd, d.gearWarn && blink, (d.warn || !d.online || low < .05 || d.fire) && blink]
+        const lit = [d.heli ? d.heli.limited : d.burn[0] || d.burn[1], d.heli ? d.brake && d.grounded : d.spd, d.parking, d.hold || d.level || d.hdgHold, d.warn === (d.heli ? 'LOW ROTOR RPM' : 'STALL'), d.warn === (d.heli ? 'SINK RATE' : 'PULL UP') && blink, d.heli ? d.warn === 'VORTEX RING' && blink : d.g > 8.6, low < .12, out(0), twin ? out(1) : out(0), d.fire && blink, d.heli ? d.tail && blink : d.hyd, d.gearWarn && blink, (d.warn || !d.online || low < .05 || d.fire || d.tail) && blink]
         list.forEach((l, i) => {
           if (!lit[i]) return
           const lx = (i % cols) * cw, ly = Math.floor(i / cols) * ch

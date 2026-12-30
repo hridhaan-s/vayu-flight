@@ -775,7 +775,7 @@ export class Rotorcraft extends Aircraft {
       else if (pushing) {
         this.ease = clamp(this.ease + (this.limited ? -0.6 : 0.2) * dt, 0.1, 1)
         this.flat = clamp(this.flat + (this.coll < 0.03 && law !== 'auto' ? clamp((want + 0.8 - this.vel.y) * 0.5, -0.9, 0.3) : 0.3) * dt, 0.2, 1)
-        const eff = push > 0 ? push * clamp((s.vmax - vF) / 10, 0, 1) * this.ease : push * (law === 'auto' ? clamp((vF - 24) / 6, 0, 1) : clamp((vF + s.vBack) / 6, 0, 1) * this.flat)
+        const eff = push > 0 ? push * clamp(((law === 'auto' ? 43 : s.vmax) - vF) / 10, 0, 1) * this.ease : push * (law === 'auto' ? clamp((vF - 24) / 6, 0, 1) : clamp((vF + s.vBack) / 6, 0, 1) * this.flat)
         pitchCmd = trimP(vF) - eff * s.tiltMax * lerp(0.5, 1, smooth(Math.abs(vF), 3, 20))
       } else pitchCmd = trimP(this.vRef) - clamp((this.vRef - vF) * 0.03, -0.28, 0.28)
       const slow = 1 - smooth(Math.abs(vF), 10, 22), rolling = Math.abs(stickR) > 0.05 && !c.level

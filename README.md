@@ -21,7 +21,7 @@ The modes:
 | Free flight | Fly anywhere. Start on the runway, on final approach (lined up to land) or already in the air. The helicopter is here too |
 | Dogfight | Fight one to three bandits (enemy aircraft flown by the computer) with a gun and heat-seeking missiles. They shoot back. You choose how good they are and who starts behind whom. `Drone` is a practice target that never shoots, and a line at the bottom of the screen coaches you through each attack |
 | Scramble | A raid is 40 km away and you are still on the runway. Take off, find them, stop them |
-| Emergency | Something fails in flight: an engine fire, both engines dead, hydraulics, a jammed wheel, a fuel leak or battle damage. Get it back on the ground |
+| Emergency | Something fails in flight: an engine fire, both engines dead, hydraulics, a jammed wheel, a fuel leak or battle damage. Get it back on the ground. Pick the helicopter and the list changes: engine fire, both engines out (autorotation), tail rotor failure, fuel leak or battle damage, with no ejection seat |
 | Missions | Five scripted jobs with radio calls and a score at the end: identify an unknown aircraft, bomb a radar site, refuel from a tanker in the air, land at night with little fuel, and a helicopter rescue of a pilot who ejected |
 | Test pilot | Change the engine thrust, the weight, the wing, the nozzles or the fly-by-wire limiter, then fly the result. A card shows how the numbers changed |
 | Academy | Five lessons on made-up terrain |
@@ -161,7 +161,7 @@ Game code in the root folder:
 - `fdm.js`: the flight dynamics model, which is the physics. It works out the forces and torques (turning forces) on the jet, and it models the engine, fuel, landing gear springs, tyres and crashes. It also has the fly-by-wire logic: a computer between the stick and the control surfaces that keeps the jet inside safe limits. The helicopter lives here too: its rotor is worked out from blade pitch, rotor speed and the air flowing through it, with its own fly-by-wire and engine-out logic.
 - `specs.js`: the numbers for each aircraft: size, mass, fuel, thrust, lift, drag and wheel positions. The helicopter's rotor, engine power and gearbox limit are here too.
 - `atmosphere.js`: the standard atmosphere. Air temperature, pressure and density at a given height, and the airspeed a cockpit gauge would show.
-- `trouble.js`: the Emergency mode. It breaks things (engine fire, dead engines, hydraulics, jammed gear, fuel leak, battle damage, bird strike) and scores how you handled it.
+- `trouble.js`: the Emergency mode. It breaks things (engine fire, dead engines, hydraulics, jammed gear, fuel leak, battle damage, bird strike, and for the helicopter a tail rotor failure) and scores how you handled it.
 - `testbed.js`: the Test pilot mode. It builds a changed copy of an aircraft's numbers and works out the before and after figures for the card.
 
 `src/combat/` (fighting):
