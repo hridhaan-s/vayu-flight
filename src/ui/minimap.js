@@ -97,7 +97,8 @@ export function minimap() {
     c.fillStyle = '#ffffff'; c.strokeStyle = 'rgba(3,12,20,.9)'; c.lineWidth = 2
     c.beginPath(); c.moveTo(0, -9); c.lineTo(-6.5, 7); c.lineTo(0, 3.5); c.lineTo(6.5, 7); c.closePath(); c.stroke(); c.fill()
     c.font = '13px C, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#8dffb8'
-    c.fillText('N', -(r + 10) * sin, 4.5 - (r + 10) * cos)
+    c.save(); c.fillStyle = '#0a0f12'; c.beginPath(); c.arc(-r * sin, -r * cos, 8, 0, 7); c.fill(); c.restore()
+    c.fillText('N', -r * sin, 4.5 - r * cos)
     c.fillStyle = 'rgba(141,255,184,.7)'; c.font = '11px C, sans-serif'
     c.fillText(Math.round(d.range / 1000) + ' KM', 0, r - 7)
     c.restore()
