@@ -64,6 +64,7 @@ export function afloat(o) {
       sim.tug = null
       if (stage === 'spot') say('FLYCO', CALL + ', Flyco. Wind over the deck ' + knots() + ' knots. Run them up when ready.')
       else if (stage === 'pad') say('FLYCO', CALL + ', Flyco. Wind over the deck ' + knots() + ' knots. Clear to lift.')
+      else if (cfg.circuit) say('FLYCO', CALL + ', Flyco. Signal Charlie. Left hand circuit, ' + knots() + ' knots over the deck.')
       else say('FLYCO', CALL + ', Flyco. Mother is steady into wind, ' + knots() + ' knots over the deck. Continue.')
     },
     reset() { if (sim) sim.tug = null; stage = ''; lens = null; trapped = null; pass = null },
@@ -88,12 +89,12 @@ export function afloat(o) {
         const groove = f.along < -25 && f.along > -4200 && Math.abs(f.across) < 70 - f.along * .5 && wheel < 520 && closing > (heli ? 2 : 8)
         if (groove && !heli) {
           const ball = clamp((Math.atan2(wheel, dist) - l.slope) * 57.3 / .85, -2.4, 2.4), line = clamp(Math.atan2(f.across, dist + 80) * 57.3 / 2.2, -2.4, 2.4)
-          if (dist < 3000) { lens = {ball, line, range: dist, off: waved > t}; ship.lens(ball) }
-          if (!pass && f.along < -650 && f.along > -1500 && s.gear) { pass = {at: t, said: 0, n: 0, ball: 0, line: 0, waved: false}; say('LSO', CALL + ', three quarter mile. Call the ball.') }
+          if (dist < 3000) { lens = {ball, line, range: dist, off: waved > t, lined: closing > rel * .82}; ship.lens(ball) }
+          if (!pass && f.along < -650 && f.along > -1500 && s.gear && closing > rel * .82) { pass = {at: t, said: 0, n: 0, ball: 0, line: 0, waved: false}; say('LSO', CALL + ', three quarter mile. Call the ball.') }
           if (pass && pass.said === 0 && t - pass.at > 2.4) { pass.said = 1; o.say('VAYU 1', CALL + ', ball, ' + digits(s.fuel / 1000) + ' point ' + digits(s.fuel / 100 % 10 | 0) + '.', 'pilot') }
           if (pass && pass.said === 1 && t - pass.at > 4.8) { pass.said = 2; spoke = t; say('LSO', 'Roger ball, ' + knots() + ' knots down the angle.') }
           if (!s.gear && f.along > -1500 && f.along < -480 && t - spoke > 4) { spoke = t; say('LSO', CALL + ', check your gear.') }
-          if (pass && f.along > -1000) { pass.n++; pass.ball += Math.abs(ball); pass.line += Math.abs(line) }
+          if (pass && f.along > -800) { pass.n++; pass.ball += Math.abs(ball); pass.line += Math.abs(line) }
           if (t - seen > .4) { trend = t - seen < 1 ? (ball - prior) / (t - seen) : 0; prior = ball; seen = t }
           if (pass && pass.said === 2 && !pass.settle && f.along > -380 && f.along < -60 && ball < -.1 && ball > -1.2 && trend < -.09 && waved < t) { pass.settle = true; spoke = t; say('LSO', 'A little power.', {now: true}) }
           if (pass && pass.said === 2 && f.along > -1100 && f.along < -50 && t - spoke > 2.3 && waved < t) {

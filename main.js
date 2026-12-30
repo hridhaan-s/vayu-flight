@@ -186,7 +186,7 @@ let burble=1.85
 const frames=[...airframes,...rotors],sims=planes.map((p,i)=>p.heli?new Rotorcraft(frames[i],air):new Aircraft(frames[i],air))
 let sim=sims[0],ias=0,note='',noteUntil=0,wreckAt=null,crashTime=0
 const war=combatFx(scene),blips=[],missilesIn=[],aimPoint=new V()
-let perch=0,shipBriefed=false,seaTrim=new Map,tutor=true,briefed=false,endless=false,raid=false,tense=0,hull=100,hydr=false,doomAt=0,doomed=false,doomRoll=0,jolt=0,gunNode=null,seek=null,beepAt=0,smokeAt=0
+let perch=0,shipBriefed=false,circuit=false,onSpeed=83,seaTrim=new Map,tutor=true,briefed=false,endless=false,raid=false,tense=0,hull=100,hydr=false,doomAt=0,doomed=false,doomRoll=0,jolt=0,gunNode=null,seek=null,beepAt=0,smokeAt=0
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
@@ -237,7 +237,7 @@ function changeGear(){
 }
 function depart(spot,back=()=>{}){
  engine()
- if(state==='home'&&sortie().key==='carrier'&&!spot.ship)spot={name:'Carrier  ·  Arabian Sea',lat:15.38,lon:73.45,ship:true,start:choice.cstart?'final':'ground'}
+ if(state==='home'&&sortie().key==='carrier'&&!spot.ship)spot={name:'Carrier  ·  Arabian Sea',lat:15.38,lon:73.45,ship:true,start:choice.cstart?'final':'ground',circuit:choice.cstart===2}
  else if(state==='home'&&spot.combat===undefined&&duel())spot={...spot,start:duel().setup===3?'ground':'over',combat:duel()}
  else if(state==='home'&&spot.crisis===undefined&&plight()&&spot.airport){const r=plight(),far=crisis.plan(r.kind,heli);spot={...spot,start:far.ground?'ground':'far',crisis:{...r,plan:far}}}
  else if(state==='home'&&spot.mission===undefined&&tasking()&&spot.airport){const j=tasking();spot={...spot,start:j.start,mission:j.key,far:j.far}}
@@ -275,25 +275,46 @@ function freeStart(){
  raid=false
  boat.reset()
  if(heli)v=final?45:55
- const sea=earth&&earth.ship||null
+ const sea=earth&&earth.ship||null,loop=!!sea&&final&&!heli&&!!chosen.circuit
  if(sea){
   sea.place(0,0,Math.PI*1.5,10.3)
-  const l=sea.lane,q=runway?heli?sea.pad:sea.spot:{x:l.x-l.dx*2250,z:l.z-l.dz*2250},at=sea.world(q.x,q.z,{})
-  x=at.x;z=at.z;hdg=runway?sea.heading:sea.heading-sea.cant+.017
-  if(!runway)y=sea.height+(2250+l.aim)*Math.tan(l.slope)+(heli?2:3.4)
+  const l=sea.lane,q=runway?heli?sea.pad:sea.spot:loop?{x:-2550,z:-300}:{x:l.x-l.dx*2250,z:l.z-l.dz*2250},at=sea.world(q.x,q.z,{})
+  x=at.x;z=at.z;hdg=runway?sea.heading:loop?sea.heading+Math.PI:sea.heading-sea.cant+.017
+  if(!runway)y=loop?183:sea.height+(2250+l.aim)*Math.tan(l.slope)+(heli?2:3.4)
  }
+ circuit=loop
  if(final&&!heli){
   atmosphere(y,air0)
   v=Math.sqrt(2*(p.empty+p.payload+p.fuelStart)*9.80665/(air0.rho*p.area*sim.lift(.175,.2,flaps/2,1)))
  }
  throttle=heli?(runway?0:final?.35:.5):runway?0:final?.34:far?far.throttle:combat?.95:.78
- const gam=sea&&final&&!heli?-Math.atan((v-(sea.speed+windSpeed)*Math.cos(sea.cant))*Math.tan(sea.lane.slope)/v):-.0548
- if(sea&&final&&!heli){
+ if(sea&&!heli){atmosphere(60,air0);onSpeed=Math.sqrt(2*(p.empty+p.payload+p.fuelStart)*9.80665/(air0.rho*p.area*sim.lift(.175,.2,1,1)))}
+ if(loop){v*=1.05;const at=sea.world(-2*v*v/5.664,-300,{});x=at.x;z=at.z}
+ const gam=loop?0:sea&&final&&!heli?-Math.atan((v-(sea.speed+windSpeed)*Math.cos(sea.cant))*Math.tan(sea.lane.slope)/v):-.0548
+ const still={...ctl,pitch:0,roll:0,yaw:0,ab:[false,false],brake:0,airbrake:0,gear:true,flaps:flaps/2,parking:false,engine:[true,true],fbw:true,assist,autoLevel:assist,hold:null,level:false,turn:null}
+ if(loop){
+  const key='c|'+p.name+'|'+windSpeed
+  let th=seaTrim.get(key)
+  if(th==null){
+   let lo=.1,hi=.8
+   for(let i=0;i<6;i++){
+    th=(lo+hi)/2;still.throttle=[th,th]
+    sim.reset({x,z,y,heading:hdg,speed:v,gamma:0,ground:false,gear:true,flaps:flaps/2,throttle:th,engine:true})
+    sim.vel.x+=windSpeed
+    for(let k=0;k<480;k++)sim.update(1/60,still)
+    if(sim.tas>v)hi=th;else lo=th
+    sim.events.length=0
+   }
+   th=(lo+hi)/2;seaTrim.set(key,th)
+  }
+  throttle=th
+ }
+ if(sea&&final&&!heli&&!loop){
   const key=p.name+'|'+windSpeed+'|'+assist,l=sea.lane,T=Math.round(1650/(v-(sea.speed+windSpeed)*Math.cos(sea.cant))),tan=Math.tan(l.slope)
   let fix=seaTrim.get(key)
   if(!fix){
    let turn=0
-   const c={...ctl,pitch:0,roll:0,yaw:0,ab:[false,false],brake:0,airbrake:0,gear:true,flaps:flaps/2,parking:false,engine:[true,true],fbw:true,assist,autoLevel:assist,hold:null,level:false,turn:null}
+   const c=still
    const run=th=>{
     c.throttle=[th,th]
     sim.reset({x,z,y,heading:hdg+turn,speed:v,gamma:gam,ground:false,gear:true,flaps:flaps/2,throttle:th,engine:true})
@@ -378,7 +399,13 @@ function decktip(tap){
  if(k!=='air'||grounded)return null
  if(note&&elapsed<noteUntil)return note
  const b=boat.lens
- if(b)return b.off?'WAVE OFF  ·  FULL POWER  ·  GO AROUND':!gearDown?'GEAR DOWN  ·  '+(coarse?'tap GEAR':'G'):(b.ball<-.55?'LOW  ·  ADD POWER':b.ball>.55?'HIGH  ·  EASE THE POWER':Math.abs(b.line)>.9?(b.line>0?'COME LEFT':'COME RIGHT'):'ON THE BALL')+'  ·  No flare  ·  Full power the moment you touch'
+ if(b&&(b.lined||b.off))return b.off?'WAVE OFF  ·  FULL POWER  ·  GO AROUND':!gearDown?'GEAR DOWN  ·  '+(coarse?'tap GEAR':'G'):(b.ball<-.55?'LOW  ·  ADD POWER':b.ball>.55?'HIGH  ·  EASE THE POWER':Math.abs(b.line)>.9?(b.line>0?'COME LEFT':'COME RIGHT'):'ON THE BALL')+'  ·  No flare  ·  Full power the moment you touch'
+ if(boat.range<9000&&!heli){
+  const at=earth.ship.local(pos.x,pos.z,wash),rel=Math.cos(yaw-earth.ship.heading),low=aviation?'350 ft':'110 m',top=aviation?'600 ft':'180 m',pace=aviation?Math.round(onSpeed*1.944/5)*5+' kt':Math.round(onSpeed*3.6/10)*10+' km/h'
+  if(rel<-.6&&at.x<-500)return at.z<650?'DOWNWIND  ·  '+top+'  ·  '+pace+'  ·  Gear down, flaps full  ·  The ship slides down your left side':'TURN LEFT NOW  ·  30° of bank  ·  Ease down to '+low
+  if(rel>=-.6&&(rel<.9||b)&&at.z>300&&at.x<400)return 'Keep the turn coming  ·  Roll out behind the ship at '+low
+  if(rel>.5&&at.z<-150&&airborne>12)return 'Turn left, back down the port side  ·  Level at '+top+'  ·  Gear down, flaps full'
+ }
  if(boat.range<1500)return ''
  if(airborne>20)return 'Mother  ·  '+(boat.range/1000).toFixed(1)+' km  ·  Come back from astern  ·  Gear down, flaps full, about '+(aviation?'500 ft':'150 m')
  return null
@@ -669,7 +696,7 @@ const sorties=[
  {key:'dogfight',mode:0,name:'Dogfight',brief:()=>choice.skill?'Gun and heat-seekers against bandits that shoot back.':'A practice drone that flies gentle turns and never shoots back. Learn to find it, lock it and fire.',opts:[['foes','Bandits',['One','Two','Three']],['skill','They fly like',['Drone','Rookie','Veteran','Ace']],['setup','Start',['Head-on','On their six','On your six']]]},
  {key:'scramble',mode:0,name:'Scramble',brief:'Raid inbound, forty kilometres out. You are still on the runway.',opts:[['foes','Bandits',['One','Two','Three']],['skill','They fly like',['Drone','Rookie','Veteran','Ace']],['jet','Your jet',['Engines running','Cold']]]},
  {key:'emergency',mode:0,name:'Emergency',brief:()=>planes[plane].heli?'Something breaks at the worst moment, and there is no ejection seat. Fly it all the way down.':'Something breaks at the worst moment. Bring it home.',opts:()=>[planes[plane].heli?['hfail','What breaks',ROTARY.map(f=>f.name)]:['fail','What breaks',FAILURES.map(f=>f.name)]]},
- {key:'carrier',mode:0,name:'Carrier',brief:()=>planes[plane].heli?'A flight deck doing twenty knots into the wind. Lift off, fly a circuit and put it back on the spot.':'A ski-jump, three wires and a runway that sails away from you. Launch, come back, catch a wire.',opts:[['cstart','Start',['On deck','On approach']]]},
+ {key:'carrier',mode:0,name:'Carrier',brief:()=>planes[plane].heli?'A flight deck doing twenty knots into the wind. Lift off, fly a circuit and put it back on the spot.':'A ski-jump, three wires and a runway that sails away from you. Launch, come back, catch a wire.',opts:[['cstart','Start',['On deck','On approach','Downwind']]]},
  {key:'missions',mode:0,name:'Missions',brief:()=>MISSIONS[choice.task||0].brief,opts:[['task','Tasking',MISSIONS.map(m=>m.name)]]},
  {key:'test',mode:0,name:'Test pilot',brief:'Bolt on thrust, clip the wing, pull the limiter. Then go and find out what you did.',opts:RIG.map(r=>[r[0],r[1],r[2]])},
  {key:'academy',mode:1,name:'Academy',brief:'Five manoeuvres, taught properly.',opts:[['lesson','Lesson',lessons]]},
@@ -751,7 +778,7 @@ function engage(back){
 function aboard(back){
  const tap=coarse,burn=tap?'Push the throttle all the way up into afterburner':'Hold <i>Space</i> for full afterburner',last=[[back===launch?'Fly':'Back',back]]
  if(planes[plane].heli){modal('Flying from the ship','<p class="steps"><b>1 · Lift</b>The ship is doing twenty knots into the wind. Raise the lever and lift off the circle. While you are close to the ship the hover hold follows the deck, so letting go keeps you over it.</p><p class="steps"><b>2 · Circuit</b>Fly away and come back from behind the ship. The orange diamond marks it. Once you leave its side the hover hold goes back to the sea, so keep flying.</p><p class="steps"><b>3 · Land</b>Come over the deck slowly, let go, and lower the lever a little at a time. Put the wheels on the circle. Stay clear of the island.</p>',last);return}
- modal('How to fly from the ship','<p class="steps"><b>1 · Launch</b>'+burn+'. The chocks hold you until the engines reach full power, then drop. Keep it straight. The ramp throws you into the air: hold the nose about ten degrees up, let the speed build, then gear up.</p><p class="steps"><b>2 · Come back</b>Turn around and come in from behind the ship. The orange diamond marks it. Gear down, flaps full, about '+(aviation?'500 ft':'150 m')+' up.</p><p class="steps"><b>3 · Fly the ball</b>Close in, a lens appears on the HUD: an amber ball between two green bars. Ball above the bars, you are high: ease the power. Ball below, you are low: add power. A red ball is far too low. The amber tick under it shows where the centreline is: steer toward it. The deck is angled and the ship is moving, so keep correcting. Close in, the air behind the ship sinks: be ready with a little power.</p><p class="steps"><b>4 · Trap</b>Do not flare. Fly it onto the deck and go to full power the moment you touch. A wire stops you, then throttle to idle. Miss all three and it is a bolter: stay at full power, fly off the end and come around again.</p><p>The landing safety officer talks you down and grades the pass. Aim for the second wire. First time? Choose <i>On approach</i> under Start.</p>',last)
+ modal('How to fly from the ship','<p class="steps"><b>1 · Launch</b>'+burn+'. The chocks hold you until the engines reach full power, then drop. Keep it straight. The ramp throws you into the air: hold the nose about ten degrees up and let the speed build. Leave the gear down for the circuit.</p><p class="steps"><b>2 · Come back</b>Level off at '+(aviation?'600 ft':'180 m')+' and turn left until you are flying back past the ship, with the ship on your left. Gear down, flaps full. When the ship is behind your left shoulder, turn left again with about 30° of bank, ease down to '+(aviation?'350 ft':'110 m')+' and roll out behind it.</p><p class="steps"><b>3 · Fly the ball</b>Close in, a lens appears on the HUD: an amber ball between two green bars. Ball above the bars, you are high: ease the power. Ball below, you are low: add power. A red ball is far too low. The amber tick under it shows where the centreline is: steer toward it. The deck is angled and the ship is moving, so keep correcting. Close in, the air behind the ship sinks: be ready with a little power.</p><p class="steps"><b>4 · Trap</b>Do not flare. Fly it onto the deck and go to full power the moment you touch. A wire stops you, then throttle to idle. Miss all three and it is a bolter: stay at full power, fly off the end and come around again.</p><p>The landing safety officer talks you down and grades the pass. Aim for the second wire. First time? Choose <i>On approach</i> under Start. <i>Downwind</i> starts you beside the ship, ready for the last turn.</p>',last)
 }
 function fightTip(tap){
  const thumb=coarse&&!tap,touch=tap||thumb,fire=touch?'TAP FIRE':'PRESS ENTER',swap=touch?'TAP THE WEAPON NAME':'TAB'
@@ -908,7 +935,7 @@ function start(){
  $('#more').hidden=mode!==0;$('#gear').hidden=mode!==0||heli;$('#flight').classList.toggle('heli',heli&&!mode);$('#plabel').textContent=heli&&!mode?'COL':'THR'
  if(mode===0)freeStart();else{fight.reset();crisis.reset();online=true;gearFraction=aoa=sideslip=0;stall=false;vs=0}
  if(mode===0&&earth&&!earth.ship){const row=chosen.airport;atc.begin({name:chosen.call||(row?(row[3]||row[2]).split(/[,(\/]/)[0].trim():'Area'),runway:earth.ident,wind:{dir:270,kt:windSpeed*1.944},start:chosen.start,hasField:!!row,glide:sim.spec.glide,heli,quiet:!!chosen.combat&&chosen.start!=='ground'||chosen.start==='far'})}else comms.reset()
- if(mode===0&&earth&&earth.ship){atc.quit();boat.begin({ship:earth.ship,sim,spec:sim.spec,heli,start:chosen.start,wind:windSpeed})}
+ if(mode===0&&earth&&earth.ship){atc.quit();boat.begin({ship:earth.ship,sim,spec:sim.spec,heli,start:chosen.start,circuit,wind:windSpeed})}
  if(mode===0&&earth&&chosen.combat&&fight.bandits.length){const b=fight.bandits[0].sim.pos;sentinel.begin({count:chosen.combat.count,setup:chosen.combat.setup,drone:!chosen.combat.skill,range:b.distanceTo(pos),bearing:Math.atan2(b.x-pos.x,-(b.z-pos.z))*deg})}else sentinel.stop()
  forward.set(0,0,-1).applyQuaternion(rot);up.set(0,1,0).applyQuaternion(rot);right.set(1,0,0).applyQuaternion(rot)
 }
@@ -1297,8 +1324,11 @@ function draw(){
  const wp=!mode&&ops.live&&view!==3?ops.mark:null
  if(wp){const spot=seen(new V(wp.x,wp.y,wp.z));if(spot)target={x:clamp(spot.x,30,w-30),y:clamp(spot.y,96,h-150),label:wp.label}}
  else if(!mode&&earth&&earth.ship&&view!==3&&!grounded){
- const b=earth.ship,far=Math.hypot(b.x-pos.x,b.z-pos.z),spot=seen(new V(b.x,b.height+14,b.z))
- if(spot&&far>1200&&!boat.lens)target={x:clamp(spot.x,30,w-30),y:clamp(spot.y,96,h-150),label:'MOTHER  '+(far/1000).toFixed(1)+' KM'}
+ const b=earth.ship,far=Math.hypot(b.x-pos.x,b.z-pos.z),at=new V(b.x,b.height+14,b.z),side=at.clone().sub(cam.position),spot=seen(at),tag='MOTHER  '+(far/1000).toFixed(1)+' KM'
+ if(far>1200&&!boat.lens){
+  if(spot&&spot.x>40&&spot.x<w-40)target={x:clamp(spot.x,70,w-70),y:clamp(spot.y,96,h-150),label:tag}
+  else{const rx=spot?spot.x-X:side.dot(new V().setFromMatrixColumn(cam.matrixWorld,0)),ry=side.dot(new V().setFromMatrixColumn(cam.matrixWorld,1));target={x:rx>0?w-78:78,y:spot?clamp(spot.y,96,h-150):clamp(Y-ry/(Math.abs(side.dot(new V().setFromMatrixColumn(cam.matrixWorld,0)))+1)*X,96,h-150),label:rx>0?tag+'  ›':'‹  '+tag}}
+ }
  }
  else if(!mode&&earth&&chosen?.airport&&view!==3&&!grounded&&!(fight.active&&fight.left)){
  const far=Math.hypot(earth.x-pos.x,earth.z-pos.z),spot=seen(new V(earth.x,earth.base+3,earth.z))
