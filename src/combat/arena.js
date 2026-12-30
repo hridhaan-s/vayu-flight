@@ -441,6 +441,7 @@ export function arena(o) {
       j.position.copy(p)
       j.quaternion.copy(b.sim.quat)
       b.model.gear.visible = false
+      if (b.model.swing) b.model.swing(b.sim.mach, dt, false)
       if (b.state === 'alive') {
         b.model.plumes(b.sim.eng.map(e => Math.min(1, clamp((e.rpm - 0.62) / 0.38, 0, 1) + e.ab * 0.45)), b.sim.eng.map(e => e.rpm > 0.98 ? e.ab : 0), time)
         if (b.hp < 60 && puff) fx.smoke(p.x - b.body.fwd.x * 7, p.y - b.body.fwd.y * 7, p.z - b.body.fwd.z * 7, b.sim.vel.x * 0.2, b.sim.vel.y * 0.2, b.sim.vel.z * 0.2, {r: 1.6, grow: 3.4, life: 3.4, a: b.hp < 30 ? 0.6 : 0.34, shade: b.hp < 30 ? 0.16 : 0.55, drag: 1.6})

@@ -108,8 +108,9 @@ export function jaguar() {
 }
 
 export function mig27() {
-  const k = kit(), {tube, wings, fin, slab, rod, roundel, badge, flash, lamp, nozzle, missile, mesh} = k
+  const k = kit(), {tube, wings, blade, fin, slab, rod, roundel, badge, flash, lamp, nozzle, missile, mesh} = k
   const green = 0x4f6049, tan = 0x8c7c5e, dark = 0x3a4248, ink = 0x1f272d
+  const D = Math.PI / 180, PX = 1.5, PZ = .42, LO = 16 * D, MID = 45 * D, HI = 72 * D, panels = [], riders = []
   tube([[-8.22, 0, -.38, -.38], [-8.2, .08, -.46, -.3]], ink, 0, .75)
   tube([[-8.2, .08, -.46, -.3], [-7.5, .28, -.64, 0], [-6.7, .44, -.76, .28], [-5.9, .54, -.82, .46], [-4.8, .62, -.86, .6]], green, 0, .75)
   rod([.25, .08, -7.2], [.25, .12, -8.54], .02, ink)
@@ -120,8 +121,7 @@ export function mig27() {
   tube(bubble, canopy)
   tube([[-5.325, .376, .55, 1.032], [-5.275, .376, .55, 1.032]], ink)
   tube([[-3.7, .34, .55, .96], [0, .42, .55, .92], [3.2, .3, .5, .8], [4.2, .2, .5, .7]], tan)
-  wings([[1.0, -2.6, 1.9, .16], [2.42, .3, 1.9, .16]], tan, .5)
-  const top = wings([[2.3, .2, 2.2, .16], [5.78, 3.68, 5.0, .05]], green, .5, -.05)
+  wings([[.95, -3.05, 1.9, .21], [1.32, -3.05, 1.9, .21], [2.4, -.08, 1.9, .21]], tan, .5)
   wings([[.75, 4.4, 7.0, .1], [2.87, 7.45, 8.35, .04]], green, .1)
   fin([[0, 3.3, 7.6, .15], [2.8, 6.9, 7.9, .06]], tan, 0, .6)
   slab([[1.2, .62], [3.6, .62], [4.2, 1.25]], .035, .07, tan, true)
@@ -133,13 +133,33 @@ export function mig27() {
     tube([[-3.5, .3, -.6, .5], [-2.3, .36, -.68, .56], [-.4, .2, -.7, .5]], green, s * 1.02, .45)
     tube([[-3.515, 0, -.05, -.05], [-3.5, .29, -.59, .49]], VOID, s * 1.02, .45)
     slab([[-3.8, -.55], [-3.35, -.6], [-3.35, .5], [-3.8, .45]], s * .7 + .015, .03, dark, true)
-    roundel(s * 4.2, top(4.2, 2.95), 2.95, .38, -s * .05)
+    const panel = blade([[-.25, -.83, 1.54, .15, .01], [0, -.76, 1.55, .15, 0], [5.485, .813, 1.824, .05, -.3]].map(([x, le, te, t, y]) => [s * x, le, te, t, y]), green)
+    panel.position.set(s * PX, .5, PZ)
+    panels.push([panel, s])
+    for (const o of roundel(0, .398, 0, .38, -s * .055)) riders.push([o, s, 3.0, .9])
+    riders.push([lamp(0, .2, 0, s < 0 ? RED : GRN), s, 5.485, 1.3])
     badge(s * .665, 0, -4.4, .25)
-    mesh(new T.BoxGeometry(.07, .16, 1.0), dark, s * 1.7, .26, .5)
-    missile(s * 1.7, .12, .4, 2.1, .06)
-    lamp(s * 5.78, top(5.78, 4.4), 4.4, s < 0 ? RED : GRN)
+    mesh(new T.BoxGeometry(.07, .16, 1.0), dark, s * 1.7, .3, .1)
+    missile(s * 1.7, .16, 0, 2.1, .06)
   }
-  return {jet: k.jet, flames: k.flames}
+  let now = MID, aim = MID
+  const sweep = a => {
+    if (a == null) return now
+    now = Math.max(LO, Math.min(HI, a))
+    const th = now - LO, c = Math.cos(th), sn = Math.sin(th)
+    for (const [o, s] of panels) o.rotation.y = -s * th
+    for (const [o, s, x, z] of riders) { o.position.x = s * (PX + x * c - z * sn); o.position.z = PZ + x * sn + z * c }
+    return now
+  }
+  const swing = (mach, dt, down) => {
+    if (down) aim = LO
+    else if (aim === LO) { if (mach > .52) aim = MID }
+    else if (aim === MID) { if (mach < .44) aim = LO; else if (mach > .9) aim = HI }
+    else if (mach < .8) aim = MID
+    if (aim !== now) sweep(dt > 5 ? aim : now + Math.max(-dt * .09, Math.min(dt * .09, aim - now)))
+  }
+  sweep(MID)
+  return {jet: k.jet, flames: k.flames, swing, sweep}
 }
 
 export function amca() {

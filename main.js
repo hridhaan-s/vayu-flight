@@ -248,7 +248,7 @@ function depart(spot,back=()=>{}){
  else if(state==='home'&&spot.rig===undefined&&trial())spot={...spot,rig:trial()}
  else if(state!=='home'&&chosen&&chosen.rig&&spot.rig===undefined)spot={...spot,rig:chosen.rig}
  if(spot.mission){const j=MISSIONS.find(m=>m.key===spot.mission);if(j&&j.night&&!night){before={day,night,weather};day=false;night=true;if(j.cover!=null)weather=j.cover;lighting()}}
- const newEarth=realm(scene,spot,{anisotropy:Math.min(8,renderer.capabilities.getMaxAnisotropy()),renderer,cover:()=>skies[weather][1],parked:i=>statues[i]||(statues[i]=statue(planes[i])),type:()=>plane,fleet:()=>planes.length,wind:()=>({x:windSpeed,z:0})})
+ const newEarth=realm(scene,spot,{anisotropy:Math.min(8,renderer.capabilities.getMaxAnisotropy()),renderer,cover:()=>skies[weather][1],parked:i=>{if(!statues[i]){const m=planes[i],a=m.sweep&&m.sweep();if(a)m.sweep(.28);statues[i]=statue(m);if(a)m.sweep(a)}return statues[i]},type:()=>plane,fleet:()=>planes.length,wind:()=>({x:windSpeed,z:0})})
  pending=newEarth
  function stop(){pending=null;newEarth.dispose();back()}
  modal('Loading '+spot.name.replace(/\s+·.*/,''),'<p>Fetching elevation and satellite imagery…</p>',[['Cancel',stop]])
@@ -1053,6 +1053,7 @@ function logbook(){
 addEventListener('pagehide',logKeep)
 function home(){
  logKeep();entry=null;skyway.reset()
+ for(const p of planes)if(p.sweep)p.sweep(.785)
  fight.reset();crisis.reset();ops.reset();lab.stop();$('#card').hidden=true;{const st=frames[plane];if(sim.spec!==st){sim.spec=st;sim.build()}}if(before){({day,night,weather}=before);before=null;lighting()}sentinel.stop();env.corridor(false);fireworks.reset();boom.reset();seat.reset();ghost=null;shadow.visible=false;earth?.dispose();earth=null;env.earth(null);gear.visible=false;$('#credits').textContent='';screen('home');jet.visible=true;gates.visible=false;cam.up.set(0,1,0);ctx.clearRect(0,0,w,h);trails.forEach(o=>o.visible=false);comms.reset()
 }
 function resume(){screen(seat.active?'eject':wreckAt?'crash':'air');try{speechSynthesis.resume()}catch{}}
@@ -1141,6 +1142,7 @@ function start(){
  gForce=1;gear.visible=false;gearDown=false;grounded=false
  $('#more').hidden=mode!==0;$('#radio').hidden=mode!==0||!earth||!!earth.ship;$('#fuel').hidden=true;$('#fuel').classList.remove('lit');gasOn=false;shelf();$('#gear').hidden=mode!==0||heli;$('#flight').classList.toggle('heli',heli&&!mode);$('#plabel').textContent=heli&&!mode?'COL':'THR'
  if(mode===0)freeStart();else{fight.reset();crisis.reset();online=true;gearFraction=aoa=sideslip=0;stall=false;vs=0}
+ if(planes[plane].swing)planes[plane].swing(mode?.6:sim.mach,99,!mode&&sim.gearPos>.5)
  if(mode===0&&earth&&!earth.ship&&!chosen.combat&&!chosen.crisis&&!chosen.mission&&!chosen.rig)skyway.begin({field:{x:earth.x,z:earth.z,angle:earth.angle,length:earth.length,base:earth.base},pos,hdg:yaw,jets:!heli,types:airframes.length});else skyway.reset()
  $('#fuel').hidden=!skyway.tanker||$('#radio').hidden;shelf()
  if(mode===0&&earth&&!earth.ship){const row=chosen.airport;atc.begin({name:chosen.call||(row?(row[3]||row[2]).split(/[,(\/]/)[0].trim():'Area'),runway:earth.ident,wind:{dir:270,kt:windSpeed*1.944},start:chosen.start,hasField:!!row,glide:sim.spec.glide,heli,quiet:!!chosen.combat&&chosen.start!=='ground'||chosen.start==='far'})}else comms.reset()
@@ -1385,6 +1387,7 @@ function race(){
 const shadow=new T.Mesh(new T.CircleGeometry(1,48),new T.MeshBasicMaterial({color:0x070f1a,transparent:true,depthWrite:false,opacity:.44}))
 shadow.visible=false;shadow.rotation.order='YXZ';shadow.rotation.x=-pi/2;scene.add(shadow)
 function flight(dt){
+ if(planes[plane].swing)planes[plane].swing(mode?speed/340:sim.mach,dt,!mode&&gearFraction>.5)
  if(!mode){
  advice()
  gear.visible=gearFraction>.01

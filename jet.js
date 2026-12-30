@@ -87,7 +87,8 @@ export const types=[
 export function build(index){
  const spec=types[index]
  {
- let {jet,flames}=spec.make?spec.make():index===3?mirage():aircraft()
+ const raw=spec.make?spec.make():index===3?mirage():aircraft()
+ let {jet,flames}=raw
  if(index===1||index===2){
  const twin=index===1
  // Rebuild the aft body and delta planform around the common nose and canopy.
@@ -138,7 +139,7 @@ export function build(index){
  gear.visible=false;jet.add(gear)
  if(index<3)jet.scale.set(spec.span/(index?15:15.12),spec.length/22.2,spec.length/22.2)
  jet.traverse(o=>{if(o.material?.isMeshStandardMaterial){o.material.metalness=.68;o.material.roughness=.26;o.material.envMapIntensity=1.14}})
- return {jet,flames,spec,gear,plumes:nozzles(jet,flames)}
+ return {jet,flames,spec,gear,plumes:nozzles(jet,flames),swing:raw.swing,sweep:raw.sweep}
  }
 }
 export const fleet=()=>types.map((spec,index)=>build(index))

@@ -96,11 +96,12 @@ export function kit() {
   }
 
   function roundel(x, y, z, r, tilt = 0) {
-    BANDS.forEach((c, j) => {
+    return BANDS.map((c, j) => {
       const o = new T.Mesh(new T.CircleGeometry(r * [1, .667, .34][j], 36), flat(c))
       o.position.set(x, y + .012 + j * .004, z)
       o.rotation.set(-Math.PI / 2, 0, tilt, 'ZYX')
       jet.add(o)
+      return o
     })
   }
 
@@ -126,6 +127,7 @@ export function kit() {
     const o = new T.Mesh(new T.SphereGeometry(r, 10, 6), new T.MeshBasicMaterial({color: hex}))
     o.position.set(x, y, z)
     jet.add(o)
+    return o
   }
 
   function burner(x, y, z, r) {
