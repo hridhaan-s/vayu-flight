@@ -2,7 +2,7 @@
 
 ## What it is
 
-VAYU is a fighter jet flight simulator that runs in a web browser. You fly a Su-30MKI, Rafale, Tejas Mk 1, Mirage 2000 or the LCH Prachand attack helicopter over the real Earth, drawn from satellite photos and real ground heights, and you can take off and land at about 6,400 real airports. On top of free flying there are dogfights against computer pilots, scrambles, emergencies, scripted missions and a test pilot mode where you change the aircraft and see what happens. It also has a flight academy with five lessons and a time trial through 14 gates, both on made-up terrain that works offline.
+VAYU is a fighter jet flight simulator that runs in a web browser. You fly one of nine jets (Su-30MKI, Rafale, Tejas Mk 1, Mirage 2000, MiG-29UPG, MiG-21 Bison, Jaguar, MiG-27, and the AMCA, which is a concept that has not flown yet) or the LCH Prachand attack helicopter over the real Earth, drawn from satellite photos and real ground heights, and you can take off and land at about 6,400 real airports. On top of free flying there are dogfights against computer pilots, scrambles, emergencies, scripted missions and a test pilot mode where you change the aircraft and see what happens. It also has a flight academy with five lessons and a time trial through 14 gates, both on made-up terrain that works offline.
 
 Play it at https://vayu-flight.vercel.app. It works with a keyboard and mouse, a gamepad, and by touch on tablets and phones.
 
@@ -42,7 +42,7 @@ Free flight starts you on the runway. Hold Space for full power and steer with Q
 | Space | Afterburner (extra thrust that burns a lot of fuel), while held |
 | W again at 100% | Locks the afterburner on. S turns it off |
 | G | Landing gear up / down. Works in the air only |
-| F | Flaps (wing panels that add lift at low speed), three positions. Only the Su-30MKI has them in this model |
+| F | Flaps (wing panels that add lift at low speed), three positions. The Su-30MKI, MiG-29UPG, MiG-21 Bison, Jaguar and MiG-27 have them. The others move their own slats |
 | B | Brake, while held: wheel brakes on the ground, airbrake (a panel that opens to slow the jet) in the air |
 | L | Level the wings and fly level |
 | H | Hold the current altitude. `[` and `]` change the selected altitude |
@@ -65,7 +65,7 @@ Free flight starts you on the runway. Hold Space for full power and steer with Q
 | U | HUD mode: full, declutter (fewer symbols), off. The HUD (head-up display) is the green flight data drawn over the view |
 | J | Radio channel: all, tower only, fighter controller only, off |
 | \\ (or the ATC button) | Call the tower. A short menu opens: request landing and the radar steers you round to the runway with headings and heights, request take-off, ask for a low pass, or a radio check. Pick with the number keys. The same menu lists the nearest airfields: pick one and you get a marker and a heading to follow, and its own tower takes over as you arrive |
-| / (or the TANKER button) | Call a tanker in free flight. It catches you up from behind in about a minute, moves in front, backs its basket onto your refuelling probe and fills your tanks. Fly level and steady and it does the rest. Press again to send it away. Jets only |
+| / (or the TANKER button) | Call a tanker in free flight. It catches you up from behind in about a minute, moves in front, backs its basket onto your refuelling probe and fills your tanks. Fly level and steady and it does the rest. Press again to send it away. Jets only, and not the MiG-21 Bison, which has no refuelling probe |
 | ; | Music station. ' skips to the next track |
 | N | Instrument panel show / hide |
 | R | Restart the flight |
@@ -213,6 +213,8 @@ Game code in the root folder:
 - `src/fx/eject.js`: the ejection. Canopy, rocket seat, the pilot, the parachute and the landing.
 - `src/fx/rotor.js`: the helicopter's sound. Blade thump, blade slap under load and the turbine whine.
 - `src/models/heli.js`: builds the LCH Prachand helicopter model, its camouflage and its spinning rotor.
+- `src/models/kit.js`: the shared shapes the newer jet models are built from: fuselage tubes, wings with a real aerofoil section, fins, nozzles, missiles, roundels and fin flashes.
+- `src/models/squadron.js`: the MiG-29UPG, MiG-21 Bison, Jaguar, MiG-27 and AMCA models.
 
 Build and tools:
 

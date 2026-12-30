@@ -241,7 +241,8 @@ export function traffic(o) {
     const trouble = low ? 'CLIMB TO ' + height(floor).toUpperCase() : fast ? 'TOO FAST  ·  SLOW TO ' + pace(s, 160).toUpperCase() : slow ? 'TOO SLOW  ·  SPEED UP TO ' + pace(s, 160).toUpperCase() : rolled ? 'ROLL LEVEL AND HOLD IT' : ''
     j.calm = trouble ? 0 : j.calm + dt
     j.rough = trouble ? j.rough + dt : 0
-    j.probe.copy(s.pos).addScaledVector(s.fwd, s.length * .47).addScaledVector(s.right, .9).addScaledVector(s.up, .5)
+    if (s.tip) j.probe.copy(s.pos).addScaledVector(s.right, s.tip[0]).addScaledVector(s.up, s.tip[1]).addScaledVector(s.fwd, -s.tip[2])
+    else j.probe.copy(s.pos).addScaledVector(s.fwd, s.length * .47).addScaledVector(s.right, .9).addScaledVector(s.up, .5)
     const seat = gap => goal.copy(j.probe).addScaledVector(ph, gap).sub(v2.copy(c.model.drogue).applyQuaternion(c.quat))
     const nag = () => { if (j.rough > 5 && t - j.t0 > 9) tell('nag', 11, low ? 'Vayu 1, I need you higher. Climb to ' + height(floor) + '.' : fast ? 'Vayu 1, slow down for me. ' + pace(s, 160) + '.' : slow ? 'Vayu 1, a little faster please. ' + pace(s, 160) + '.' : 'Vayu 1, roll level and hold it for me.') }
     if (j.phase === 'join') {
@@ -306,7 +307,7 @@ export function traffic(o) {
     probe.quaternion.setFromUnitVectors(yUp, v2.copy(j.probe).sub(root).normalize())
     probe.children[0].scale.y = len
     probe.children[1].position.y = len * .5 - .04
-    probe.visible = true
+    probe.visible = !s.tip
   }
 
   function meet(c, s) {

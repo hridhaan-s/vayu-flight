@@ -272,6 +272,7 @@ const skyway=traffic({scene,jet:i=>friendly(i),ground:(x,z)=>Math.max(0,height(x
 let gasOn=false
 function gas(){
  if(state!=='air'||mode||!skyway.live||!skyway.tanker||$('#fuel').hidden)return
+ if(spec.noProbe&&!skyway.job){note='NO REFUELLING PROBE ON THE '+spec.name.toUpperCase();noteUntil=elapsed+4;return}
  if(comm===0||comm===3)tune(1,1)
  if(skyway.job){skyway.cancel();atc.point({ask:'we are done with the tanker.',reply:'roger, the tanker is leaving you.'});ding(880);return}
  const r=skyway.request({pos,vel:sim.vel,hdg:yaw,grounded,fuel:sim.fuel,capacity,k:sim.cas/Math.max(1,sim.tas)})
@@ -459,7 +460,7 @@ function dynamics(dt,a,p,r){
  sync()
  battle(dt,true)
  if(ops.live&&state==='air')for(const e of ops.step(dt,{pos,vel:sim.vel,fwd:forward,right,up,agl,grounded,fuel,tap:coarse}))tasked(e)
- if(skyway.live&&state==='air'){skyway.update(dt,{pos,vel:sim.vel,hdg:yaw,fwd:forward,right,up,grounded,busy:atc.busy,fuel:sim.fuel,capacity,length:sim.spec.length,k:sim.cas/Math.max(1,sim.tas)});for(const e of skyway.drain())skyEvent(e);if(gasOn!==!!skyway.job){gasOn=!gasOn;$('#fuel').classList.toggle('lit',gasOn)}}
+ if(skyway.live&&state==='air'){skyway.update(dt,{pos,vel:sim.vel,hdg:yaw,fwd:forward,right,up,grounded,busy:atc.busy,fuel:sim.fuel,capacity,length:sim.spec.length,tip:spec.probe,k:sim.cas/Math.max(1,sim.tas)});for(const e of skyway.drain())skyEvent(e);if(gasOn!==!!skyway.job){gasOn=!gasOn;$('#fuel').classList.toggle('lit',gasOn)}}
  if(lab.live&&state==='air'){lab.step(dt,{x:pos.x,z:pos.z,y:pos.y,tas:sim.tas,ias:sim.cas,mach:sim.mach,g:sim.nz,aoa:sim.alpha,yaw,vs:sim.vel.y,agl:sim.agl,grounded:sim.wow,throttle});while(lab.events.length)tested(lab.events.shift())}
  if(crisis.active&&state==='air')for(const e of crisis.step(dt,{grounded,agl,airborne,over:earth?pos.y-earth.base:agl,dist:earth?Math.hypot(pos.x-earth.x,pos.z-earth.z):0,engOn,gear:gearDown,fuel,speed}))mishap(e)
  if(boat.live&&state==='air')for(const e of boat.step(dt,{pos,vel:sim.vel,grounded,gear:gearDown&&gearFraction>.9,fuel,ride:sim.ride}))shipped(e)
@@ -796,7 +797,7 @@ const sorties=[
  {key:'academy',mode:1,name:'Academy',brief:'Five manoeuvres, taught properly.',opts:[['lesson','Lesson',lessons]]},
  {key:'trial',mode:2,name:'Time trial',brief:'Fourteen gates against the clock.'}
 ]
-const sheet={'LCH Prachand':['Twin-engine attack helicopter  ·  Tandem seat','Hovers where the jets fall out of the sky. Built for thin air.',0,0],'Su-30MKI':['Twin-engine air dominance  ·  Thrust vectoring','Big, loud, and bends the rules at low speed.',2.25,305],'Rafale':['Twin-engine omnirole  ·  Canard delta','Does everything. Knows it.',1.87,281],'Tejas Mk 1':['Single-engine light fighter  ·  Tailless delta','Small jet, sharp turn, short legs.',1.55,191],'Mirage 2000':['Single-engine interceptor  ·  Delta','Fast in a straight line. Lands fast too.',2.07,277]}
+const sheet={'LCH Prachand':['Twin-engine attack helicopter  ·  Tandem seat','Hovers where the jets fall out of the sky. Built for thin air.',0,0],'Su-30MKI':['Twin-engine air dominance  ·  Thrust vectoring','Big, loud, and bends the rules at low speed.',2.25,305],'Rafale':['Twin-engine omnirole  ·  Canard delta','Does everything. Knows it.',1.87,281],'Tejas Mk 1':['Single-engine light fighter  ·  Tailless delta','Small jet, sharp turn, short legs.',1.55,191],'Mirage 2000':['Single-engine interceptor  ·  Delta','Fast in a straight line. Lands fast too.',2.07,277],'MiG-29UPG':['Twin-engine air superiority  ·  Lifting body','Climbs like it is late for something.',2.3,340],'MiG-21 Bison':['Single-engine interceptor  ·  Tailed delta','Sixty years in service. Tiny wing, fast landing.',2.05,267],'Jaguar':['Twin-engine strike  ·  Shoulder wing','Happiest at treetop height. Wants a long runway.',1.57,165],'MiG-27':['Single-engine ground attack  ·  Swing wing','Bahadur. One big engine and a six-barrel gun.',1.79,187],'AMCA':['Twin-engine stealth  ·  Concept','Has not flown yet. These are brochure numbers.',2.16,357]}
 let pick=0,choice={start:0,cstart:0,lesson:0,foes:0,skill:0,setup:0,jet:0,fail:0,hfail:0,task:0,eng:0,load:0,wing:0,tvc:0,fbw:0},before=null
 const trial=()=>sortie().key==='test'?{eng:choice.eng||0,load:choice.load||0,wing:choice.wing||0,tvc:choice.tvc||0,fbw:choice.fbw||0}:null
 const books={},rigs={}
@@ -1140,7 +1141,7 @@ function start(){
  gForce=1;gear.visible=false;gearDown=false;grounded=false
  $('#more').hidden=mode!==0;$('#radio').hidden=mode!==0||!earth||!!earth.ship;$('#fuel').hidden=true;$('#fuel').classList.remove('lit');gasOn=false;shelf();$('#gear').hidden=mode!==0||heli;$('#flight').classList.toggle('heli',heli&&!mode);$('#plabel').textContent=heli&&!mode?'COL':'THR'
  if(mode===0)freeStart();else{fight.reset();crisis.reset();online=true;gearFraction=aoa=sideslip=0;stall=false;vs=0}
- if(mode===0&&earth&&!earth.ship&&!chosen.combat&&!chosen.crisis&&!chosen.mission&&!chosen.rig)skyway.begin({field:{x:earth.x,z:earth.z,angle:earth.angle,length:earth.length,base:earth.base},pos,hdg:yaw,jets:!heli,types:4});else skyway.reset()
+ if(mode===0&&earth&&!earth.ship&&!chosen.combat&&!chosen.crisis&&!chosen.mission&&!chosen.rig)skyway.begin({field:{x:earth.x,z:earth.z,angle:earth.angle,length:earth.length,base:earth.base},pos,hdg:yaw,jets:!heli,types:airframes.length});else skyway.reset()
  $('#fuel').hidden=!skyway.tanker||$('#radio').hidden;shelf()
  if(mode===0&&earth&&!earth.ship){const row=chosen.airport;atc.begin({name:chosen.call||(row?(row[3]||row[2]).split(/[,(\/]/)[0].trim():'Area'),runway:earth.ident,wind:{dir:270,kt:windSpeed*1.944},start:chosen.start,hasField:!!row,glide:sim.spec.glide,heli,quiet:!!chosen.combat&&chosen.start!=='ground'||chosen.start==='far'})}else comms.reset()
  if(mode===0&&earth&&earth.ship){atc.quit(chosen.start);boat.begin({ship:earth.ship,sim,spec:sim.spec,heli,start:chosen.start,circuit,wind:windSpeed})}

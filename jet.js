@@ -1,5 +1,6 @@
 import {nozzles} from './exhaust'
 import {mirage} from './mirage'
+import {mig29,mig21,jaguar,mig27,amca} from './src/models/squadron.js'
 import * as T from 'three'
 export function aircraft(){
  const jet=new T.Group(),steel=0x8292a5,light=0xb5c1c9,dark=0x384759,black=0x111929
@@ -76,12 +77,17 @@ export const types=[
  {name:'Su-30MKI',length:21.94,span:14.7,mass:25400,area:62,dry:151,ab:245,roll:2.5,maxG:9},
  {name:'Rafale',length:15.3,span:10.9,mass:14900,area:45.7,dry:99,ab:147,roll:3.6,maxG:9},
  {name:'Tejas Mk 1',length:13.2,span:8.2,mass:9600,area:38.4,dry:54,ab:85,roll:3.1,maxG:8},
- {name:'Mirage 2000',length:14.3,span:9.1,mass:10300,area:41,dry:64,ab:98,roll:3.35,maxG:9}
+ {name:'Mirage 2000',length:14.3,span:9.1,mass:10300,area:41,dry:64,ab:98,roll:3.35,maxG:9,probe:[.56,1.06,-5.42]},
+ {name:'MiG-29UPG',length:17.32,span:11.36,mass:14900,area:38.06,dry:100,ab:163,roll:3.3,maxG:9,make:mig29,legs:[.92,.62,-.2,0],eye:[0,.98,-4.55]},
+ {name:'MiG-21 Bison',length:14.7,span:7.15,mass:7550,area:23,dry:40,ab:70,roll:3,maxG:8,make:mig21,noProbe:true,legs:[.83,.56,0,.35],eye:[0,.95,-4]},
+ {name:'Jaguar',length:16.83,span:8.69,mass:10000,area:24.18,dry:49,ab:75,roll:2.4,maxG:8.6,make:jaguar,legs:[.72,.7,-.2,.3],eye:[0,.98,-4.35]},
+ {name:'MiG-27',length:17.08,span:11.55,mass:15300,area:36,dry:78,ab:113,roll:2.7,maxG:7,make:mig27,legs:[.79,.64,0,.4],eye:[0,.98,-4.65]},
+ {name:'AMCA',length:17.6,span:11.13,mass:17200,area:55,dry:116,ab:196,roll:3.5,maxG:9,make:amca,legs:[.89,.66,-.14,.3],eye:[0,1.02,-5.45]}
 ]
 export function build(index){
  const spec=types[index]
  {
- let {jet,flames}=index===3?mirage():aircraft()
+ let {jet,flames}=spec.make?spec.make():index===3?mirage():aircraft()
  if(index===1||index===2){
  const twin=index===1
  // Rebuild the aft body and delta planform around the common nose and canopy.
@@ -127,9 +133,10 @@ export function build(index){
  strut.position.y=-.8;leg.add(strut)
  let wheel=new T.Mesh(new T.CylinderGeometry(.44,.44,.32,24),new T.MeshStandardMaterial({color:0x101216}));wheel.rotation.z=Math.PI/2;wheel.position.y=-1.65;leg.add(wheel)
  let hub=new T.Mesh(new T.CylinderGeometry(.23,.23,.34,24),strut.material);hub.rotation.z=Math.PI/2;hub.position.y=-1.65;leg.add(hub);gear.add(leg)}
- if(index===3)gear.scale.setScalar(14.3/22.2)
+ if(spec.legs){gear.scale.set(spec.legs[0],spec.legs[1],spec.legs[1]);gear.position.set(0,spec.legs[2],spec.legs[3])}
+ else if(index===3)gear.scale.setScalar(14.3/22.2)
  gear.visible=false;jet.add(gear)
- if(index!==3)jet.scale.set(spec.span/(index?15:15.12),spec.length/22.2,spec.length/22.2)
+ if(index<3)jet.scale.set(spec.span/(index?15:15.12),spec.length/22.2,spec.length/22.2)
  jet.traverse(o=>{if(o.material?.isMeshStandardMaterial){o.material.metalness=.68;o.material.roughness=.26;o.material.envMapIntensity=1.14}})
  return {jet,flames,spec,gear,plumes:nozzles(jet,flames)}
  }

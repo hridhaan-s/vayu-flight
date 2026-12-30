@@ -74,6 +74,56 @@ const list = [
     sm: 0.03, cmde: 0.62, clda: 0.1, cndr: 0.065,
     cdBrake: 0.03,
     nose: [0, -1.604, -3.671], main: [1.082, -1.604, 0.812]
+  },
+  {
+    name: 'MiG-29UPG', length: 17.32, span: 11.36, area: 38.06, mac: 3.7, engines: 2, engArm: 0.9,
+    empty: 11200, payload: 700, fuelMax: 4300, fuelStart: 3000, glide: 9.4,
+    dry: 100.4, ab: 162.8, sfc: 21.8, sfcAb: 57, tr: 1.05, inlet: 0.045, abHot: 2.05,
+    cla: 4.3, cl0: 0.04, alphaStall: 34 * D, cd0: 0.0236, k: 0.125, wave: 1.24,
+    gMax: 9, alphaMax: 28 * D, rollMax: 250 * D,
+    sm: 0.035, cmde: 0.66, clda: 0.1, cndr: 0.072, cnb: 0.15, finFade: 0.6,
+    flapCl: 0.3, flapCd: 0.035, cdBrake: 0.05,
+    nose: [0, -1.744, -3.534], main: [1.546, -1.744, 0.781]
+  },
+  {
+    name: 'MiG-21 Bison', length: 14.7, span: 7.15, area: 23, mac: 4.0,
+    empty: 5500, payload: 350, fuelMax: 2200, fuelStart: 1700, glide: 7.2,
+    dry: 40.2, ab: 69.6, sfc: 27.2, sfcAb: 63, tr: 1.08, inlet: 0.04, abHot: 2.3,
+    cla: 2.85, alphaStall: 30 * D, cd0: 0.0232, k: 0.215, wave: 0.86,
+    gMax: 8, alphaMax: 24 * D, rollMax: 200 * D,
+    sm: 0.04, cmde: 0.58, clda: 0.09, cndr: 0.06,
+    flapCl: 0.2, flapCd: 0.03, cdBrake: 0.04,
+    nose: [0, -1.394, -2.842], main: [1.394, -1.394, 1.056]
+  },
+  {
+    name: 'Jaguar', length: 16.83, span: 8.69, area: 24.18, mac: 2.9, engines: 2, engArm: 0.42,
+    empty: 7000, payload: 600, fuelMax: 3340, fuelStart: 2400, glide: 9.0,
+    dry: 49.2, ab: 74.8, sfc: 22.9, sfcAb: 50, tr: 1.04, inlet: 0.09, abHot: 3.1,
+    cla: 3.9, cl0: 0.05, alphaStall: 24 * D, cd0: 0.0228, k: 0.145, wave: 1.15,
+    gMax: 8.6, alphaMax: 20 * D, rollMax: 150 * D,
+    sm: 0.045, cmde: 0.6, clda: 0.085, cndr: 0.07,
+    flapCl: 0.75, flapCd: 0.065, cdBrake: 0.045,
+    nose: [0, -1.943, -3.69], main: [1.21, -1.943, 1.182]
+  },
+  {
+    name: 'MiG-27', length: 17.08, span: 11.55, area: 36, mac: 3.3,
+    empty: 11900, payload: 600, fuelMax: 4400, fuelStart: 2800, glide: 9.0,
+    dry: 78.5, ab: 112.8, sfc: 26.6, sfcAb: 51, tr: 1.05, inlet: 0.07, abHot: 2.7,
+    cla: 3.7, cl0: 0.04, alphaStall: 26 * D, cd0: 0.0222, k: 0.125, wave: 0.98,
+    gMax: 7, alphaMax: 22 * D, rollMax: 180 * D,
+    sm: 0.045, cmde: 0.6, clda: 0.09, cndr: 0.07,
+    flapCl: 0.5, flapCd: 0.05, cdBrake: 0.045,
+    nose: [0, -1.594, -3.248], main: [1.327, -1.594, 1.206]
+  },
+  {
+    name: 'AMCA', length: 17.6, span: 11.13, area: 55, mac: 5.6, engines: 2, engArm: 0.6,
+    empty: 12000, payload: 700, fuelMax: 6500, fuelStart: 4500, glide: 10.4,
+    dry: 115.6, ab: 196, sfc: 23.8, sfcAb: 52.4, tr: 1.06, inlet: 0.06, abHot: 2.6,
+    cla: 3.5, cl0: 0.03, alphaStall: 36 * D, cd0: 0.0168, k: 0.16, wave: 0.95,
+    gMax: 9, alphaMax: 30 * D, rollMax: 260 * D,
+    sm: 0.03, cmde: 0.68, clda: 0.1, cndr: 0.07, cnb: 0.14,
+    cdBrake: 0.035,
+    nose: [0, -1.783, -3.462], main: [1.495, -1.783, 1.132]
   }
 ]
 
