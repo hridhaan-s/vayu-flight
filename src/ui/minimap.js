@@ -70,6 +70,8 @@ export function minimap() {
       c.save()
       c.translate(fx, fy)
       if (f.shot) { c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, 2.2, 0, 7); c.fill() }
+      else if (f.mark) { c.strokeStyle = '#ffbb55'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(0, -6); c.lineTo(6, 0); c.lineTo(0, 6); c.lineTo(-6, 0); c.closePath(); c.stroke() }
+      else if (f.friend) { c.rotate(f.hdg - d.yaw); c.fillStyle = '#e9edf2'; c.strokeStyle = 'rgba(3,12,20,.9)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -7.5); c.lineTo(-5.5, 6); c.lineTo(5.5, 6); c.closePath(); c.stroke(); c.fill() }
       else {
         c.rotate(f.hdg - d.yaw)
         c.fillStyle = '#ff5d3f'; c.strokeStyle = 'rgba(3,12,20,.9)'; c.lineWidth = 2

@@ -158,7 +158,7 @@ export function ordnance(world) {
         }
       }
       if (!gone && (i + tick) % 3 === 0 && ny < world.ground(nx, nz)) {
-        events.push({type: 'dust', x: nx, y: ny, z: nz})
+        events.push({type: 'dust', x: nx, y: ny, z: nz, by: owner[i]})
         gone = true
       }
       if (gone) drop(i)

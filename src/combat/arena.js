@@ -13,9 +13,10 @@ const atm = {}
 export function arena(o) {
   const ord = ordnance(o.world), fx = o.fx
   const me = {id: 0, pos: new Vector3(), vel: new Vector3(), quat: null, fwd: new Vector3(0, 0, -1), right: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), was: new Vector3(), alive: false, heat: 1, hull: [5, 1.6, 8], speed: 0}
-  const bandits = [], bodies = [me], out = [], cache = new Map(), pool = new Map()
+  const bandits = [], bodies = [me], out = [], cache = new Map(), pool = new Map(), guests = []
   const v0 = new Vector3(), v1 = new Vector3(), v2 = new Vector3(), los = new Vector3()
   const stats = {kills: 0, fired: 0, hits: 0, shots: 0, struck: 0, taken: 0, evaded: 0, time: 0}
+  let bombs = 0, spot = false
   let sim = null, spec = null, kit = null, rounds = 0, heaters = 0, weapon = 'GUN', armed = false, pull = false, gunT = 0, time = 0, active = false, free = false
   let lock = null, lockTime = 0, tone = 0, pinned = null, pinUntil = 0, side = 1, cleanAt = 0, floor = 0, cruise = 4000, smokeT = 0, gunOn = false, goal = null, robot = null
   const env = {ground: (x, z) => Math.max(floor, o.world.ground(x, z)), threats: ord.missiles, time: 0, gun: null, ir: null, rounds: 0, heaters: 0, flares: 0, hp: 100, cruise: 4000, fuel: 1, busy: false, buddy: null}
@@ -24,6 +25,9 @@ export function arena(o) {
     for (const b of bandits) { o.scene.remove(b.model.jet); b.model.used = false }
     bandits.length = 0
     bodies.length = 1
+    guests.length = 0
+    bombs = 0
+    spot = false
     ord.reset()
     fx.reset()
     out.length = 0
@@ -274,8 +278,9 @@ export function arena(o) {
         else {
           const b = bandits.find(x => x.body === e.body)
           if (b) { if (mine && e.kind === 'gun') stats.hits++; hurt(b, e.dmg, e.kind, mine) }
+          else { const g = guests.find(x => x.body === e.body); if (g) out.push({type: 'guest', guest: g, dmg: e.dmg, kind: e.kind, mine}) }
         }
-      } else if (e.type === 'dust') fx.dust(e.x, e.y, e.z)
+      } else if (e.type === 'dust') { fx.dust(e.x, e.y, e.z); if (spot && e.by === 0) out.push({type: 'dust', x: e.x, y: e.y, z: e.z}) }
       else if (e.type === 'burst') {
         fx.blast(v0.set(e.x, e.y, e.z), e.missile.vel, e.ground ? 0.8 : 0.45, e.ground)
         if (e.missile.target === me) { stats.evaded++; out.push({type: 'evaded', why: 'out'}) }
@@ -331,6 +336,9 @@ export function arena(o) {
           out.push({type: 'fox', locked: !!m.target, bandit: lock})
           if (heaters <= 0) weapon = 'GUN'
         } else out.push({type: 'empty', what: 'IR'})
+      } else if (weapon === 'BOMB') {
+        if (bombs > 0) { bombs--; out.push({type: 'pickle', left: bombs}); if (bombs <= 0) weapon = 'GUN' }
+        else out.push({type: 'empty', what: 'BOMB'})
       } else if (rounds <= 0 && !o.unlimited()) out.push({type: 'empty', what: 'GUN'})
     }
     pull = !!on
@@ -338,7 +346,10 @@ export function arena(o) {
 
   function cycle() {
     if (!active) return weapon
-    weapon = weapon === 'GUN' && heaters > 0 ? 'IR' : 'GUN'
+    const order = ['GUN']
+    if (heaters > 0) order.push('IR')
+    if (bombs > 0) order.push('BOMB')
+    weapon = order[(order.indexOf(weapon) + 1) % order.length]
     lock = null
     lockTime = 0
     return weapon
@@ -448,6 +459,11 @@ export function arena(o) {
   return {
     begin, range, reset, step, frame, trigger, cycle, next, contacts, threats, sight, reach, focus, auto, bandits, stats, me,
     lose() { me.alive = false; pull = false },
+    adopt(g) { guests.push(g); bodies.push(g.body) },
+    watch(on) { spot = !!on },
+    load(n) { bombs = n },
+    fire(body, gun, spread) { ord.shoot(body, gun, spread, 0) },
+    get bombs() { return bombs },
     quiet() { pull = false; if (gunOn) { gunOn = false; o.sound.gun(false) } if (tone) { tone = 0; o.sound.tone(0) } },
     arm(on) { armed = on ?? !armed; if (!armed) { pull = false; lock = null } return armed },
     get active() { return active }, get free() { return free }, get armed() { return armed }, get weapon() { return weapon }, get rounds() { return rounds }, get heaters() { return heaters }, get kit() { return kit }, get tone() { return tone }, get lock() { return lock }, get time() { return time }, get firing() { return gunOn },

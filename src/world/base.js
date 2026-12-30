@@ -78,12 +78,12 @@ void main() {
 }
 `
 
-const mat = (x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), new T.Vector3(sx, sy, sz))
-const box = (w, h, d) => new T.BoxGeometry(w, h, d)
-const tube = (top, bottom, h, n = 10, open = false, from = 0, sweep = Math.PI * 2, rows = 1) => new T.CylinderGeometry(top, bottom, h, n, rows, open, from, sweep)
+export const mat = (x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), new T.Vector3(sx, sy, sz))
+export const box = (w, h, d) => new T.BoxGeometry(w, h, d)
+export const tube = (top, bottom, h, n = 10, open = false, from = 0, sweep = Math.PI * 2, rows = 1) => new T.CylinderGeometry(top, bottom, h, n, rows, open, from, sweep)
 const rnd = (a, b = 0) => { const t = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return t - Math.floor(t) }
 
-function kit(high) {
+export function kit(high) {
   const pos = [], nor = [], tin = [], gnd = [], uvs = [], idx = []
   const frame = new T.Matrix4(), full = new T.Matrix4(), nm = new T.Matrix3(), v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), la = new T.Vector3(), lb = new T.Vector3(), lc = new T.Vector3()
   let ground = 0, count = 0
@@ -326,7 +326,7 @@ function tender() {
   return k.build()
 }
 
-function dish() {
+export function dish() {
   const k = kit(null), panel = tube(9, 9, 4.4, 8, true, -.55, 1.1, 4)
   panel.translate(0, 0, -8.6)
   k.put(panel, (t, n, c, l) => Math.floor((l.y + 2.2) / 1.1 + .001) & 1 ? 0xdcd9cf : 0xc94a1f, mat(0, 3.7, 0))
@@ -740,6 +740,9 @@ export function airbase(scene, land, glow, options = {}) {
 
   return {
     tick, hit, crew, dispose,
+    spawn(geo, x, z, yaw = 0) { const m = new T.Mesh(geo, solid); m.position.set(x, high(x, z), z); m.rotation.y = yaw; group.add(m); return m },
+    remove(m) { group.remove(m) },
+    high,
     warm(p) { const b = bases.get(p) || raise(p); return b.promise },
     get version() { return version },
     get bases() { return [...bases.values()] },

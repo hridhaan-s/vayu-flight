@@ -167,6 +167,15 @@ export function createHud(c) {
         if (p.hot && blink) txt('IN RANGE', p.x, p.y - r - 12 * size, 13, 'center', AMBER)
       }
     }
+    if (f.ccip) {
+      const p = f.ccip
+      c.setLineDash([6, 5]); seg(p.px, p.py, p.x, p.y); c.setLineDash([])
+      if (p.on) {
+        c.beginPath(); c.arc(p.x, p.y, 11 * size, 0, 7); c.stroke()
+        c.beginPath(); c.arc(p.x, p.y, 1.8, 0, 7); c.fill()
+        seg(p.x - 22 * size, p.y, p.x - 11 * size, p.y); seg(p.x + 11 * size, p.y, p.x + 22 * size, p.y)
+      } else txt('DIVE', p.x, p.y - 8 * size, 13, 'center', AMBER)
+    }
     if (f.ring) {
       const q = f.ring
       if (!q.state) { c.setLineDash([5, 7]); c.beginPath(); c.arc(q.x, q.y, 44 * size, 0, 7); c.stroke(); c.setLineDash([]) }
@@ -339,6 +348,12 @@ export function createHud(c) {
       alpha(Math.max(0, Math.min(1, d.cue.left * 3)))
       txt(d.cue.text, X, Y - view * .2, 22, 'center', d.cue.level > 2 ? RED : AMBER)
       alpha(1)
+    }
+    if (d.task && !d.report) {
+      const k = d.task, y = (w > 520 && full ? 97 : 60) * size
+      txt(k.text, X, y, 15, 'center', AMBER)
+      if (k.sub) txt(k.sub, X, y + 17 * size, 13, 'center', GREEN)
+      if (k.prog != null) bar(X - 70 * size, y + (k.sub ? 25 : 8) * size, 140 * size, k.prog, AMBER)
     }
     if (!d.small && full && !d.deck) systems(d)
     c.globalAlpha = 1
