@@ -8,6 +8,31 @@ const IMAGERY = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imag
 const ELEVATION = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'
 const RAD = Math.PI / 180
 const ROOT = 6, DEEP = 18, DEMZ = 12
+const ring = new Float32Array(49)
+
+function mend(data, z, y) {
+  const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + .5) / 2 ** z))), step = 40075000 * Math.cos(lat) / (256 * 2 ** z), steep = 2.9 * step, odd = 4 * step
+  let flag = null
+  for (let j = 0, k = 0; j < 256; j++) for (let i = 0; i < 256; i++, k++) {
+    const h = data[k]
+    if ((i < 255 && Math.abs(h - data[k + 1]) > steep) || (j < 255 && Math.abs(h - data[k + 256]) > steep)) (flag || (flag = [])).push(k)
+  }
+  if (!flag || flag.length > 600) return
+  const seen = new Uint8Array(65536), fix = []
+  for (const k of flag) {
+    const ci = k & 255, cj = k >> 8
+    for (let b = -2; b <= 3; b++) for (let a = -2; a <= 3; a++) {
+      const i = ci + a, j = cj + b
+      if (i < 0 || j < 0 || i > 255 || j > 255 || seen[j * 256 + i]) continue
+      seen[j * 256 + i] = 1
+      let n = 0
+      for (let v = Math.max(0, j - 3); v <= Math.min(255, j + 3); v++) for (let u = Math.max(0, i - 3); u <= Math.min(255, i + 3); u++) ring[n++] = data[v * 256 + u]
+      const mid = ring.subarray(0, n).sort()[n >> 1]
+      if (Math.abs(data[j * 256 + i] - mid) > odd) fix.push(j * 256 + i, mid)
+    }
+  }
+  for (let q = 0; q < fix.length; q += 2) data[fix[q]] = fix[q + 1]
+}
 const REACH = 420000
 const FRONT = 1.45, BACK = 0.62
 const BUDGET = 400
@@ -112,6 +137,7 @@ export function terrain(scene, spot, options = {}) {
     bmp.close()
     const px = pen.getImageData(0, 0, 256, 256).data, data = new Float32Array(65536)
     for (let k = 0; k < 65536; k++) data[k] = px[k * 4] * 256 + px[k * 4 + 1] + px[k * 4 + 2] / 256 - 32768
+    mend(data, e.z, e.y)
     e.data = data
     return e
   }
