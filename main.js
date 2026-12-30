@@ -404,7 +404,7 @@ function decktip(tap){
   const at=earth.ship.local(pos.x,pos.z,wash),rel=Math.cos(yaw-earth.ship.heading),low=aviation?'350 ft':'110 m',top=aviation?'600 ft':'180 m',pace=aviation?Math.round(onSpeed*1.944/5)*5+' kt':Math.round(onSpeed*3.6/10)*10+' km/h'
   if(rel<-.6&&at.x<-500)return at.z<650?'DOWNWIND  ·  '+top+'  ·  '+pace+'  ·  Gear down, flaps full  ·  The ship slides down your left side':'TURN LEFT NOW  ·  30° of bank  ·  Ease down to '+low
   if(rel>=-.6&&(rel<.9||b)&&at.z>300&&at.x<400)return 'Keep the turn coming  ·  Roll out behind the ship at '+low
-  if(rel>.5&&at.z<-150&&airborne>12)return 'Turn left, back down the port side  ·  Level at '+top+'  ·  Gear down, flaps full'
+  if(rel>.5&&at.z<-150&&airborne>12)return (speed>onSpeed*1.3?'Throttle back  ·  ':'')+'Turn left, back down the port side  ·  Level at '+top
  }
  if(boat.range<1500)return ''
  if(airborne>20)return 'Mother  ·  '+(boat.range/1000).toFixed(1)+' km  ·  Come back from astern  ·  Gear down, flaps full, about '+(aviation?'500 ft':'150 m')
