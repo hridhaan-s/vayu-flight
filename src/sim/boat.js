@@ -22,6 +22,7 @@ export function afloat(o) {
     pass = null
     trapped = null
     sim.tug = null
+    ship.cable(-1)
     stage = 'air'
     say('LSO', 'Bolter! Bolter! Bolter!', {panic: true, now: true})
     out.push({type: 'note', text: 'BOLTER  ·  FULL POWER  ·  GO AROUND', secs: 6})
@@ -59,6 +60,7 @@ export function afloat(o) {
       stage = final ? 'air' : heli ? 'pad' : 'spot'
       ship.shield(stage === 'spot')
       ship.lens(0)
+      ship.cable(-1)
       sim.tug = null
       if (stage === 'spot') say('FLYCO', CALL + ', Flyco. Wind over the deck ' + knots() + ' knots. Run them up when ready.')
       else if (stage === 'pad') say('FLYCO', CALL + ', Flyco. Wind over the deck ' + knots() + ' knots. Clear to lift.')
@@ -111,6 +113,7 @@ export function afloat(o) {
           else { const next = l.wires.findIndex(w => w > hookAt + .1); if (next < 0) bolter(out); else { hookAt = l.wires[next]; trapped.wire = next } }
         }
       } else if (stage === 'wire') {
+        ship.cable(trapped.wire, f.lx - l.dx * spec.length * .32, f.lz - l.dz * spec.length * .32)
         if (rel > 1.1) {
           const want = Math.max(0, trapped.v0 - trapped.a * (t - trapped.t0)), pull = sim.mass * clamp(trapped.a + 6 * (rel - want), 0, 70) * Math.min(1, (t - trapped.t0) / .2)
           sim.tug = tug.set(-rvx / rel * pull, 0, -rvz / rel * pull)

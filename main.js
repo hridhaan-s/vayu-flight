@@ -175,7 +175,7 @@ const air={
 const frames=[...airframes,...rotors],sims=planes.map((p,i)=>p.heli?new Rotorcraft(frames[i],air):new Aircraft(frames[i],air))
 let sim=sims[0],ias=0,note='',noteUntil=0,wreckAt=null,crashTime=0
 const war=combatFx(scene),blips=[],missilesIn=[],aimPoint=new V()
-let perch=0,tutor=true,briefed=false,endless=false,raid=false,tense=0,hull=100,hydr=false,doomAt=0,doomed=false,doomRoll=0,jolt=0,gunNode=null,seek=null,beepAt=0,smokeAt=0
+let perch=0,shipBriefed=false,tutor=true,briefed=false,endless=false,raid=false,tense=0,hull=100,hydr=false,doomAt=0,doomed=false,doomRoll=0,jolt=0,gunNode=null,seek=null,beepAt=0,smokeAt=0
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
@@ -276,7 +276,19 @@ function freeStart(){
   v=Math.sqrt(2*(p.empty+p.payload+p.fuelStart)*9.80665/(air0.rho*p.area*sim.lift(.175,.2,flaps/2,1)))
  }
  throttle=heli?(runway?0:final?.35:.5):runway?0:final?.34:far?far.throttle:combat?.95:.78
- sim.reset({x,z,y,heading:hdg,speed:v,gamma:final?-.05236:0,ground:runway,gear:gearDown,flaps:flaps/2,throttle,engine:online})
+ if(sea&&final&&!heli){
+  let lo=.04,hi=.62
+  for(let i=0;i<7;i++){
+   const th=(lo+hi)/2,c={...ctl,pitch:0,roll:0,yaw:0,throttle:[th,th],ab:[false,false],brake:0,airbrake:0,gear:true,flaps:flaps/2,parking:false,engine:[true,true],fbw:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
+   sim.reset({x,z,y:y+400,heading:hdg,speed:v,gamma:-.0548,ground:false,gear:true,flaps:flaps/2,throttle:th,engine:true})
+   const v0=sim.tas
+   for(let k=0;k<360;k++)sim.update(1/60,c)
+   if(sim.tas>v0)hi=th;else lo=th
+   sim.events.length=0
+  }
+  throttle=(lo+hi)/2
+ }
+ sim.reset({x,z,y,heading:hdg,speed:v,gamma:final?sea?-.0548:-.05236:0,ground:runway,gear:gearDown,flaps:flaps/2,throttle,engine:online})
  if(sea&&runway){sim.vel.set(sea.vx,0,sea.vz);sim.chock=!heli;if(heli){sim.drift=sea;sim.fx=sea.vx;sim.fz=sea.vz}}
  ctl.pitch=ctl.roll=ctl.yaw=0
  sync();follow.copy(rot);mapX=Infinity
@@ -339,7 +351,8 @@ function decktip(tap){
  if(note&&elapsed<noteUntil)return note
  const b=boat.lens
  if(b)return b.off?'WAVE OFF  ·  FULL POWER  ·  GO AROUND':!gearDown?'GEAR DOWN  ·  '+(coarse?'tap GEAR':'G'):(b.ball<-.55?'LOW  ·  ADD POWER':b.ball>.55?'HIGH  ·  EASE THE POWER':Math.abs(b.line)>.9?(b.line>0?'COME LEFT':'COME RIGHT'):'ON THE BALL')+'  ·  No flare  ·  Full power the moment you touch'
- if(airborne>20&&boat.range>1500)return 'Mother  ·  '+(boat.range/1000).toFixed(1)+' km  ·  Come back from astern  ·  Gear down, flaps full, about '+(aviation?'500 ft':'150 m')
+ if(boat.range<1500)return ''
+ if(airborne>20)return 'Mother  ·  '+(boat.range/1000).toFixed(1)+' km  ·  Come back from astern  ·  Gear down, flaps full, about '+(aviation?'500 ft':'150 m')
  return null
 }
 function happen(e){
@@ -707,6 +720,11 @@ function engage(back){
  const tap=coarse,fire=tap?'tap <i>FIRE</i>':'press <i>Enter</i>',swap=tap?'Tapping the weapon name':'<i>Tab</i>',flare=tap?'tap <i>FLARE</i>':'press <i>X</i>'
  modal('How to engage','<p class="steps"><b>1 · Find</b>The bandit wears an orange box. When it is off the screen an orange arrow points to it. Roll until the arrow points up, then pull back, and the box swings in front of you.</p><p class="steps"><b>2 · Missile</b>Works from about 5 km down to 400 m. Point your nose at the bandit. A growl means the missile can see it. When the growl turns into a steady tone and <i>SHOOT</i> flashes, '+fire+'. It locks best from behind, on the hot engines.</p><p class="steps"><b>3 · Gun</b>Works inside 800 m. '+swap+' switches between missile and gun. Put the dot of the gunsight on the bandit and '+(tap?'hold <i>FIRE</i>':'hold <i>Enter</i>')+' while <i>IN RANGE</i> shows.</p><p class="steps"><b>4 · Stay alive</b>When you hear <i>MISSILE</i>, '+flare+' for flares and turn hard. If a bandit sits behind you, roll on your side and pull.</p><p>The line at the bottom of the screen tells you the next move all the way through. First time? Choose <i>Drone</i> under They fly like. It flies gentle turns and never shoots back.</p>',[[back===launch?'Fly':'Back',back]])
 }
+function aboard(back){
+ const tap=coarse,burn=tap?'Push the throttle all the way up into afterburner':'Hold <i>Space</i> for full afterburner',last=[[back===launch?'Fly':'Back',back]]
+ if(planes[plane].heli){modal('Flying from the ship','<p class="steps"><b>1 · Lift</b>The ship is doing twenty knots into the wind. Raise the lever and lift off the circle. While you are close to the ship the hover hold follows the deck, so letting go keeps you over it.</p><p class="steps"><b>2 · Circuit</b>Fly away and come back from behind the ship. The orange diamond marks it. Once you leave its side the hover hold goes back to the sea, so keep flying.</p><p class="steps"><b>3 · Land</b>Come over the deck slowly, let go, and lower the lever a little at a time. Put the wheels on the circle. Stay clear of the island.</p>',last);return}
+ modal('How to fly from the ship','<p class="steps"><b>1 · Launch</b>'+burn+'. The chocks hold you until the engines reach full power, then drop. Keep it straight. The ramp throws you into the air: hold the nose about ten degrees up, let the speed build, then gear up.</p><p class="steps"><b>2 · Come back</b>Turn around and come in from behind the ship. The orange diamond marks it. Gear down, flaps full, about '+(aviation?'500 ft':'150 m')+' up.</p><p class="steps"><b>3 · Fly the ball</b>Close in, a lens appears on the HUD: an amber ball between two green bars. Ball above the bars, you are high: ease the power. Ball below, you are low: add power. A red ball is far too low. The amber tick under it shows where the centreline is: steer toward it. The deck is angled and the ship is moving, so keep correcting.</p><p class="steps"><b>4 · Trap</b>Do not flare. Fly it onto the deck and go to full power the moment you touch. A wire stops you, then throttle to idle. Miss all three and it is a bolter: stay at full power, fly off the end and come around again.</p><p>The landing safety officer talks you down and grades the pass. Aim for the second wire. First time? Choose <i>On approach</i> under Start.</p>',last)
+}
 function fightTip(tap){
  const thumb=coarse&&!tap,touch=tap||thumb,fire=touch?'TAP FIRE':'PRESS ENTER',swap=touch?'TAP THE WEAPON NAME':'TAB'
  if(fight.threats(missilesIn).some(t=>t.live&&t.range<6500))return 'MISSILE COMING AT YOU  ·  '+(touch?'TAP FLARE':'X FOR FLARES')+'  ·  TURN HARD'
@@ -748,6 +766,7 @@ function launch(){
  const s=sortie()
  if(s.soon){ding(220);return}
  if(duel()&&!briefed){briefed=true;try{if(!localStorage.vayuEngage){localStorage.vayuEngage=1;engage(launch);return}}catch{}}
+ if(s.key==='carrier'&&!shipBriefed){shipBriefed=true;try{if(!localStorage.vayuDeck){localStorage.vayuDeck=1;aboard(launch);return}}catch{}}
  mode=s.mode
  if(mode===0){
  const b=bases[base],row=ports.find(p=>p[0]===b[0]),combat=duel(),risk=plight(),far=risk&&crisis.plan(risk.kind,heli),job=tasking(),mods=trial()
@@ -781,7 +800,7 @@ function home(){
 function resume(){screen(seat.active?'eject':wreckAt?'crash':'air');try{speechSynthesis.resume()}catch{}}
 function pause(){
  screen('paused');try{speechSynthesis.pause()}catch{}
- modal('Flight paused','',[['Resume',resume],['Photo mode',photo],...(fight.active&&!fight.free&&!mode?[['How to engage',()=>engage(pause)]]:[]),['Controls',controls],['World map / Teleport',trip],['Simulator setup',()=>setup(pause)],['Time of day',()=>{cycle();pause()}],['Sound, radio and music',()=>mixer(pause)],['Restart',start],['Main menu',home]])
+ modal('Flight paused','',[['Resume',resume],['Photo mode',photo],...(fight.active&&!fight.free&&!mode?[['How to engage',()=>engage(pause)]]:[]),...(boat.live&&!mode?[['How to fly from the ship',()=>aboard(pause)]]:[]),['Controls',controls],['World map / Teleport',trip],['Simulator setup',()=>setup(pause)],['Time of day',()=>{cycle();pause()}],['Sound, radio and music',()=>mixer(pause)],['Restart',start],['Main menu',home]])
 }
 $('#pause').onclick=pause
 let shot=null

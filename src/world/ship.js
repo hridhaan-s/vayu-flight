@@ -175,7 +175,6 @@ export function carrier(scene, land, options = {}) {
   k.put(box(4.6, .2, .2), 0x35c46b, mat(-30.8, H + 1.5, 44.2), 1)
   for (let y = 1; y < 9; y++) k.put(box(.3, .7, .2), y % 2 ? 0xe8e6dc : RED, mat(LANE.x, H - .6 - y, 131.15), 1)
 
-  for (const w of LANE.wires) m.put(box(25.4, .1, .14), 0x121316, mat(LANE.x + LANE.dx * w, H + .06, LANE.z + LANE.dz * w, CANT))
   const along = (a, across = 0) => [LANE.x + LANE.dx * a + Math.cos(CANT) * across, LANE.z + LANE.dz * a - Math.sin(CANT) * across]
   const line = (a0, a1, across, wide, tone, lamp = 0) => { const p = along((a0 + a1) / 2, across); m.put(box(wide, .02, a1 - a0), tone, mat(p[0], H + .02, p[1], CANT), lamp) }
   line(2, LANE.length, 0, .7, WHITE)
@@ -209,6 +208,10 @@ export function carrier(scene, land, options = {}) {
   const bar = new T.Mesh(box(7.5, 2.2, .45), coat(land)), ball = new T.Mesh(box(.62, .36, .2), new T.MeshBasicMaterial({color: 0xffb02e})), blast = new T.Mesh(box(11, 3.6, .3), coat(land))
   const tint = (mesh, hex) => { const n = mesh.geometry.attributes.position.count, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) a.set([hex >> 16 & 255, hex >> 8 & 255, hex & 255, 0], i * 4); mesh.geometry.setAttribute('tint', new T.BufferAttribute(a, 4, true)) }
   tint(bar, 0x7e858a)
+  const steel = coat(land), strand = () => { const o = new T.Mesh(box(1, .1, .14), steel); tint(o, 0x121316); return o }
+  const wires = LANE.wires.map(w => { const o = strand(); o.scale.x = 25.4; o.position.set(LANE.x + LANE.dx * w, H + .06, LANE.z + LANE.dz * w); o.rotation.y = CANT; return o })
+  const ropes = [strand(), strand()]
+  ropes.forEach(o => { o.visible = false })
   tint(blast, 0x565b60)
   bar.position.set(27, H + 24.6, -14)
   ball.position.set(-30.8, H + 1.5, 44.75)
@@ -216,7 +219,7 @@ export function carrier(scene, land, options = {}) {
   blast.rotation.x = -.9
   blast.visible = false
   marks.renderOrder = 3
-  group.add(hull, plate, marks, wake, bar, ball, blast)
+  group.add(hull, plate, marks, wake, bar, ball, blast, ...wires, ...ropes)
   group.renderOrder = 2
   scene.add(group)
 
@@ -255,9 +258,20 @@ export function carrier(scene, land, options = {}) {
     },
     lens(v) { ball.position.y = H + 1.5 + Math.max(-1, Math.min(1, v)) * 1.15; ball.material.color.setHex(v < -.62 ? 0xff3b30 : 0xffb02e) },
     shield(on) { blast.visible = on },
+    cable(i, lx, lz) {
+      wires.forEach((o, k) => { o.visible = k !== i })
+      ropes.forEach((o, k) => {
+        o.visible = i >= 0
+        if (i < 0) return
+        const w = LANE.wires[i], side = k ? 12.7 : -12.7, ax = LANE.x + LANE.dx * w + Math.cos(CANT) * side, az = LANE.z + LANE.dz * w - Math.sin(CANT) * side, dx = lx - ax, dz = lz - az
+        o.position.set((ax + lx) / 2, H + .22, (az + lz) / 2)
+        o.rotation.y = Math.atan2(-dz, dx)
+        o.scale.x = Math.hypot(dx, dz)
+      })
+    },
     dispose() {
       scene.remove(group)
-      for (const o of [hull, plate, marks, wake, bar, ball, blast]) { o.geometry.dispose(); o.material.dispose() }
+      for (const o of [hull, plate, marks, wake, bar, ball, blast, ...wires, ...ropes]) { o.geometry.dispose(); o.material.dispose() }
     }
   }
   return self
