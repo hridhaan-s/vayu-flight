@@ -358,6 +358,9 @@ export function airbase(scene, land, glow, options = {}) {
   let version = 0, disposed = false, frame = 0, time = 0, shapes = null
   group.renderOrder = 2
   scene.add(group)
+  const lit = new T.Group()
+  lit.renderOrder = -4
+  group.add(lit)
 
   const hash = s => { let h = 7; for (const ch of String(s)) h = Math.imul(h, 31) + ch.charCodeAt(0) | 0; return Math.abs(h) }
 
@@ -518,7 +521,7 @@ export function airbase(scene, land, glow, options = {}) {
   }
 
   function construct(b) {
-    for (const m of b.meshes) { group.remove(m); m.geometry.dispose() }
+    for (const m of b.meshes) { m.removeFromParent(); m.geometry.dispose() }
     for (const m of b.movers) group.remove(m.mesh)
     b.meshes = []
     b.movers = []
@@ -607,9 +610,8 @@ export function airbase(scene, land, glow, options = {}) {
       const o = new T.Points(geo, glow)
       o.position.set(p.x, 0, p.z)
       o.frustumCulled = false
-      o.renderOrder = 4
       o.updateMatrixWorld()
-      group.add(o)
+      lit.add(o)
       b.meshes.push(o)
       return o
     }
@@ -621,7 +623,7 @@ export function airbase(scene, land, glow, options = {}) {
 
   function raze(b) {
     b.dead = true
-    for (const m of b.meshes) { group.remove(m); m.geometry.dispose() }
+    for (const m of b.meshes) { m.removeFromParent(); m.geometry.dispose() }
     for (const m of b.movers) group.remove(m.mesh)
     b.meshes = []
     b.movers = []

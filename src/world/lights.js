@@ -37,7 +37,7 @@ export function beacons(scene, land) {
   const group = new T.Group(), sets = new Map(), glare = {value: 1}, tall = {value: 700}
   const material = new T.ShaderMaterial({uniforms: {curve: land.shared.curve, glare, tall}, vertexShader: vertex, fragmentShader: fragment, transparent: true, blending: T.AdditiveBlending, depthWrite: false})
   let frame = 0, disposed = false
-  group.renderOrder = 4
+  group.renderOrder = -4
   scene.add(group)
 
   function build(p) {

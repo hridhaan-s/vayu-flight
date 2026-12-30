@@ -244,10 +244,15 @@ export function carrier(scene, land, options = {}) {
     one.setAttribute('slope', new T.Float32BufferAttribute([0], 1))
     spark = new T.Points(one, options.glow)
     lamps.frustumCulled = spark.frustumCulled = false
-    lamps.renderOrder = spark.renderOrder = 4
-    group.add(lamps, spark)
+    const lit = new T.Group()
+    lit.renderOrder = -4
+    lit.add(lamps, spark)
+    group.add(lit)
   }
-  group.add(hull, plate, marks, wake, bar, ball, blast, ...wires, ...ropes)
+  const under = new T.Group()
+  under.renderOrder = -5
+  under.add(wake)
+  group.add(hull, plate, marks, under, bar, ball, blast, ...wires, ...ropes)
   group.renderOrder = 2
   scene.add(group)
 
