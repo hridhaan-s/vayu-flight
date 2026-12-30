@@ -200,7 +200,7 @@ export function createHud(c) {
     pop()
     ink()
     if (d.hud === 1) return
-    const R = d.view * (d.pit ? .3 : .36)
+    const R = d.view * (d.pit ? .3 : d.deck ? .315 : .36)
     push(X, Y)
     for (const a of [-45, -30, -20, -10, 0, 10, 20, 30, 45]) {
       const s = Math.sin(a * RAD), k = Math.cos(a * RAD), long = (a % 30 === 0 || Math.abs(a) === 45 ? 10 : 6) * size
