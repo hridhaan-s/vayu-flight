@@ -111,7 +111,7 @@ function render(){
 }
 hangar(0);render()
 const dialog=$('dialog'),coach=$('#coach'),bases=[['VILH','Leh  ·  Ladakh',0,1],['VOGO','Goa  ·  Konkan coast',1,0],['VIJO','Jodhpur  ·  Thar desert',2,0],['VIAM','Ambala  ·  Haryana',2,0],['VIGR','Gwalior  ·  Madhya Pradesh',2,0],['VISR','Srinagar  ·  Kashmir',0,0],['VETZ','Tezpur  ·  Assam',1,0],['VAPO','Pune  ·  Maharashtra',1,0],['VIDP','New Delhi',2,0]],lessons=['High yo-yo','Low yo-yo','Aileron roll','Inside loop','Immelmann'],coarse=matchMedia('(pointer:coarse)').matches
-let base=0,lesson=0,view=0,sound=true,audio,gain,wind,updateAudio,keys={},sx=0,sy=0
+let base=0,lesson=0,view=0,sound=true,audio,gain,bus,mixTap,wind,updateAudio,keys={},sx=0,sy=0
 let pos=jet.position,rot=jet.quaternion
 let speed,throttle,pitch,bank,yaw,rollRate,pitchRate,elapsed,boost,gForce,agl,step,progress,startY,originHeading,assist=false,level=false,passed=0
 const forward=new V(),up=new V(),right=new V(),follow=new T.Quaternion(),clamp=T.MathUtils.clamp,damp=T.MathUtils.damp,pi=Math.PI,deg=180/pi
@@ -176,7 +176,7 @@ let tutor=true,briefed=false,endless=false,raid=false,tense=0,hull=100,hydr=fals
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
-window.vayu={spy:null,jukebox,get voices(){return voices},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
+window.vayu={spy:null,jukebox,get voices(){return voices},get mix(){return audio?{audio,...mixTap}:null},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
 function lighting(){
  env.configure(zone,day,night);reflections(scene,night);earth?.show(night);labels()
 }
@@ -364,7 +364,7 @@ function burst(cut,end,level,time,curve='lowpass'){
  let b=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain(),t=audio.currentTime
  b.buffer=wind.buffer;f.type=curve;f.frequency.setValueAtTime(cut,t);f.frequency.exponentialRampToValueAtTime(end,t+time*.6)
  g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.001,t+time)
- b.connect(f).connect(g).connect(audio.destination);b.start(t,Math.random()*2);b.stop(t+time+.05)
+ b.connect(f).connect(g).connect(bus);b.start(t,Math.random()*2);b.stop(t+time+.05)
 }
 const squeal=()=>burst(2600,1500,.5,.22,'bandpass')
 function gunSound(on,rate){
@@ -374,12 +374,12 @@ function gunSound(on,rate){
  src.buffer=wind.buffer;src.loop=true;band.type='bandpass';band.frequency.value=900;band.Q.value=.55
  lfo.type='square';lfo.frequency.value=rate;depth.gain.value=.5;chop.gain.value=.5;lfo.connect(depth).connect(chop.gain)
  saw.type='sawtooth';saw.frequency.value=rate;low.type='lowpass';low.frequency.value=480;body.gain.value=.55
- src.connect(band).connect(chop).connect(out);saw.connect(low).connect(body).connect(out);out.gain.value=.0001;out.gain.setTargetAtTime(.55,t,.008);out.connect(audio.destination)
+ src.connect(band).connect(chop).connect(out);saw.connect(low).connect(body).connect(out);out.gain.value=.0001;out.gain.setTargetAtTime(.55,t,.008);out.connect(bus)
  src.start(t,Math.random()*2);lfo.start();saw.start();gunNode={src,lfo,saw,out}
 }
 function seekTone(level){
  if(!audio)return
- if(!seek){const o=audio.createOscillator(),g=audio.createGain(),l=audio.createOscillator(),d=audio.createGain();g.gain.value=0;d.gain.value=0;l.frequency.value=13;l.connect(d).connect(g.gain);o.connect(g).connect(audio.destination);o.start();l.start();seek={o,g,d}}
+ if(!seek){const o=audio.createOscillator(),g=audio.createGain(),l=audio.createOscillator(),d=audio.createGain();g.gain.value=0;d.gain.value=0;l.frequency.value=13;l.connect(d).connect(g.gain);o.connect(g).connect(bus);o.start();l.start();seek={o,g,d}}
  const t=audio.currentTime,on=sound&&level
  seek.o.type=level===2?'square':'sawtooth';seek.o.frequency.setTargetAtTime(level===2?1180:210,t,.02)
  seek.d.gain.setTargetAtTime(on&&level===1?.011:0,t,.03);seek.g.gain.setTargetAtTime(on?(level===2?.014:.013):0,t,.03)
@@ -571,15 +571,18 @@ function setSound(){
 function engine(){
  if(!window.AudioContext)return
  if(audio){audio.resume();return}
- audio=new AudioContext();gain=audio.createGain();gain.gain.value=0;gain.connect(audio.destination)
- let buf=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),data=buf.getChannelData(0)
- for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+ audio=new AudioContext();gain=audio.createGain();gain.gain.value=0
+ {const shape=audio.createWaveShaper(),n=2049,curve=new Float32Array(n),lift=audio.createGain();bus=audio.createGain();bus.gain.value=1/2.4
+  for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*2.4,a=Math.abs(x);curve[i]=Math.sign(x)*(a<.62?a:.62+.34*Math.tanh((a-.62)/.34))}
+  shape.curve=curve;shape.oversample='2x';lift.gain.value=.9;bus.connect(shape).connect(lift).connect(audio.destination);gain.connect(bus);mixTap={bus,lift}}
+ let buf=audio.createBuffer(2,audio.sampleRate*3,audio.sampleRate),data=buf.getChannelData(0),wide=buf.getChannelData(1)
+ for(let i=0;i<data.length;i++){data[i]=Math.random()*2-1;wide[i]=.62*data[i]+.78*(Math.random()*2-1)}
  wind=audio.createBufferSource();wind.buffer=buf;wind.loop=true
  updateAudio=engineSound(audio,gain,wind);rotorAudio=rotorSound(audio,gain,wind);wind.start()
 }
 function ding(freq=670){
  if(!sound||!audio)return
- let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=freq;g.gain.value=.06;g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(audio.destination);o.start();o.stop(t+.3)
+ let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=freq;g.gain.value=.06;g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(bus);o.start();o.stop(t+.3)
 }
 const sorties=[
  {key:'free',mode:0,name:'Free flight',brief:'Any runway on Earth. No tasking, no excuses.',opts:[['start','Start',['Runway','Final','Airborne']]]},
@@ -1067,7 +1070,7 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
    else war.smoke(x,y,z,v.x*.15,v.y*.15,v.z*.15,{r:.9,grow:2.4,life:2.2,a:.3,shade:.95,drag:1.8,rise:0})
   }
   for(const e of sim.eng)if(e.fire&&e.out&&!doomed){e.burnt=(e.burnt||0)+dt;if(e.burnt>16){e.fire=false;e.burnt=0;note='FIRE OUT';noteUntil=elapsed+4}}
-  if(th&&elapsed>beepAt){beepAt=elapsed+clamp(th.tgo*.11,.11,.55);if(sound&&audio){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='square';o.frequency.value=1560;g.gain.value=.035;g.gain.setTargetAtTime(0,t+.05,.012);o.connect(g).connect(audio.destination);o.start();o.stop(t+.12)}}
+  if(th&&elapsed>beepAt){beepAt=elapsed+clamp(th.tgo*.11,.11,.55);if(sound&&audio){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='square';o.frequency.value=1560;g.gain.value=.035;g.gain.setTargetAtTime(0,t+.05,.012);o.connect(g).connect(bus);o.start();o.stop(t+.12)}}
   if(!fight.free&&earth){
    const f=fight.focus()
    let seenFoe=null
