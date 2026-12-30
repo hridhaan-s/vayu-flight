@@ -208,6 +208,8 @@ Game code in the root folder:
 - `src/ui/minimap.js`: the moving map, made of satellite tiles with nearby runways drawn on it.
 - `src/ui/radio.js`: tower and radar calls, other pilots on the radio, and the cockpit voice call-outs and warnings.
 - `src/ui/panel.js`: the instrument panel. Gauges, warning lamps, a stick, throttle levers, switches and knobs you can click or touch.
+- `src/world/base.js`: the airbase around each runway. Free flight → Start → Hangar (or Hangar start on the world map) adds a hollow hangar and a taxiway with a painted line to the runway.
+- `tools/taxi-check.mjs`: holds full nose-wheel steering in every jet at taxi speeds and fails if one tips over.
 - `src/ui/music.js`: the music. Live internet radio from Radio Paradise (main mix, rock, mellow, world, soul), plus one station that plays your own files. Song names come through `/radio/now`, which Vercel forwards to the station's public now-playing data.
 - `src/fx/crash.js`: crash fire, smoke and debris. Also tyre smoke, sparks and the dust a rotor blows up.
 - `src/fx/eject.js`: the ejection. Canopy, rocket seat, the pilot, the parachute and the landing.

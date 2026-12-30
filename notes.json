@@ -72,5 +72,7 @@
 {"id": 71, "text": "Fly somewhere: open ATC and pick another airfield, or open the map and tap Navigate here. You get a marker and a heading, and that base's tower takes over when you arrive. The map now shows airfields, landmarks and prohibited areas. Stray into one and radar will have words."},
 {"id": 72, "text": "You are not alone up there any more: airliners with contrails, a transport and a pair of fighters share the sky. Radar calls them out, ATC → Traffic information finds them, and they have something to say if you sit on their wing."},
 {"id": 73, "text": "New TANKER button (or press /). A tanker catches you up in about a minute, moves in front, plugs its basket onto your probe and fills you up. Just fly level and steady. Works in every jet that has a refuelling probe."},
-{"id": 74, "text": "Five more jets in the hangar: MiG-29UPG, MiG-21 Bison, Jaguar, MiG-27 and the AMCA concept. Each has its own model, flight numbers, gun and missiles. Bandits and parked aircraft use them too."}
+{"id": 74, "text": "Five more jets in the hangar: MiG-29UPG, MiG-21 Bison, Jaguar, MiG-27 and the AMCA concept. Each has its own model, flight numbers, gun and missiles. Bandits and parked aircraft use them too."},
+{"id": 75, "text": "New: Free flight → Start → Hangar. You begin parked inside a hangar with the brake on. Press P, tap W for a little power, steer with Q and E, and follow the yellow line out to the runway. The tower clears you when you get there. The world map has a Hangar start button too."},
+{"id": 76, "text": "Music is now real radio: main mix, rock, mellow, world and soul, streamed live from Radio Paradise, with the name of the song. Press ; to change station. Your own files still work."}
 ]
