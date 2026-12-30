@@ -2,13 +2,14 @@
 <link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css">
 <canvas id="world"></canvas><canvas id="hud"></canvas>
 <main>
-<header><strong>VAYU <span>Fighter flight simulator</span></strong><aside><button id="log">Log<i>book</i></button><button id="setup">Setup</button><button id="music" aria-label="Music station"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span></span></button><button id="sound" aria-label="Toggle audio"></button><button id="controls">Controls <kbd>?</kbd></button></aside></header>
+<header><strong>VAYU</strong><aside><button id="log">Log<i>book</i></button><button id="setup">Setup</button><button id="music" aria-label="Music station"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span></span></button><button id="sound" aria-label="Toggle audio"></button><button id="controls">Controls</button></aside></header>
 <section id="bay"><h3><span>Flying programme</span><span id="today"></span></h3><div id="strips"></div></section>
 <article id="plate"><div class="who"><div><h2 id="plane"></h2><p id="role"></p></div><button id="prev" aria-label="Previous aircraft">‹</button><button id="next" aria-label="Next aircraft">›</button></div><p id="quip"></p><dl id="stats"></dl></article>
+<nav id="hangar" aria-label="Aircraft"></nav>
 <footer><div class="location"><button id="region"><i>Base</i><span id="place"></span></button><button id="time"><i>Time</i><span></span></button><button id="weather"><i>Sky</i><span></span></button><button id="planner"><i>Anywhere</i><span>World map</span></button></div>
 <button id="fly"><span>Fly</span><svg viewBox="0 0 32 32"><path d="m6 5 10 11L6 27m10-22 10 11-10 11"/></svg></button></footer>
 <p class="fine">Fan-made. Not affiliated with the Indian Air Force.</p></main>
-<div id="flight" hidden><button id="pause">Ⅱ</button><button id="cam">CAM</button><button id="tele">MAP</button><button id="radio" hidden>ATC</button><button id="fuel" hidden title="Call a tanker ( / )">TANKER</button><button id="deck" hidden>PANEL</button><button id="more" aria-label="More controls">•••</button><div id="tray" hidden></div><div id="calls" hidden></div><button id="gear">GEAR</button><div id="cursor" hidden><span id="knob"></span></div>
+<div id="flight" hidden><nav id="bar"><button id="radio" hidden>ATC</button><button id="fuel" hidden title="Call a tanker ( / )">Tanker</button><button id="deck" hidden>Panel</button><button id="tele">Map</button><button id="cam">View</button><button id="more" aria-label="More controls">•••</button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></nav><div id="tray" hidden></div><div id="calls" hidden></div><button id="gear">GEAR</button><div id="cursor" hidden><span id="knob"></span></div>
 <button id="center" hidden>Reset view · Z</button>
 <div id="powerbar"><button id="burn" title="Toggle afterburner or hold Space">AB</button>
 <div id="rail"><input id="lever" type="range" aria-label="Manual throttle percentage" min="0" max="100" step="1" value="78"></div>

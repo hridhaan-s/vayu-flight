@@ -273,6 +273,28 @@ function caravan(k) {
 
 const SEG = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgecd', 'abc', 'abcdefg', 'abfgcd']
 
+const BAY = {R: 13.5, D: 36, H: .78, T: 1}
+
+function bay(k, seed, n) {
+  const {R, D, H, T: thick} = BAY, out = R + thick, wall = 0xa9a99c
+  k.put(vault(out, D, 20, 5), camo(seed), mat(0, 0, 0, 0, 0, 0, 1, H, 1))
+  k.put(vault(R, D, 20, 1), wall, mat(0, 0, 0, 0, 0, 0, 1, H, 1), .18)
+  for (const e of [1, -1]) k.put(new T.RingGeometry(R - .02, out + .02, 20, 1, 0, Math.PI), 0x8d8a76, mat(0, 0, e * D / 2, 0, 0, 0, 1, H, 1))
+  for (const e of [1, -1]) {
+    k.put(box(thick + .1, 3.2, D), 0x77735f, mat(e * (R + thick / 2), -1.3, 0))
+    k.put(box(.9, 9.4, 1.1), 0x565f4d, mat(e * (R + 9.8), 4.7, D / 2 + 1))
+    k.put(box(9, 9, .7), 0x5d674f, mat(e * (R + 5), 4.5, D / 2 + 1))
+    for (let i = 0; i < 4; i++) k.put(box(.25, 9, .95), 0x434b3b, mat(e * (R + 1.4 + i * 2.4), 4.5, D / 2 + 1))
+    for (let i = 0; i < 5; i++) k.put(box(.35, .16, 4.4), 0xf6f3e4, mat(e * 4.2, (R - .5) * H * Math.sqrt(1 - (4.2 / R) ** 2), -D / 2 + 4.5 + i * 6.75), 1)
+  }
+  for (let i = 0; i < 6; i++) k.put(tube(R - .02, R - .02, .5, 20, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), 0x868779, mat(0, 0, -D / 2 + 3 + i * 6, 0, 0, 0, .985, H * .985, 1), .18)
+  for (const [x, z, w, h, d, c] of [[-10.6, -9, 1.5, 1.2, 2.6, 0xb8892a], [-10.7, -4, 1.2, 1.7, 1.2, 0x8e2f27], [-10.6, 3, 1.4, .9, 3.4, 0x4d5a45], [10.7, -10, 1.3, 1.6, 2, 0x3d5268], [10.6, -5.6, 1.5, 1, 2.8, 0xb8892a], [10.8, 5, .9, 1.5, .9, 0x8e2f27]]) k.put(box(w, h, d), c, mat(x, h / 2 + .1, z), .18)
+  k.put(box(4.2, 2.2, .12), 0x23281f, mat(0, (R + thick) * H + 1.2, D / 2 - .4))
+  String(n).split('').forEach((ch, i, all) => digit(k, +ch, (i - (all.length - 1) / 2) * 1.2, (R + thick) * H + 1.2, D / 2 - .3, 1.3))
+  k.put(box(.3, 1.6, .3), 0x565f4d, mat(-1.6, (R + thick) * H - .1, D / 2 - .5))
+  k.put(box(.3, 1.6, .3), 0x565f4d, mat(1.6, (R + thick) * H - .1, D / 2 - .5))
+}
+
 function digit(k, d, x, y, z, s) {
   const w = .62 * s, h = 1.2 * s, t = .17 * s
   const bars = {a: [0, h / 2, 1], d: [0, -h / 2, 1], g: [0, 0, 1], f: [-w / 2, h / 4, 0], b: [w / 2, h / 4, 0], e: [-w / 2, -h / 4, 0], c: [w / 2, -h / 4, 0]}
@@ -439,9 +461,64 @@ export function airbase(scene, land, glow, options = {}) {
     return false
   }
 
-  function plan(p, k, site) {
+  function burrow(p, site) {
+    const want = options.den, s = p.strips[want.strip] || p.strips[0], L = s.len, end = want.end, dir = end ? -1 : 1
+    const nx = -s.uz, nz = s.ux, at = (t, c) => { const a = end ? L - t : t; return [s.ax + s.ux * a + nx * c, s.az + s.uz * a + nz * c] }
+    const e = L < 1200 ? 40 : 205, reach = s.half + 85
+    let best = null
+    for (const k of [1, -1]) for (const t of [360, 440, 300, 520, 600, 700, 820]) for (const c of [160, 185, 210]) {
+      if (t - e < 80 || t > L - 60) continue
+      const mid = at(t, k * (s.half + c)), knots = [mid, at(t, k * reach), at(e, k * reach), at(e, 0)]
+      let cost = (t - 360) * .02 + (c - 160) * .1
+      const spots = [[mid[0], mid[1], 24, 3]]
+      for (let i = 0; i < 3; i++) for (let f = 0; f < 1; f += .1) spots.push([knots[i][0] + (knots[i + 1][0] - knots[i][0]) * f, knots[i][1] + (knots[i + 1][1] - knots[i][1]) * f, 13, 1])
+      for (const [x, z, r, w] of spots) {
+        for (const q of site.blocks) if (Math.hypot(x - q[0], z - q[1]) < r + q[2]) cost += 40 * w
+        for (const q of site.wet) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && within(q.pts, x, z)) cost += 60 * w
+        if (land.surface(x, z) === 2) cost += 200 * w
+        for (const o of p.strips) if (o !== s) { const dx = x - o.ax, dz = z - o.az, al = dx * o.ux + dz * o.uz; if (al > -40 && al < o.len + 40 && Math.abs(dx * o.uz - dz * o.ux) < o.half + r + 10) cost += 60 * w }
+      }
+      const h = [[0, 0], [18, 0], [-18, 0], [0, 18], [0, -18]].map(q => high(mid[0] + q[0], mid[1] + q[1]))
+      cost += Math.max(0, Math.max(...h) - Math.min(...h) - .5) * 25
+      if (!best || cost < best.cost) best = {cost, k, t, c: s.half + c, knots, mid}
+    }
+    if (!best) return null
+    const {k, knots, mid} = best, fx = -k * nx, fz = -k * nz, route = [[mid[0] - fx * 24, mid[1] - fz * 24]], turn = 36
+    const run = (a, b) => { const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / 12)); for (let i = 1; i <= n; i++) route.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]) }
+    let from = route[0]
+    for (let i = 1; i < 3; i++) {
+      const c = knots[i], a = knots[i - 1], b = knots[i + 1], la = Math.hypot(a[0] - c[0], a[1] - c[1]), lb = Math.hypot(b[0] - c[0], b[1] - c[1])
+      const p0 = [c[0] + (a[0] - c[0]) / la * turn, c[1] + (a[1] - c[1]) / la * turn], p1 = [c[0] + (b[0] - c[0]) / lb * turn, c[1] + (b[1] - c[1]) / lb * turn], o = [p0[0] + p1[0] - c[0], p0[1] + p1[1] - c[1]]
+      run(from, p0)
+      for (let j = 1; j <= 12; j++) { const f = j / 12 * Math.PI / 2, ca = Math.cos(f), sa = Math.sin(f); route.push([o[0] + (p0[0] - o[0]) * ca + (p1[0] - o[0]) * sa, o[1] + (p0[1] - o[1]) * ca + (p1[1] - o[1]) * sa]) }
+      from = p1
+    }
+    run(from, knots[3])
+    const dist = [0]
+    for (let i = 1; i < route.length; i++) dist.push(dist[i - 1] + Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]))
+    const xs = route.map(q => q[0]), zs = route.map(q => q[1])
+    return {x: mid[0], z: mid[1], fx, fz, heading: Math.atan2(fx, -fz), yaw: Math.atan2(fx, fz), route, dist, length: dist[dist.length - 1], hold: dist[dist.length - 1] - s.half - 45, half: s.half, strip: s, box: [Math.min(...xs) - 14, Math.max(...xs) + 14, Math.min(...zs) - 14, Math.max(...zs) + 14]}
+  }
+
+  function near(den, x, z) {
+    const r = den.route
+    let best = Infinity, along = 0
+    for (let i = 1; i < r.length; i++) {
+      const ax = r[i][0] - r[i - 1][0], az = r[i][1] - r[i - 1][1], t = Math.max(0, Math.min(1, ((x - r[i - 1][0]) * ax + (z - r[i - 1][1]) * az) / (ax * ax + az * az || 1)))
+      const d = Math.hypot(x - r[i - 1][0] - ax * t, z - r[i - 1][1] - az * t)
+      if (d < best) { best = d; along = den.dist[i - 1] + (den.dist[i] - den.dist[i - 1]) * t }
+    }
+    return {off: best, along}
+  }
+
+  function paved(x, z) {
+    const b = land.home && bases.get(land.home), d = b && b.den
+    return !!d && x > d.box[0] && x < d.box[1] && z > d.box[2] && z < d.box[3] && near(d, x, z).off < 11.5
+  }
+
+  function plan(p, k, site, den) {
     const s = p.strips.reduce((a, b) => (b.paved ? b.len : b.len * .5) > (a.paved ? a.len : a.len * .5) ? b : a), L = s.len, half = s.half, mil = !!p.row[9], seed = hash(p.row[0])
-    const nx = -s.uz, nz = s.ux, items = [], pads = [], lost = [], taken = []
+    const nx = -s.uz, nz = s.ux, items = [], pads = [], lost = [], taken = den ? [{x: den.x, z: den.z, r: 26}, ...den.route.map(q => ({x: q[0], z: q[1], r: 11}))] : []
     const at = (a, c) => [s.ax + s.ux * a + nx * c, s.az + s.uz * a + nz * c]
     const face = Math.atan2(-k * nx, -k * nz), up = Math.atan2(s.ux, s.uz), down = Math.atan2(-s.ux, -s.uz)
     const far = c => k * (half + c)
@@ -493,6 +570,10 @@ export function airbase(scene, land, glow, options = {}) {
         place('mast', L * .93, far(290), face, 9)
       }
     }
+    if (den) {
+      for (let i = items.length - 1; i >= 0; i--) if (!items[i].r && near(den, items[i].x, items[i].z).off < (items[i].kind === 'jet' ? 24 : 14)) items.splice(i, 1)
+      items.push({kind: 'bay', x: den.x, z: den.z, yaw: den.yaw, r: 26, seed: seed + 70, n: 1 + seed % 9})
+    }
     let crowd = 0
     for (const q of site.blocks) {
       const dx = q[0] - s.ax, dz = q[1] - s.az, along = dx * s.ux + dz * s.uz, across = (dx * nx + dz * nz) * k
@@ -511,8 +592,9 @@ export function airbase(scene, land, glow, options = {}) {
       if (b.dead || disposed) return
       const site = await survey(p)
       if (b.dead || disposed) return
-      const one = plan(p, 1, site), two = plan(p, -1, site), pick = one.score < two.score || one.score === two.score && hash(p.row[0]) % 2 ? one : two
+      const den = options.den && p === land.home ? burrow(p, site) : null, one = plan(p, 1, site, den), two = plan(p, -1, site, den), pick = one.score < two.score || one.score === two.score && hash(p.row[0]) % 2 ? one : two
       b.plan = pick
+      b.den = den
       b.items = pick.items
       construct(b)
       b.ready = true
@@ -536,6 +618,7 @@ export function airbase(scene, land, glow, options = {}) {
       k.at(g)
       k.frame.copy(mat(it.x - p.x, 0, it.z - p.z, it.yaw))
       if (it.kind === 'shelter') shelter(k, it.seed)
+      else if (it.kind === 'bay') bay(k, it.seed, it.n)
       else if (it.kind === 'pen') { pen(k, it.seed); jets.push({x: it.x, z: it.z, yaw: it.yaw + Math.PI, g, type: it.type}) }
       else if (it.kind === 'hangar') { hangar(k, it.seed); light(still, it.x, g + 16.4, it.z, 1, .1, .08, 3.2) }
       else if (it.kind === 'tower') { tower(k); const c = Math.cos(it.yaw), sn = Math.sin(it.yaw); it.top = [it.x + sn * 7, g + 31.4, it.z + c * 7]; light(still, it.x + sn * 7 + c * 2.6, g + 38.2, it.z + c * 7 - sn * 2.6, 1, .1, .08, 3.6) }
@@ -581,6 +664,26 @@ export function airbase(scene, land, glow, options = {}) {
         d.slab([q(pad.a0 + 14, deep - w), q(pad.a1 - 14, deep - w), q(pad.a1 - 14, deep + w), q(pad.a0 + 14, deep + w)], 0xc7a02a, 1, .08)
         for (let a = pad.a0; a <= pad.a1 + .1; a += 26) for (const c of [plan.k > 0 ? c1 : c0]) { const w2 = world(a, c); light(still, w2[0], high(w2[0], w2[1]) + .35, w2[1], .16, .32, 1, 1.5) }
       }
+    }
+    if (b.den) {
+      const den = b.den, r = den.route, side = r.map((q, i) => { const a = r[Math.max(0, i - 1)], c = r[Math.min(r.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [-(c[1] - a[1]) / l, (c[0] - a[0]) / l] })
+      const q = (i, o) => { const x = r[i][0] + side[i][0] * o, z = r[i][1] + side[i][1] * o; return [x - p.x, z - p.z, den.dist[i], o, x, z] }
+      const last = r.findIndex((w, i) => den.dist[i] > den.length - den.half - 1), stop = last < 0 ? r.length - 1 : last
+      const ribbon = (o0, o1, hex, paint, lift, to) => { for (let i = 1; i <= to; i++) d.slab([q(i - 1, o0), q(i, o0), q(i, o1), q(i - 1, o1)], hex, paint, lift) }
+      ribbon(-11, 0, 0x85847f, 0, .05, stop)
+      ribbon(0, 11, 0x85847f, 0, .05, stop)
+      ribbon(-.2, .2, 0xd9a91f, 1, .09, r.length - 1)
+      ribbon(-10.6, -10.35, 0xd9a91f, 1, .09, stop - 1)
+      ribbon(10.35, 10.6, 0xd9a91f, 1, .09, stop - 1)
+      const e = r[r.length - 1], f = r[r.length - 2], l = Math.hypot(e[0] - f[0], e[1] - f[1]), ux = (e[0] - f[0]) / l, uz = (e[1] - f[1]) / l
+      const bar = (back, w, o0, o1) => d.slab([[back, o0], [back - w, o0], [back - w, o1], [back, o1]].map(([a, o]) => { const x = e[0] - ux * a - uz * o, z = e[1] - uz * a + ux * o; return [x - p.x, z - p.z, a, o, x, z] }), 0xe0b024, 1, .1)
+      const hold = den.length - den.hold
+      bar(hold + 1.6, .35, -10.3, 10.3)
+      bar(hold + .8, .35, -10.3, 10.3)
+      for (let o = -10.2; o < 10; o += 2) { bar(hold, .35, o, o + 1); bar(hold - .8, .35, o, o + 1) }
+      let next = 60
+      for (let i = 1; i < stop; i++) if (den.dist[i] > next) { next += 24; for (const o of [-12, 12]) { const w = q(i, o); light(still, w[4], high(w[4], w[5]) + .4, w[5], .16, .32, 1, 1.6) } }
+      for (const o of [-12.5, 12.5]) { const x = e[0] - ux * hold - uz * o, z = e[1] - uz * hold + ux * o; light(still, x, high(x, z) + .7, z, 1, .7, .1, 2.4) }
     }
     if (k.size) {
       const m = new T.Mesh(k.build(), solid)
@@ -705,6 +808,15 @@ export function airbase(scene, land, glow, options = {}) {
       if (!b.ready || Math.abs(x - b.p.x) > 6000 || Math.abs(z - b.p.z) > 6000) continue
       for (const it of b.items) {
         if (it.gone) continue
+        if (it.kind === 'bay') {
+          const dx = x - it.x, dz = z - it.z, c = Math.cos(it.yaw), s = Math.sin(it.yaw), lx = Math.abs(dx * c - dz * s), lz = dx * s + dz * c
+          if (y < it.g + 11.5 && y > it.g - 3 && lx < BAY.R + 10.5) {
+            const roof = lx < BAY.R + 1 ? (BAY.R + 1) * BAY.H * Math.sqrt(1 - (lx / (BAY.R + 1)) ** 2) : 0
+            if (Math.abs(lz) < BAY.D / 2 && y < it.g + roof + .6 && (lx > 7 || y > it.g + 6.5)) return 'the hangar'
+            if (lz > BAY.D / 2 && lz < BAY.D / 2 + 2 && lx > 8.5 && y < it.g + 9.6) return 'the hangar door'
+          }
+          continue
+        }
         const box = SOLID[it.kind]
         if (!box) continue
         const dx = x - it.x, dz = z - it.z
@@ -749,7 +861,9 @@ export function airbase(scene, land, glow, options = {}) {
   }
 
   return {
-    tick, hit, crew, dispose,
+    tick, hit, crew, dispose, paved,
+    get den() { const b = land.home && bases.get(land.home); return b && b.den || null },
+    lane(x, z) { const b = land.home && bases.get(land.home); return b && b.den ? near(b.den, x, z) : null },
     spawn(geo, x, z, yaw = 0) { const m = new T.Mesh(geo, solid); m.position.set(x, high(x, z), z); m.rotation.y = yaw; group.add(m); return m },
     remove(m) { group.remove(m) },
     high,

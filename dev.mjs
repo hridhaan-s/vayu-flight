@@ -89,6 +89,10 @@ createServer((req, res) => {
     res.end(existsSync(notes) ? readFileSync(notes) : '[]')
     return
   }
+  if (/^\/radio\/now\?chan=\d{1,3}$/.test(req.url)) {
+    fetch('https://api.radioparadise.com/api/now_playing' + req.url.slice(10), {signal: AbortSignal.timeout(6000)}).then(r => r.text()).then(t => { res.setHeader('Content-Type', 'application/json'); res.end(t) }).catch(() => { res.writeHead(502); res.end() })
+    return
+  }
   if (req.url === '/voice.pack' && existsSync(pack)) {
     res.setHeader('Content-Type', 'application/octet-stream')
     res.end(readFileSync(pack))
