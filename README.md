@@ -28,6 +28,8 @@ The modes:
 | Academy | Five lessons on made-up terrain |
 | Time trial | Fourteen gates against the clock on made-up terrain |
 
+Every sortie in the real simulator is written up in the Logbook (top of the home screen): hours, flights, landings, deck traps, kills and losses, with your recent flights underneath. It is kept in the browser on your own device and nowhere else.
+
 Free flight starts you on the runway. Hold Space for full power and steer with Q and E. Pull back with the Down arrow when you hear or see `ROTATE`, the call to lift the nose. Press G to raise the landing gear (the wheels) once you are climbing.
 
 | Key | What it does |

@@ -386,7 +386,7 @@ function dynamics(dt,a,p,r){
 }
 function afloatMark(){const b=earth.ship,a=b.world(0,131,{}),c=b.world(0,-131,{});return {code:'MOTHER',home:true,x:b.x-pos.x,z:b.z-pos.z,strips:[[a.x-pos.x,a.z-pos.z,c.x-pos.x,c.z-pos.z]]}}
 function shipped(e){
- if(e.type==='note'){note=e.text;noteUntil=elapsed+e.secs;ding(e.text.startsWith('CHOCKS')?880:300)}
+ if(e.type==='note'){if(e.text.startsWith('BOLTER')&&entry){journal.bolters++;entry.r='Bolter';logKeep()}note=e.text;noteUntil=elapsed+e.secs;ding(e.text.startsWith('CHOCKS')?880:300)}
  else if(e.type==='trap'){jolt=1.3;squeal()}
  else if(e.type==='card'){report=boat.report();reportAt=elapsed;ding(880)}
 }
@@ -560,7 +560,7 @@ function clash(e){
  const th=fight.threats(missilesIn).find(t=>t.live)
  if(e.type==='dust'||e.type==='guest'||e.type==='pickle'){ops.event(e,{pos,vel:sim.vel,up});if(e.type==='pickle'){note='BOMB AWAY  ·  '+e.left+' LEFT';noteUntil=elapsed+2;burst(240,90,1.2,.25)}return}
  if(e.type==='hurt'){struck(e);ops.hurt(e.dmg*.5)}
- else if(e.type==='splash'){const what=chosen.combat&&!chosen.combat.skill?'DRONE':'BANDIT';note=e.mine?'SPLASH  ·  '+what+' DOWN':what+' DOWN';noteUntil=elapsed+4;if(e.mine)ding(880)}
+ else if(e.type==='splash'){if(e.mine&&entry){journal.kills++;entry.k++;entry.r=entry.k+(entry.k>1?' kills':' kill');logKeep()}const what=chosen.combat&&!chosen.combat.skill?'DRONE':'BANDIT';note=e.mine?'SPLASH  ·  '+what+' DOWN':what+' DOWN';noteUntil=elapsed+4;if(e.mine)ding(880)}
  else if(e.type==='clean'){report=tally();reportAt=elapsed}
  else if(e.type==='collide'){if(state==='air')wreck('Mid-air collision')}
  else if(e.type==='fox'&&!e.locked){note='NO LOCK  ·  MISSILE IS UNGUIDED';noteUntil=elapsed+3}
@@ -582,6 +582,7 @@ function warView(dt){
  fight.frame(dt,renderer.domElement.width,renderer.domElement.height,renderer.getPixelRatio(),renderer.domElement.height/Math.tan(cam.fov*pi/360),night?.3:day?1:.8)
 }
 function wreck(reason,water){
+ if(entry&&state==='air'){journal.lost++;entry.r=reason;logKeep()}
  state='crash';input.stop();wreckAt=pos.clone();crashTime=0;fight.lose();fight.quiet();boat.down(reason==='Ramp strike'?'ramp':'crash',{pos})
  boom.fireball(pos,mode?forward.clone().multiplyScalar(speed):sim.vel,water,Math.max(0,height(pos.x,pos.z)),{dim:night?.28:day?1:.8,ground:height})
  jet.visible=false;shadow.visible=false;trails.forEach(o=>o.visible=false)
@@ -806,6 +807,7 @@ function controls(){
  modal('Flight controls','<p>Steer and climb <b>Left drag toward sky</b><br>Free look / Reset <b>Right drag / Z</b><br>Zoom <b>Shift + wheel</b><br>Set throttle <b>Lever / wheel / 0–9</b><br>Fire or drop / Next weapon <b>Enter / Tab</b><br>Master arm / Next target <b>Y / `</b><br>Flares <b>X</b><br>Eject <b>Backspace twice</b><br>Pitch up / down <b>↓ / ↑</b><br>Roll left / right <b>A / D or ← / →</b><br>Rudder <b>Q / E</b><br>Throttle <b>W / S</b><br>Afterburner <b>Hold Space, or W at 100%</b><br>Air brake <b>Hold B</b><br>Level flight <b>L</b><br>Camera <b>C</b><br>Engine start / stop <b>I</b><br>Parking brake (ground) <b>P</b><br>Gear / Cycle flaps <b>G / F</b><br>Wheel brake <b>B</b><br>Altitude hold <b>H</b><br>Map / Teleport <b>M</b><br>Overhead view <b>V</b><br>Time of day <b>T</b><br>Clouds <b>O</b><br>Radio channel <b>J</b><br>Music station / Next track <b>; / \'</b><br>HUD / Cockpit panel <b>U / N</b><br>Restart <b>R</b><br>Pause <b>Esc / P</b></p><p>Bank to turn. Pull back to tighten the turn. In the helicopter hold W / S to climb and descend (let go and it holds its height), the arrows fly it, Q / E turn it and L brings it to a hover. On touch, drag the left stick and hold +, − or AB for power.</p>',[['Back',()=>{if(state==='paused')pause()}],['Roll assist  ·  '+(assist?'On':'Off'),()=>{assist=!assist;controls()}]])
 }
 $('#controls').onclick=controls
+$('#log').onclick=logbook
 $('#sound').onclick=()=>{sound=!sound;labels();if(sound){engine();ding()}}
 $('#music').onclick=()=>{tunes.set(tunes.station+1,1);if(!sound)sound=true;engine();save();labels()}
 $('#region').onclick=()=>modal('Choose air base','<p>The sortie starts here. Use World map for any airport on Earth.</p>',bases.map((b,i)=>[b[1],()=>{base=i;zone=b[2];env.configure(zone,day,night);labels();keep()}]))
@@ -849,11 +851,46 @@ function screen(s){
  fight.quiet()
  state=s;input.stop();pilot={x:0,y:0};keys={};sx=sy=padX=padY=padR=0;deck.drop();drawer(false);$('#after').hidden=true;$('#stick div').style.transform='';$('main').hidden=s!=='home';$('#flight').hidden=s==='home'||s==='photo';$('#photo').hidden=s!=='photo';setSound()
 }
+const blank=()=>({v:1,secs:0,flights:0,landings:0,best:0,traps:0,trapBest:0,bolters:0,kills:0,ejects:0,lost:0,types:{},rows:[]})
+let journal=blank(),entry=null,entryKept=false,entryIn=0,noted=null
+try{const m=JSON.parse(localStorage.vayuLog||'null');if(m&&m.v===1)journal={...journal,...m}}catch{}
+function logSave(){try{localStorage.vayuLog=JSON.stringify(journal)}catch{}}
+function logOpen(){
+ entry=mode===0?{d:Date.now(),a:frames[plane].name,m:sortie().name,p:earth?earth.ship?'Arabian Sea':String(chosen&&chosen.name||'').split('·')[0].trim().slice(0,28):'Training range',s:0,r:'',k:0}:null
+ entryKept=false;entryIn=0;noted=null
+}
+function logKeep(){
+ if(!entry||!(entry.s>=20||entry.r))return
+ if(!entryKept){entryKept=true;journal.flights++;journal.rows.unshift(entry);journal.rows.length=Math.min(journal.rows.length,40)}
+ const more=entry.s-entryIn
+ entryIn=entry.s;journal.secs+=more;journal.types[entry.a]=(journal.types[entry.a]||0)+more
+ logSave()
+}
+function logReport(r){
+ if(!entry||r.mid||!r.grade)return
+ const t=r.title||''
+ if(t.startsWith('ARRESTED')){journal.traps++;journal.trapBest=Math.max(journal.trapBest,r.score||0)}
+ else if(t.startsWith('LANDING')){journal.landings++;journal.best=Math.max(journal.best,r.score||0)}
+ entry.r=r.grade+(r.score!=null?'  ·  '+r.score:'')
+ logKeep()
+}
+function logbook(){
+ const hm=v=>{const m=Math.round(v/60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')},ms=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0'),safe=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))
+ const tile=(name,value,extra)=>'<div><small>'+name+'</small><b>'+value+'</b>'+(extra?'<i>'+extra+'</i>':'')+'</div>'
+ const day=d=>new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}).toUpperCase()
+ const types=Object.entries(journal.types).sort((a,b)=>b[1]-a[1]).map(([n,v])=>safe(n)+'  '+hm(v)).join('  ·  ')
+ const rows=journal.rows.slice(0,12).map(r=>'<li><b>'+day(r.d)+'  ·  '+safe(r.a)+'  ·  '+safe(r.m)+(r.p?'  ·  '+safe(r.p):'')+'</b><span>'+safe(r.r||'Flight')+'</span><em>'+ms(r.s)+'</em></li>').join('')
+ const wipe=()=>modal('Clear the logbook?','<p>Every hour and entry kept on this device will be erased.</p>',[['Keep it',logbook],['Erase',()=>{journal=blank();if(entry){entry.s=0;entryIn=0;entryKept=false}logSave();logbook()}]])
+ modal('Logbook',journal.flights?'<div class="tiles">'+tile('Hours',hm(journal.secs))+tile('Flights',journal.flights)+tile('Landings',journal.landings,journal.best?'best '+journal.best:'')+tile('Deck traps',journal.traps,journal.trapBest?'best '+journal.trapBest:journal.bolters?journal.bolters+(journal.bolters>1?' bolters':' bolter'):'')+tile('Kills',journal.kills)+tile('Losses',journal.lost,journal.ejects?journal.ejects+(journal.ejects>1?' ejections':' ejection'):'')+'</div><p class="types">'+types+'</p><ol class="log">'+rows+'</ol>':'<p>Nothing logged yet. Every sortie in the real simulator is written up here: hours, landings, deck traps and kills. It is kept on this device only.</p>',[['Close',()=>{}],...(journal.flights?[['Clear logbook',wipe]]:[])])
+}
+addEventListener('pagehide',logKeep)
 function home(){
+ logKeep();entry=null
  fight.reset();crisis.reset();ops.reset();lab.stop();$('#card').hidden=true;{const st=frames[plane];if(sim.spec!==st){sim.spec=st;sim.build()}}if(before){({day,night,weather}=before);before=null;lighting()}sentinel.stop();env.corridor(false);fireworks.reset();boom.reset();seat.reset();ghost=null;shadow.visible=false;earth?.dispose();earth=null;env.earth(null);gear.visible=false;$('#credits').textContent='';screen('home');jet.visible=true;gates.visible=false;cam.up.set(0,1,0);ctx.clearRect(0,0,w,h);trails.forEach(o=>o.visible=false);comms.reset()
 }
 function resume(){screen(seat.active?'eject':wreckAt?'crash':'air');try{speechSynthesis.resume()}catch{}}
 function pause(){
+ logKeep()
  screen('paused');try{speechSynthesis.pause()}catch{}
  modal('Flight paused','',[['Resume',resume],['Photo mode',photo],...(fight.active&&!fight.free&&!mode?[['How to engage',()=>engage(pause)]]:[]),...(boat.live&&!mode?[['How to fly from the ship',()=>aboard(pause)]]:[]),['Controls',controls],['World map / Teleport',trip],['Simulator setup',()=>setup(pause)],['Time of day',()=>{cycle();pause()}],['Sound, radio and music',()=>mixer(pause)],['Restart',start],['Main menu',home]])
 }
@@ -919,6 +956,7 @@ const trails=[-1,1].map(s=>{
  g.setAttribute('position',new T.BufferAttribute(a,3));g.setAttribute('color',new T.Float32BufferAttribute(c,4))
  let o=new T.Line(g,new T.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false}));o.frustumCulled=false;scene.add(o);return o})
 function start(){
+ logKeep();logOpen()
  earth?.crew(0)
  engine();wreckAt=null;seat.reset();ghost=null;screen('air');view=0;input.reset();deck.reset();$('#flight').classList.remove('down','done')
  env.corridor(!mode&&!earth&&zone===0)
@@ -945,6 +983,7 @@ function eject(){
  if(elapsed-ejectAt>=3){ejectAt=elapsed;note='EJECT ARMED  ·  PULL AGAIN TO GO';noteUntil=elapsed+3;ding(880);return}
  const glass=[];jet.traverse(o=>{if(o.isMesh&&o.material.isMeshPhysicalMaterial)glass.push(o)})
  punchOut={kmh:ias*3.6,agl,sink:-vs,bank:Math.abs(bank)*deg,flat:up.y,ground:grounded}
+ if(entry){journal.ejects++;journal.lost++;entry.r='Ejected';logKeep()}
  jet.visible=true
  seat.fire({pos,quat:rot,vel:sim.vel,forward,offset:new V(0,spec.length*.086-.72,-spec.length*.222+.12),glass})
  ghost={down:false,roll:(Math.random()<.5?-1:1)*(.1+Math.random()*.16),az:yaw-1.15,spin:0,far:0,d:Math.min(19,cam.position.distanceTo(pos))}
@@ -1245,6 +1284,8 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
  warView(dt)
  {const on=fight.active&&fight.armed&&!mode&&coarse,a=$('#arms');if(a.hidden===on)a.hidden=!on;if(on){const t=fight.weapon==='GUN'?'GUN '+(endless?'∞':fight.rounds):fight.weapon==='BOMB'?'BOMB ×'+fight.bombs:fight.kit.ir.name+' ×'+fight.heaters,b=$('#wpn'),g=$('#tgt'),many=fight.left<2;if(b.textContent!==t)b.textContent=t;if(g.hidden!==many)g.hidden=many}}
  if(!grounded)airborne+=dt
+ if(entry&&!grounded&&state==='air')entry.s+=dt
+ if(report&&report!==noted){noted=report;logReport(report)}
  if(landing&&!grounded&&airborne>3){landing=null;report=null}
  if(landing&&!report&&grounded&&speed<1.5){landing.roll=Math.hypot(pos.x-landing.x,pos.z-landing.z);if(crisis.live&&!crisis.over){report=rescue();crisis.finish();ding(880);earth?.crew(2,pos.x,pos.z)}else{report=debrief();if(ops.live)report=ops.report(report);else if(lab.live)report=lab.report({...report,hull});if(report.belly)earth?.crew(2,pos.x,pos.z)}reportAt=elapsed;if(!report.mid)atc.landed(report);if(boat.live)boat.landed(report.score)}
  if(report&&report.done&&elapsed-reportAt>3&&$('#after').hidden){$('#after').hidden=false;$('#flight').classList.add('done')}

@@ -156,3 +156,16 @@ main>footer{position:absolute;left:28px;right:28px;bottom:30px;display:flex;alig
 @media(pointer:coarse) and (orientation:portrait){#tray{top:146px}}
 #flight.heli #burn{display:none}#flight.heli #rail{position:relative}#flight.heli #rail:after{content:'';position:absolute;left:2px;right:2px;top:50%;height:2px;background:#ff9f3a;pointer-events:none}
 #photo{position:fixed;inset:0;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}#photo:active{cursor:grabbing}#photo nav{position:absolute;top:14px;right:16px;display:flex;gap:8px}#photo button{height:36px;padding:0 14px;font:14px C;letter-spacing:.045em;background:#04101a8c;border-color:#ffffff3d}#photo button:hover{background:#0c203acc;border-color:#fff}#photo #snap{color:#ffab62;border-color:#ffab6270}#photo p{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);margin:0;padding:8px 16px;border-radius:5px;background:#05172bb8;font-size:13px;color:#d3dfef;white-space:nowrap;pointer-events:none;transition:opacity .6s}#photo.quiet p{opacity:0}
+#log i{font-style:normal}
+@media(max-width:520px){#log i{display:none}}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.tiles div{border:1px solid #ffffff24;border-radius:8px;padding:9px 11px 8px;min-width:0}
+.tiles small{display:block;font:11px C;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.tiles b{display:block;font:30px H;line-height:1.1;color:var(--ivory)}
+.tiles i{display:block;font:normal 12px C;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);min-height:14px}
+.types{font:13px C;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+.log{list-style:none;margin:0 0 16px;padding:0}
+.log li{display:grid;grid-template-columns:1fr auto;gap:1px 12px;padding:8px 0;border-top:1px solid #ffffff1c}
+.log b{grid-column:1/3;font:11px C;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);float:none}
+.log em{font:normal 15px C;color:var(--mute)}
+#log{gap:0}
