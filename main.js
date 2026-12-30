@@ -194,7 +194,7 @@ let perch=0,shipBriefed=false,circuit=false,onSpeed=83,seaTrim=new Map,tutor=tru
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
-window.vayu={spy:null,tunes,get skyway(){return skyway},get atc(){return atc},get bound(){return bound},get zones(){return zones},get tower(){return towerState},set warp(v){warp=v},get voices(){return voices},get mix(){return audio?{audio,...mixTap}:null},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get boat(){return boat},set burble(v){burble=v},set wind(v){windSpeed=v},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
+window.vayu={spy:null,get skyway(){return skyway},get atc(){return atc},get bound(){return bound},get zones(){return zones},get tower(){return towerState},set warp(v){warp=v},get voices(){return voices},get mix(){return audio?{audio,...mixTap}:null},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get boat(){return boat},set burble(v){burble=v},set wind(v){windSpeed=v},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
 function lighting(){
  env.configure(zone,day,night);reflections(scene,night);earth?.show(night);labels()
 }
@@ -351,6 +351,18 @@ function zoneWatch(){
   }else if(z.state&&z.state!==2&&d>z.r+15000)z.state=0
  }
 }
+let taxi=null
+function taxiTip(tap){
+ const d=taxi.den,at=earth.yard.lane(pos.x,pos.z),left=d.hold-at.along,across=Math.abs(earth.across(pos.x,pos.z)),along=earth.along(pos.x,pos.z)
+ const straight=forward.x*Math.sin(earth.angle)-forward.z*Math.cos(earth.angle)
+ if(!grounded||across<earth.width/2&&along>-60&&Math.abs(straight)>.95){taxi=null;return''}
+ if(left<12)taxi.near=true
+ const slow=tap?'BRAKE':coarse?'tap BRK':'hold B',go=tap?'A little throttle, the rudder bar steers':coarse?'Slide THR up a little, the stick steers':'Tap W for a little power  ·  Q / E steer'
+ if(speed>8.5)return'Too fast for the taxiway  ·  '+(tap?'Hold BRAKE':coarse?'Tap BRK':'Hold B to brake')
+ if(left<-4)return'RWY '+earth.ident+' is yours  ·  Turn '+(d.turn||(d.turn=d.fx*Math.cos(earth.angle)+d.fz*Math.sin(earth.angle)>0?'left':'right'))+' and line up on the centre line'
+ if(at.off>14)return'Off the taxiway  ·  Steer back to the yellow line'
+ return go+'  ·  Follow the yellow line, '+Math.max(10,Math.round(left/10)*10)+' m to RWY '+earth.ident
+}
 function freeStart(){
  {const want=earth&&chosen&&chosen.rig?fitted(plane,chosen.rig):frames[plane];if(sim.spec!==want){sim.spec=want;sim.build()}}
  const runway=chosen?.start==='ground'&&!!earth,final=!!earth&&chosen.start==='final',p=sim.spec,combat=earth&&chosen.combat||null,risk=earth&&chosen.crisis||null,job=earth&&chosen.mission&&MISSIONS.find(m=>m.key===chosen.mission)||null,far=earth&&chosen.start==='far'?(risk?risk.plan:chosen.far):null
@@ -364,6 +376,9 @@ function freeStart(){
  raid=false
  boat.reset()
  if(heli)v=final?45:55
+ const den=runway&&chosen.hangar&&earth.yard.den||null
+ taxi=den&&!heli?{den,told:false}:null
+ if(den){const out=heli?40:3;x=den.x+den.fx*out;z=den.z+den.fz*out;hdg=den.heading;parking=true}
  const sea=earth&&earth.ship||null,loop=!!sea&&final&&!heli&&!!chosen.circuit
  if(sea){
   sea.place(0,0,Math.PI*1.5,10.3)
@@ -745,6 +760,7 @@ function advice(){
  else if(grounded&&parking)msg=tap?'Parking brake set  ·  Flick PARK down to release':coarse?'Parking brake set  ·  Tap •••, then PARK BRK OFF':'Parking brake set  ·  P to release'
  else if(note&&elapsed<noteUntil)msg=note
  else if(grounded&&touchdown&&elapsed<noteUntil)msg=touchdown+(tap?'  ·  Hold BRAKE':coarse?'  ·  Tap BRK':'  ·  Hold B to brake')
+ else if(taxi&&(tip=taxiTip(tap)))msg=tip
  else if(grounded&&report)msg=tap?'Throttles up to go again  ·  RESET to restart':coarse?'':'Space  go again  ·  R  restart  ·  M  map'
  else if(grounded&&speed<4)msg=(tap?'Push both throttles up into A/B  ·  Rudder bar steers':coarse?'Slide THR to the top, tap AB  ·  The stick steers':'Hold Space for full power  ·  Q / E steer')+'  ·  Rotate at '+(marks?Math.round(marks.vr*(aviation?1.94384:3.6))+(aviation?' kt':' km/h'):'VR')
  else if(grounded)msg=''
@@ -788,7 +804,7 @@ function ding(freq=670){
  let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=freq;g.gain.value=.06;g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(bus);o.start();o.stop(t+.3)
 }
 const sorties=[
- {key:'free',mode:0,name:'Free flight',brief:'Any runway on Earth. No tasking, no excuses.',opts:[['start','Start',['Runway','Final','Airborne']]]},
+ {key:'free',mode:0,name:'Free flight',brief:'Any runway on Earth. No tasking, no excuses.',opts:[['start','Start',['Runway','Final','Airborne','Hangar']]]},
  {key:'dogfight',mode:0,name:'Dogfight',brief:()=>choice.skill?'Gun and heat-seekers against bandits that shoot back.':'A practice drone that flies gentle turns and never shoots back. Learn to find it, lock it and fire.',opts:[['foes','Bandits',['One','Two','Three']],['skill','They fly like',['Drone','Rookie','Veteran','Ace']],['setup','Start',['Head-on','On their six','On your six']]]},
  {key:'scramble',mode:0,name:'Scramble',brief:'Raid inbound, forty kilometres out. You are still on the runway.',opts:[['foes','Bandits',['One','Two','Three']],['skill','They fly like',['Drone','Rookie','Veteran','Ace']],['jet','Your jet',['Engines running','Cold']]]},
  {key:'emergency',mode:0,name:'Emergency',brief:()=>planes[plane].heli?'Something breaks at the worst moment, and there is no ejection seat. Fly it all the way down.':'Something breaks at the worst moment. Bring it home.',opts:()=>[planes[plane].heli?['hfail','What breaks',ROTARY.map(f=>f.name)]:['fail','What breaks',FAILURES.map(f=>f.name)]]},
@@ -941,7 +957,7 @@ function launch(){
  mode=s.mode
  if(mode===0){
  const b=bases[base],row=ports.find(p=>p[0]===b[0]),combat=duel(),risk=plight(),far=risk&&crisis.plan(risk.kind,heli),job=tasking(),mods=trial()
- if(row){depart({lat:row[5],lon:row[6],name:b[1],call:b[1].split('·')[0].trim(),airport:row,start:job?job.start:combat?(combat.setup===3?'ground':'over'):risk?(far.ground?'ground':'far'):mods?'ground':['ground','final','over'][choice.start]||'ground',strip:0,end:choice.start===1&&!combat&&!risk&&!job&&!mods||risk&&!far.ground?1-b[3]:b[3],combat,crisis:risk?{...risk,plan:far}:null,mission:job?job.key:null,far:job?job.far:null,rig:mods});return}
+ if(row){depart({lat:row[5],lon:row[6],name:b[1],call:b[1].split('·')[0].trim(),airport:row,start:job?job.start:combat?(combat.setup===3?'ground':'over'):risk?(far.ground?'ground':'far'):mods?'ground':['ground','final','over'][choice.start]||'ground',hangar:sortie().key==='free'&&choice.start===3,strip:0,end:choice.start===1&&!combat&&!risk&&!job&&!mods||risk&&!far.ground?1-b[3]:b[3],combat,crisis:risk?{...risk,plan:far}:null,mission:job?job.key:null,far:job?job.far:null,rig:mods});return}
  }
  if(mode===1)lesson=choice.lesson||0
  start()
@@ -1163,7 +1179,7 @@ function start(){
  if(mode===0)freeStart();else{fight.reset();crisis.reset();online=true;gearFraction=aoa=sideslip=0;stall=false;vs=0}
  if(mode===0&&earth&&!earth.ship&&!chosen.combat&&!chosen.crisis&&!chosen.mission&&!chosen.rig)skyway.begin({field:{x:earth.x,z:earth.z,angle:earth.angle,length:earth.length,base:earth.base},pos,hdg:yaw,jets:!heli,types:airframes.length});else skyway.reset()
  $('#fuel').hidden=!skyway.tanker||$('#radio').hidden;shelf()
- if(mode===0&&earth&&!earth.ship){const row=chosen.airport;atc.begin({name:chosen.call||(row?(row[3]||row[2]).split(/[,(\/]/)[0].trim():'Area'),runway:earth.ident,wind:{dir:270,kt:windSpeed*1.944},start:chosen.start,hasField:!!row,glide:sim.spec.glide,heli,quiet:!!chosen.combat&&chosen.start!=='ground'||chosen.start==='far'})}else comms.reset()
+ if(mode===0&&earth&&!earth.ship){const row=chosen.airport;atc.begin({name:chosen.call||(row?(row[3]||row[2]).split(/[,(\/]/)[0].trim():'Area'),runway:earth.ident,wind:{dir:270,kt:windSpeed*1.944},start:chosen.start,taxi:taxi?()=>!!(taxi===null||taxi.near):null,hasField:!!row,glide:sim.spec.glide,heli,quiet:!!chosen.combat&&chosen.start!=='ground'||chosen.start==='far'})}else comms.reset()
  if(mode===0&&earth&&earth.ship){atc.quit(chosen.start);boat.begin({ship:earth.ship,sim,spec:sim.spec,heli,start:chosen.start,circuit,wind:windSpeed})}
  if(mode===0&&earth&&chosen.combat&&fight.bandits.length){const b=fight.bandits[0].sim.pos;sentinel.begin({count:chosen.combat.count,setup:chosen.combat.setup,drone:!chosen.combat.skill,range:b.distanceTo(pos),bearing:Math.atan2(b.x-pos.x,-(b.z-pos.z))*deg})}else sentinel.stop()
  forward.set(0,0,-1).applyQuaternion(rot);up.set(0,1,0).applyQuaternion(rot);right.set(1,0,0).applyQuaternion(rot)

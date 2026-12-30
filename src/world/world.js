@@ -11,7 +11,7 @@ export function world(scene, spot, options) {
   let lat = spot.lat, lon = spot.lon
   if (pick) { lat = spot.end ? pick[4] : pick[1]; lon = spot.end ? pick[5] : pick[2] }
   const land = terrain(scene, {lat, lon, airport: row}, options)
-  const town = city(scene, land, options), lamps = beacons(scene, land), sky = clouds(scene, land), yard = airbase(scene, land, lamps.material, options)
+  const town = city(scene, land, options), lamps = beacons(scene, land), sky = clouds(scene, land), yard = airbase(scene, land, lamps.material, {...options, den: spot.hangar && row ? {strip: spot.strip || 0, end: spot.end ? 1 : 0} : null})
   const shade = shadows(scene, land, {get stats() { const s = town.stats; s.version += yard.version * 4096; return s }}, town.reach)
   const boat = spot.ship ? carrier(scene, land, {...options, glow: lamps.material}) : null
   let sin = 0, cos = 1
@@ -21,7 +21,7 @@ export function world(scene, spot, options) {
     along: (x, z) => (x - self.x) * sin - (z - self.z) * cos,
     across: (x, z) => (x - self.x) * cos + (z - self.z) * sin,
     height: boat ? (x, z) => { const d = boat.deck(x, z); return d === null ? land.height(x, z) : d } : land.height,
-    kind: boat ? (x, z) => boat.deck(x, z) === null ? land.surface(x, z) : 0 : land.surface,
+    kind: boat ? (x, z) => boat.deck(x, z) === null ? land.surface(x, z) : 0 : (x, z) => yard.paved(x, z) ? 0 : land.surface(x, z),
     ship: boat,
     tick(cam, focus, speed, clear, dt) { land.tick(cam, focus, speed); town.tick(cam, focus, dt); yard.tick(cam, dt); sky.tick(cam, clear, dt); lamps.tick(cam, options.renderer ? options.renderer.domElement.height : 768, 1 - sky.inside); if (boat) boat.tick(dt) },
     sky,
@@ -52,8 +52,13 @@ export function world(scene, spot, options) {
         await land.home.promise
         self.aim(land.home, spot.strip || 0, spot.end ? 1 : 0)
       }
-      const x = self.x - sin * distance + cos * side, z = self.z + cos * distance + sin * side
-      await land.prepare({x, z, ground})
+      let x = self.x - sin * distance + cos * side, z = self.z + cos * distance + sin * side, heading = 0
+      if (spot.hangar && land.home) {
+        await land.prepare({x, z})
+        await Promise.race([yard.warm(land.home), new Promise(r => setTimeout(r, 12000))])
+        if (yard.den) { x = yard.den.x; z = yard.den.z; heading = yard.den.heading }
+      }
+      await land.prepare({x, z, ground, heading})
       sky.place(land.height(self.x, self.z), options.cover ? options.cover() : 1)
       await town.warm(x, z)
       if (land.home) await Promise.race([yard.warm(land.home), new Promise(r => setTimeout(r, 2500))])

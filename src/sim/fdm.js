@@ -418,7 +418,8 @@ export class Aircraft {
     nrm.set(-gx / (2 * e), 1, -gz / (2 * e)).normalize()
     ow.copy(this.omega).applyQuaternion(q)
     const brake = c.parking ? 1 : clamp(c.brake, 0, 1) * this.fail.brakes
-    const steer = -c.yaw * clamp(0.62 * (1 - speed / 38), 0.045, 0.62) * this.fail.steer
+    const base = s.main[2] - s.nose[2], grip = 0.42 * G * s.main[0] / -s.main[1] * -s.nose[2] / base, tame = Math.atan(base * grip / Math.max(speed * speed, 1))
+    const steer = -c.yaw * Math.min(clamp(0.62 * (1 - speed / 38), 0.045, 0.62), tame) * this.fail.steer
     const active = this.gearPos > 0.92, stuck = this.fail.jam && this.fail.jam.leg != null ? this.wheels[this.fail.jam.leg] : null
 
     for (const w of this.wheels) {

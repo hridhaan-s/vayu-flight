@@ -273,7 +273,11 @@ export function controller(set) {
       set.tx('CONTROL', CALL + ', Control, radar contact. No traffic to affect, the area is yours.')
       return
     }
-    if (field.start === 'ground') {
+    if (field.start === 'ground' && field.taxi) {
+      phase = 'taxi'
+      set.tx((field.name + ' GROUND').toUpperCase(), CALL + ', ' + field.name + ' Ground. Taxi to the holding point, RWY ' + field.runway + '. Follow the yellow line. QNH 1013.')
+      me('Taxi to the holding point RWY ' + field.runway + ', ' + CALL + '.')
+    } else if (field.start === 'ground') {
       phase = 'lineup'
       set.tx(twr(), CALL + ', ' + field.name + ' Tower. ' + cap(wind()) + ', QNH 1013. RWY ' + field.runway + ', cleared for take-off.')
       me('Cleared for take-off RWY ' + field.runway + ', ' + CALL + '.')
@@ -596,6 +600,12 @@ export function controller(set) {
       setTimeout(() => { said.dive = 0 }, 40000)
       set.tx(twr(), CALL + ', pull up! PULL UP!', 'tower', {panic: true, now: true, pitch: 1.36, rate: 1.34})
     }
+    if (phase === 'taxi' && !s.grounded) phase = 'lineup'
+    if (phase === 'taxi' && field.taxi()) {
+      phase = 'lineup'
+      set.tx(twr(), CALL + ', ' + field.name + ' Tower. ' + cap(wind()) + '. RWY ' + field.runway + ', line up, cleared for take-off.')
+      me('Lining up, cleared for take-off RWY ' + field.runway + ', ' + CALL + '.')
+    }
     if (phase === 'lineup' && !s.grounded && s.agl > 45) {
       phase = 'departure'
       clock = 0
@@ -632,7 +642,7 @@ export function controller(set) {
       if (s.dist > 14000 && closing < 0) { phase = 'area'; far = 30000 }
     }
     if (phase === 'emergency' && crisis && !s.grounded && !s.lost) guide(s)
-    if (phase !== 'lineup' && phase !== 'emergency' && !s.grounded && !set.busy && clock > gap && !s.tense && !vec) {
+    if (phase !== 'taxi' && phase !== 'lineup' && phase !== 'emergency' && !s.grounded && !set.busy && clock > gap && !s.tense && !vec) {
       clock = 0
       gap = 55 + Math.random() * 70
       chatter()

@@ -12,7 +12,7 @@ export function picker(dialog,previous,go,cancel,here){
  dialog.innerHTML=`<div class="row"><h2>Flight planner</h2><button id="close">×</button></div>
  <form class="row"><input placeholder="City, airport code or latitude, longitude" aria-label="Search location"><button>Search</button></form>
  <div id="choices"></div><div id="chart"></div>
- <div id="readout"></div>${here?'<button id="nav">Navigate here  ·  keep flying</button>':''}<div class="row"><button id="rwy" hidden></button><button id="over">Fly over</button><button id="final">Final approach</button><button id="ground">Runway start</button></div>
+ <div id="readout"></div>${here?'<button id="nav">Navigate here  ·  keep flying</button>':''}<div class="row"><button id="rwy" hidden></button><button id="over">Fly over</button><button id="final">Final approach</button><button id="ground">Runway start</button><button id="shed">Hangar start</button></div>
  <small>Tap the map to drop a pin. Search uses Open-Meteo / GeoNames. Tiles use Esri and Mapzen. Map data © OpenStreetMap via OpenFreeMap. Airport data by OurAirports. Selected locations stay out of your saved game.</small>`
  dialog.showModal()
  const q=s=>dialog.querySelector(s),map=L.map(q('#chart'),{zoomControl:true,attributionControl:true}).setView([22,79],4)
@@ -57,13 +57,14 @@ export function picker(dialog,previous,go,cancel,here){
  if(!airport){pin=L.circleMarker([lat,lon],{color:'white',fillColor:'#ff8217',fillOpacity:1,radius:8,weight:3,interactive:false}).addTo(map);q('#readout').textContent=name+'   ·   '+lat.toFixed(5)+', '+lon.toFixed(5)+leg(lat,lon)}
  if(here){path?.remove();path=L.polyline([[here.lat,here.lon],[lat,lon]],{color:'#ffa438',weight:2,dashArray:'6 7',interactive:false}).addTo(map)}
  mark()
- q('#ground').hidden=q('#final').hidden=!airport
+ q('#ground').hidden=q('#final').hidden=q('#shed').hidden=!airport
  }
  function clean(){request?.abort();map.remove();dialog.className='';dialog.oncancel=old;dialog.close()}
  let old=dialog.oncancel
  dialog.oncancel=e=>{e.preventDefault();clean();cancel()}
  q('#close').onclick=()=>{clean();cancel()}
  for(let id of ['over','final','ground'])q('#'+id).onclick=()=>{clean();go({...spot,start:id})}
+ q('#shed').onclick=()=>{clean();go({...spot,start:'ground',hangar:true})}
  if(here)q('#nav').onclick=()=>{clean();go({...spot,start:'nav'})}
  q('#rwy').onclick=()=>{pick=(pick+1)%ends(spot.airport).length;mark()}
  map.on('click',e=>{let p=e.latlng.wrap();set(p.lat,p.lng,'Map pin')})
