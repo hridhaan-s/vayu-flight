@@ -9,7 +9,9 @@ export function spoken(text) {
     .replace(/\bQNH\b/g, 'Q N H')
     .replace(/\bTWR\b/g, 'tower')
     .replace(/\bSAR\b/g, 'search and rescue')
+    .replace(/(\d+)\s?km\/h\b/g, (m, n) => digits(n) + ' kilometres per hour')
     .replace(/(\d+)\s?km\b/g, (m, n) => digits(n) + ' kilometres')
+    .replace(/(\d+)\s?ft\b/g, (m, n) => (n % 100 || n >= 10000 ? digits(n) : (n >= 1000 ? WORDS[Math.floor(n / 1000)] + ' thousand ' : '') + (n % 1000 ? WORDS[Math.floor(n % 1000 / 100)] + ' hundred' : '')) + ' feet')
     .replace(/(\d+)\s?kt\b/g, (m, n) => digits(n) + ' knots')
     .replace(/(\d+)\s?m\b/g, (m, n) => (n % 100 || n >= 10000 ? digits(n) : (n >= 1000 ? WORDS[Math.floor(n / 1000)] + ' thousand ' : '') + (n % 1000 ? WORDS[Math.floor(n % 1000 / 100)] + ' hundred' : '')) + ' metres')
     .replace(/(\d+)([LRC])\b/g, (m, n, s) => digits(n) + SIDES[s])
@@ -237,7 +239,10 @@ const LEAN = {slight: 'slightly ', well: 'well '}
 export function controller(set) {
   const CALL = 'Vayu 1'
   let field = null, phase = '', said = {}, clock = 0, far = 0, gap = 40, approach = 0, lastDist = 0, closing = 0, passes = 0
-  let roll = null, was = null, dive = 0, flown = 0, aloft = 0, crisis = null
+  let roll = null, was = null, dive = 0, flown = 0, aloft = 0, crisis = null, vec = null
+  const swing = (from, to) => ((to - from) % 360 + 540) % 360 - 180
+  const three = h => String(Math.round(((h % 360) + 360) % 360 / 5) * 5 % 360 || 360).padStart(3, '0')
+  const high = (s, above) => { const v = s.alt - s.over + above; return s.feet ? Math.round(v * 3.28084 / 100) * 100 + ' ft' : Math.round(v / 50) * 50 + ' m' }
   const once = (key, fn) => { if (!said[key]) { said[key] = 1; fn() } }
   const wind = () => field.wind.kt < 2 ? 'wind calm' : 'wind ' + String(Math.round(field.wind.dir / 10) * 10).padStart(3, '0') + '° ' + Math.round(field.wind.kt) + ' kt'
   const cap = s => s[0].toUpperCase() + s.slice(1)
@@ -260,6 +265,7 @@ export function controller(set) {
     was = null
     dive = 0
     crisis = null
+    vec = null
     flown = field.start === 'ground' ? 0 : 20
     if (field.quiet) { phase = 'area'; return }
     if (!field.hasField) {
@@ -382,6 +388,7 @@ export function controller(set) {
     if (!field) return
     const word = m.pan ? 'Pan-pan' : 'Mayday'
     crisis = {kind: m.reply, next: clock + 22, pan: !!m.pan, belly: false}
+    vec = null
     me(word + ', ' + word + ', ' + word + '. ' + (field.hasField ? field.name + ' Tower, ' : '') + CALL + ', ' + m.say + '.', 1.06, {rate: 1.14, now: true})
     if (!field.hasField) { set.tx('CONTROL', CALL + ', Control, ' + word + ' copied. No runway near you that I know of. Squawk emergency.', 'tower', {pitch: 1.1, rate: 1.12}); return }
     phase = 'emergency'
@@ -426,11 +433,135 @@ export function controller(set) {
     } else set.tx(twr(), CALL + ', ' + where + ['The runway is clear.', 'Crash crew is in position.', crisis.kind === 'leak' || crisis.kind === 'fire' ? 'Keep it coming.' : 'No other traffic. Take your time.'][Math.random() * 3 | 0], 'tower', {pitch: 1.04})
   }
 
+  function lead(s) {
+    if (vec.direct) return {hdg: (s.bearing + 180) % 360, above: vec.up, leg: 'direct'}
+    if (vec.stage === 'out') {
+      const da = -11500 - s.along, dc = vec.side * 4500 - s.across
+      if (Math.hypot(da, dc) < 2200 || s.along + Math.abs(s.across) < -7500) vec.stage = 'cut'
+      else return {hdg: s.course + Math.atan2(dc, da) * 57.2958, above: vec.up, leg: 'downwind'}
+    }
+    const bend = Math.min(4500, Math.max(1500, (s.kmh / 3.6) ** 2 / 6.87)), ahead = Math.max(Math.abs(s.across), -s.along - 9000, bend)
+    return {hdg: s.course + Math.atan2(-s.across, ahead) * 57.2958, above: s.dist > 40000 ? null : vec.low, leg: Math.abs(s.across) < 350 ? 'final' : -s.along - 9000 > Math.abs(s.across) ? 'inbound' : 'base'}
+  }
+
+  function steerTo(s, dt) {
+    const o = lead(s), hdg = +three(o.hdg) % 360
+    vec.wait -= dt
+    vec.nag -= dt
+    if (vec.direct) {
+      if (s.dist < (field.heli ? 1500 : 6500) && vec.wait <= 0) { set.tx(twr(), field.heli ? CALL + ', the field is below you. Land at your discretion, ' + wind() + '.' : CALL + ', the field is ' + Math.max(1, Math.round(s.dist / 1000)) + ' km ahead of you. RWY ' + field.runway + ', cleared to land, ' + wind() + '.'); vec = null; if (!field.heli) { phase = 'inbound'; approach++; said['a' + approach + 'land'] = 1 } return }
+    } else if (o.leg === 'final' && s.cone && s.dist < 15000) {
+      set.tx(rad(), CALL + ', ' + Math.max(1, Math.round(-s.along / 1000)) + ' km from touchdown, ' + (Math.abs(swing(s.hdg, hdg)) < 8 ? 'continue' : 'turn ' + (swing(s.hdg, hdg) > 0 ? 'right' : 'left')) + ' heading ' + three(s.course) + '. Cleared approach RWY ' + field.runway + '. Report three greens to Tower.')
+      vec = null
+      phase = 'inbound'
+      approach++
+      return
+    }
+    const fresh = vec.said === null, change = fresh || Math.abs(swing(vec.said, hdg)) >= 12 || vec.leg !== o.leg && o.leg !== 'final'
+    if (change && vec.wait <= 0 && !set.busy) {
+      const d = swing(s.hdg, hdg), level = o.above !== null && (fresh || o.above !== vec.above) ? (s.over > o.above + 120 ? ', descend ' : s.over < o.above - 120 ? ', climb ' : ', maintain ') + high(s, o.above) : ''
+      const word = o.leg === 'base' && vec.leg !== 'base' ? ', base leg' : o.leg === 'downwind' && vec.leg !== 'downwind' ? ', downwind' : ''
+      set.tx(rad(), CALL + ', ' + (Math.abs(d) < 8 ? 'continue' : 'turn ' + (d > 0 ? 'right' : 'left')) + ' heading ' + three(hdg) + word + level + '.')
+      vec.said = hdg
+      vec.leg = o.leg
+      vec.above = o.above
+      vec.wait = 10
+      vec.nag = 32
+    } else if (!fresh && vec.nag <= 0 && !set.busy && Math.abs(swing(s.hdg, vec.said)) > 40) {
+      const d = swing(s.hdg, vec.said)
+      set.tx(rad(), CALL + ', I say again, turn ' + (d > 0 ? 'right' : 'left') + ' heading ' + three(vec.said) + '.')
+      vec.nag = 40
+    }
+    vec.show = vec.said === null ? null : {hdg: vec.said, alt: vec.above === null ? null : s.alt - s.over + vec.above, leg: vec.leg, km: s.dist / 1000}
+  }
+
+  function ask(kind, s) {
+    if (!field) return false
+    const tower = field.hasField ? field.name + ' Tower' : 'Control', who = field.hasField ? twr() : 'CONTROL'
+    if (kind === 'check') {
+      me(tower + ', ' + CALL + ', radio check.')
+      set.tx(who, CALL + ', ' + tower + ', ' + ['reading you five.', 'loud and clear.', 'five by five. Go ahead.'][Math.random() * 3 | 0])
+      return true
+    }
+    if (!field.hasField || phase === 'emergency' || phase === 'lost') return false
+    if (kind === 'depart' && s.grounded) {
+      me(tower + ', ' + CALL + ', ready for departure.')
+      set.tx(who, CALL + ', RWY ' + field.runway + ', ' + wind() + ', cleared for take-off.')
+      phase = 'lineup'
+      said = {}
+      vec = null
+      return true
+    }
+    if (s.grounded) return false
+    if (kind === 'pass') {
+      me(tower + ', ' + CALL + ', request low pass.')
+      set.tx(who, CALL + ', low pass approved, RWY ' + field.runway + '. Not below 30 m.')
+      passes = 0
+      clock = 21
+      said.pass = 1
+      vec = null
+      if (phase === 'inbound') phase = 'area'
+      return true
+    }
+    if (kind === 'cancel' && vec) {
+      me(field.name + ' Radar, ' + CALL + ', cancelling the approach.')
+      set.tx(rad(), CALL + ', roger. The area is yours.')
+      vec = null
+      phase = 'area'
+      return true
+    }
+    if (kind === 'land') {
+      if (field.heli) {
+        me(tower + ', ' + CALL + ', ' + place(s) + ', inbound for landing.')
+        set.tx(who, CALL + ', ' + tower + '. Cleared direct to the field, steer ' + steer(s) + ', ' + run(s) + '. ' + cap(wind()) + '.')
+        vec = {direct: true, up: null, low: null, stage: 'cut', side: 1, said: +steer(s) % 360, leg: 'direct', above: null, wait: 14, nag: 40, show: null}
+        return true
+      }
+      if (s.cone && s.dist < 9000 && s.along < -2500 && s.kmh < 520 && s.over < -s.along * 0.12 + 150) {
+        me(tower + ', ' + CALL + ', finals RWY ' + field.runway + ', request landing.')
+        set.tx(who, CALL + ', continue approach RWY ' + field.runway + ', ' + wind() + '. Report three greens.')
+        vec = null
+        phase = 'inbound'
+        approach++
+        return true
+      }
+      const r = s.relief || {'-1': {out: 0, cut: 0}, 1: {out: 0, cut: 0}}, need = k => Math.max(700, Math.ceil((r[k].out + 300) / 50) * 50)
+      let side = s.across < 0 ? -1 : 1
+      if (need(side) > 1100 && need(-side) + 200 < need(side)) side = -side
+      const low = Math.max(450, Math.ceil((r[side].cut + 250) / 50) * 50)
+      if (low > 1000) {
+        const up = Math.ceil((Math.max(r[side].out, r[side].cut) + 400) / 100) * 100
+        me(field.name + ' Tower, ' + CALL + ', ' + place(s) + ', inbound for landing.')
+        set.tx(twr(), CALL + ', ' + field.name + ' Tower. High ground all round, no radar pattern here. The field is ' + steer(s) + '°, ' + run(s) + '. Not below ' + high(s, up) + ' until you have the runway in sight. RWY ' + field.runway + ', ' + wind() + '.')
+        vec = {direct: true, up, low, stage: 'cut', side, said: +steer(s) % 360, leg: 'direct', above: up, wait: 16, nag: 45, show: {hdg: +steer(s) % 360, alt: s.alt - s.over + up, leg: 'direct', km: s.dist / 1000}}
+        phase = 'area'
+        far = 0
+        return true
+      }
+      vec = {direct: false, up: need(side), low, stage: s.along + Math.abs(s.across) < -6000 ? 'cut' : 'out', side, said: null, leg: '', above: null, wait: 0, nag: 0, show: null}
+      const o = lead(s), hdg = +three(o.hdg) % 360, d = swing(s.hdg, hdg)
+      me(field.name + ' Radar, ' + CALL + ', ' + place(s) + ', inbound for landing.')
+      set.tx(rad(), CALL + ', ' + field.name + ' Radar, identified. Vectors for RWY ' + field.runway + '. ' + (Math.abs(d) < 8 ? 'Continue' : 'Turn ' + (d > 0 ? 'right' : 'left')) + ' heading ' + three(hdg) + (o.above === null ? '' : (s.over > o.above + 120 ? ', descend ' : s.over < o.above - 120 ? ', climb ' : ', maintain ') + high(s, o.above)) + '. ' + cap(wind()) + ', QNH 1013.')
+      vec.said = hdg
+      vec.leg = o.leg
+      vec.above = o.above
+      vec.wait = 16
+      vec.nag = 45
+      vec.show = {hdg, alt: o.above === null ? null : s.alt - s.over + o.above, leg: o.leg, km: s.dist / 1000}
+      phase = 'area'
+      far = 0
+      return true
+    }
+    return false
+  }
+
   function update(s, dt) {
     if (!field && !s.afloat) return
     clock += dt
     cockpit(s, dt)
     if (!field || !field.hasField) return
+    if (vec && s.grounded) vec = null
+    if (vec) steerTo(s, dt)
     closing += ((lastDist - s.dist) / Math.max(dt, 0.001) - closing) * Math.min(1, dt * 0.8)
     lastDist = s.dist
     far = Math.max(far, s.dist)
@@ -456,9 +587,10 @@ export function controller(set) {
       if (s.dist < 1700 && s.agl < 130 && s.kmh > 720 && !s.gear && passes < 2 && clock > 20) {
         passes++
         clock = 0
-        set.tx(twr(), s.mach >= 1 ? CALL + ', Tower. That is every window on the base. Thank you.' : passes === 1 ? CALL + ', Tower. Nice pass. Mind the tower.' : CALL + ', Tower. Once was enough.')
+        set.tx(twr(), s.mach >= 1 ? CALL + ', Tower. That is every window on the base. Thank you.' : said.pass ? CALL + ', Tower. Now that was a pass. Come back any time.' : passes === 1 ? CALL + ', Tower. Nice pass. Mind the tower.' : CALL + ', Tower. Once was enough.')
+        said.pass = 0
       }
-      if (s.dist < 19000 && s.dist > 6000 && closing > 45 && far > 24000) {
+      if (vec) {} else if (s.dist < 19000 && s.dist > 6000 && closing > 45 && far > 24000) {
         phase = 'inbound'
         approach++
         set.tx(rad(), CALL + ', ' + field.name + ' Radar. Field is ' + Math.round(s.dist / 1000) + ' km, RWY ' + field.runway + ' in use, ' + wind() + ', QNH 1013. Report finals with gear.')
@@ -475,7 +607,7 @@ export function controller(set) {
       if (s.dist > 14000 && closing < 0) { phase = 'area'; far = 30000 }
     }
     if (phase === 'emergency' && crisis && !s.grounded && !s.lost) guide(s)
-    if (phase !== 'lineup' && phase !== 'emergency' && !s.grounded && !set.busy && clock > gap && !s.tense) {
+    if (phase !== 'lineup' && phase !== 'emergency' && !s.grounded && !set.busy && clock > gap && !s.tense && !vec) {
       clock = 0
       gap = 55 + Math.random() * 70
       chatter()
@@ -499,6 +631,7 @@ export function controller(set) {
     if (!field) return
     set.reset()
     phase = 'lost'
+    vec = null
     const shout = (who, text, pitch, rate, sfx) => set.tx(who, text, 'tower', {panic: true, pitch, rate, sfx})
     if (!field.hasField) {
       shout('CONTROL', CALL + '! ' + CALL + ', Control!', 1.24, 1.26)
@@ -523,6 +656,7 @@ export function controller(set) {
     if (stage === 'out') {
       set.reset()
       phase = 'lost'
+      vec = null
       said = {}
       me('Mayday, Mayday, Mayday! ' + CALL + ' ejecting, ejecting!', 1.2, {panic: true, rate: 1.3})
       shout(CALL + ', ' + base + ', Mayday copied! Crash crew and rescue helicopter, scramble! Scramble!', 1.36, 1.32, 'siren')
@@ -549,11 +683,14 @@ export function controller(set) {
   }
 
   return {
-    begin, update, landed, crashed, ejected, rolling, mayday,
-    quit(start) { field = null; phase = ''; roll = null; was = null; dive = 0; crisis = null; clock = 0; aloft = 0; flown = start === 'ground' ? 0 : 20 },
+    begin, update, landed, crashed, ejected, rolling, mayday, ask,
+    quit(start) { field = null; phase = ''; roll = null; was = null; dive = 0; crisis = null; vec = null; clock = 0; aloft = 0; flown = start === 'ground' ? 0 : 20 },
     say(text, extra) { if (field) set.tx(field.hasField ? twr() : 'CONTROL', CALL + ', ' + text, 'tower', {pitch: 1.08, rate: 1.1, ...extra}) },
     report(text, extra) { if (field) me((field.hasField ? field.name + ' Tower, ' : 'Control, ') + CALL + ', ' + text, 1.04, extra) },
     belly() { if (crisis) crisis.belly = true },
-    get phase() { return phase }
+    get phase() { return phase },
+    get vectors() { return vec ? vec.show : null },
+    get busy() { return !!vec },
+    get field() { return field }
   }
 }

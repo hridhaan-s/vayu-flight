@@ -169,3 +169,13 @@ main>footer{position:absolute;left:28px;right:28px;bottom:30px;display:flex;alig
 .log b{grid-column:1/3;font:11px C;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);float:none}
 .log em{font:normal 15px C;color:var(--mute)}
 #log{gap:0}
+#flight #radio{position:absolute;right:178px;top:14px;height:32px;padding:0 12px;font:14px C;letter-spacing:.06em;background:#04101a70;border-color:#8dffb83d;color:#d6f5e4}
+#flight #radio:hover{background:#0c2a22cc;border-color:#8dffb8}
+#flight #radio.lit{background:#d6f5e4;border-color:#d6f5e4;color:#04101a}
+#flight.down #radio,#flight.down #calls{display:none}
+#calls{position:absolute;right:14px;top:54px;display:flex;flex-direction:column;gap:5px;width:min(320px,calc(100% - 28px));z-index:5}
+#calls p{margin:0 2px 1px;font:11px C;letter-spacing:.22em;text-transform:uppercase;color:#8dffb8c7;text-align:right}
+#calls button{height:38px;padding:0 12px;justify-content:flex-start;gap:10px;font:15px C;letter-spacing:.05em;white-space:nowrap;background:#04101aeb;border-color:#8dffb84d;color:#e6fff1}
+#calls button:hover{background:#0c2a22f2;border-color:#8dffb8}
+#calls kbd{flex:none;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;font:12px C;color:#8dffb8;background:none;border:1px solid #8dffb866;border-radius:3px}
+@media(pointer:coarse){#calls kbd{display:none}#calls button{height:42px}}

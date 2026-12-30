@@ -64,6 +64,7 @@ Free flight starts you on the runway. Hold Space for full power and steer with Q
 | O | Clouds: clear, few, scattered, broken |
 | U | HUD mode: full, declutter (fewer symbols), off. The HUD (head-up display) is the green flight data drawn over the view |
 | J | Radio channel: all, tower only, fighter controller only, off |
+| \\ (or the ATC button) | Call the tower. A short menu opens: request landing and the radar steers you round to the runway with headings and heights, request take-off, ask for a low pass, or a radio check. Pick with the number keys |
 | ; | Music station. ' skips to the next track |
 | N | Instrument panel show / hide |
 | R | Restart the flight |

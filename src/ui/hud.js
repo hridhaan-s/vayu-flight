@@ -31,6 +31,13 @@ export function createHud(c) {
       c.strokeStyle = GREEN
       c.lineWidth = 1.6
     }
+    if (d.steer) {
+      const off = ((d.steer[0] - hdg) % 360 + 540) % 360 - 180, lim = Math.max(-30, Math.min(30, off)), x = X + lim * k, name = String(Math.round(d.steer[0]) % 360 || 360).padStart(3, '0')
+      c.fillStyle = AMBER
+      c.beginPath(); c.moveTo(x, y + 19); c.lineTo(x - 6, y + 28); c.lineTo(x + 6, y + 28); c.closePath(); c.fill()
+      if (off < -30) txt('‹  ' + d.steer[1] + ' ' + name, x - 12, y + 29, 13, 'right', AMBER)
+      else if (off > 30) txt(d.steer[1] + ' ' + name + '  ›', x + 12, y + 29, 13, 'left', AMBER)
+    }
     c.beginPath(); c.moveTo(X, y + 19); c.lineTo(X - 5, y + 26); c.lineTo(X + 5, y + 26); c.closePath(); c.stroke()
     plate(X - 26 * size, y + 28, 52 * size, 25 * size)
     txt(String(Math.round(hdg) % 360).padStart(3, '0'), X, y + 28 + 19 * size, 20)

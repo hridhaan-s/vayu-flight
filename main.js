@@ -75,13 +75,14 @@ function trim(){
  const f=$('#flight')
  f.style.setProperty('--deck',deck.height+'px');f.classList.toggle('decked',deck.shown);$('#deck').hidden=deck.shown||innerWidth<(deck.touch?900:980)
  try{localStorage.vayuDeck=deck.shown?'1':'0';localStorage.vayuHud=hudMode;localStorage.vayuDim=dim;localStorage.vayuPanel=deck.pick}catch{}
+ shelf()
 }
 $('#deck').onclick=()=>{deck.show(true);trim()}
 function resize(){
  w=innerWidth;h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2500000/(w*h))));renderer.setSize(w,h)
  hud.width=w;hud.height=h;cam.aspect=w/h;cam.updateProjectionMatrix();deck.layout(w);trim()
 }
-onresize=resize;resize()
+onresize=()=>{resize();shelf()};resize()
 env.configure(zone,day)
 function hangar(t){
  const tall=h>w,small=!tall&&h<=480,bay=tall?0:small?Math.min(.46*w,340)+14:Math.min(410,Math.max(300,w*.31))+28,wide=!tall&&w>=1180
@@ -190,7 +191,7 @@ let perch=0,shipBriefed=false,circuit=false,onSpeed=83,seaTrim=new Map,tutor=tru
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
-window.vayu={spy:null,jukebox,get voices(){return voices},get mix(){return audio?{audio,...mixTap}:null},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get boat(){return boat},set burble(v){burble=v},set wind(v){windSpeed=v},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
+window.vayu={spy:null,jukebox,get atc(){return atc},get tower(){return towerState},set warp(v){warp=v},get voices(){return voices},get mix(){return audio?{audio,...mixTap}:null},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get boat(){return boat},set burble(v){burble=v},set wind(v){windSpeed=v},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
 function lighting(){
  env.configure(zone,day,night);reflections(scene,night);earth?.show(night);labels()
 }
@@ -658,6 +659,10 @@ function advice(){
  else if(grounded&&report)msg=tap?'Throttles up to go again  ·  RESET to restart':coarse?'':'Space  go again  ·  R  restart  ·  M  map'
  else if(grounded&&speed<4)msg=(tap?'Push both throttles up into A/B  ·  Rudder bar steers':coarse?'Slide THR to the top, tap AB  ·  The stick steers':'Hold Space for full power  ·  Q / E steer')+'  ·  Rotate at '+(marks?Math.round(marks.vr*(aviation?1.94384:3.6))+(aviation?' kt':' km/h'):'VR')
  else if(grounded)msg=''
+ else if(!mode&&earth&&!boat.live&&atc.vectors){
+ const o=atc.vectors,d=((o.hdg-yaw*deg)%360+540)%360-180,up=o.alt===null?0:o.alt-pos.y,name=String(Math.round(o.hdg)%360||360).padStart(3,'0')
+ msg=(Math.abs(d)<6?'HOLD HEADING '+name:(d>0?'TURN RIGHT TO ':'TURN LEFT TO ')+name)+(Math.abs(up)>80?'  ·  '+(up>0?'CLIMB TO ':'DESCEND TO ')+(aviation?Math.round(o.alt*3.28084/100)*100+' ft':Math.round(o.alt/50)*50+' m'):'')+(!heli&&ias*3.6>560&&o.leg!=='downwind'?'  ·  Slow down, under '+(aviation?'300 kt':'550 km/h'):'')
+ }
  else if(earth&&chosen.airport&&!(fight.active&&fight.left)&&pos.y-earth.base<2600&&earth.along(pos.x,pos.z)<0&&earth.along(pos.x,pos.z)>-16000&&Math.abs(earth.across(pos.x,pos.z))<250-earth.along(pos.x,pos.z)*.5&&forward.x*Math.sin(earth.angle)-forward.z*Math.cos(earth.angle)>.3){
  let d=-earth.along(pos.x,pos.z),glide=pos.y-earth.base-(d+300)*.0524
  msg='RWY '+earth.ident+'  ·  '+(d>2000?(d/1000).toFixed(1)+' km':Math.round(d)+' m')+'  ·  '+(Math.abs(glide)<6?'ON PATH':Math.abs(Math.round(glide))+' m '+(glide>0?'HIGH':'LOW'))+'  ·  '+Math.abs(Math.round(earth.across(pos.x,pos.z)))+' m off centre'+(gearDown||d>7000?'':tap?'  ·  GEAR UP, pull the lever down':coarse?'  ·  GEAR UP, tap GEAR':'  ·  GEAR UP, press G')
@@ -804,7 +809,7 @@ function fightTip(tap){
  return d>4200?'TOO FAR TO LOCK  ·  '+who+' AT '+far(d)+'  ·  CLOSE IN':'NO LOCK YET  ·  GET BEHIND IT, THE MISSILE WANTS THE HOT ENGINES'
 }
 function controls(){
- modal('Flight controls','<p>Steer and climb <b>Left drag toward sky</b><br>Free look / Reset <b>Right drag / Z</b><br>Zoom <b>Shift + wheel</b><br>Set throttle <b>Lever / wheel / 0–9</b><br>Fire or drop / Next weapon <b>Enter / Tab</b><br>Master arm / Next target <b>Y / `</b><br>Flares <b>X</b><br>Eject <b>Backspace twice</b><br>Pitch up / down <b>↓ / ↑</b><br>Roll left / right <b>A / D or ← / →</b><br>Rudder <b>Q / E</b><br>Throttle <b>W / S</b><br>Afterburner <b>Hold Space, or W at 100%</b><br>Air brake <b>Hold B</b><br>Level flight <b>L</b><br>Camera <b>C</b><br>Engine start / stop <b>I</b><br>Parking brake (ground) <b>P</b><br>Gear / Cycle flaps <b>G / F</b><br>Wheel brake <b>B</b><br>Altitude hold <b>H</b><br>Map / Teleport <b>M</b><br>Overhead view <b>V</b><br>Time of day <b>T</b><br>Clouds <b>O</b><br>Radio channel <b>J</b><br>Music station / Next track <b>; / \'</b><br>HUD / Cockpit panel <b>U / N</b><br>Restart <b>R</b><br>Pause <b>Esc / P</b></p><p>Bank to turn. Pull back to tighten the turn. In the helicopter hold W / S to climb and descend (let go and it holds its height), the arrows fly it, Q / E turn it and L brings it to a hover. On touch, drag the left stick and hold +, − or AB for power.</p>',[['Back',()=>{if(state==='paused')pause()}],['Roll assist  ·  '+(assist?'On':'Off'),()=>{assist=!assist;controls()}]])
+ modal('Flight controls','<p>Steer and climb <b>Left drag toward sky</b><br>Free look / Reset <b>Right drag / Z</b><br>Zoom <b>Shift + wheel</b><br>Set throttle <b>Lever / wheel / 0–9</b><br>Fire or drop / Next weapon <b>Enter / Tab</b><br>Master arm / Next target <b>Y / `</b><br>Flares <b>X</b><br>Eject <b>Backspace twice</b><br>Pitch up / down <b>↓ / ↑</b><br>Roll left / right <b>A / D or ← / →</b><br>Rudder <b>Q / E</b><br>Throttle <b>W / S</b><br>Afterburner <b>Hold Space, or W at 100%</b><br>Air brake <b>Hold B</b><br>Level flight <b>L</b><br>Camera <b>C</b><br>Engine start / stop <b>I</b><br>Parking brake (ground) <b>P</b><br>Gear / Cycle flaps <b>G / F</b><br>Wheel brake <b>B</b><br>Altitude hold <b>H</b><br>Map / Teleport <b>M</b><br>Overhead view <b>V</b><br>Time of day <b>T</b><br>Clouds <b>O</b><br>Radio channel <b>J</b><br>Call the tower <b>\\</b><br>Music station / Next track <b>; / \'</b><br>HUD / Cockpit panel <b>U / N</b><br>Restart <b>R</b><br>Pause <b>Esc / P</b></p><p>Bank to turn. Pull back to tighten the turn. In the helicopter hold W / S to climb and descend (let go and it holds its height), the arrows fly it, Q / E turn it and L brings it to a hover. On touch, drag the left stick and hold +, − or AB for power.</p>',[['Back',()=>{if(state==='paused')pause()}],['Roll assist  ·  '+(assist?'On':'Off'),()=>{assist=!assist;controls()}]])
 }
 $('#controls').onclick=controls
 $('#log').onclick=logbook
@@ -847,9 +852,61 @@ function drawer(open){
  }
 }
 $('#more').onclick=e=>{e.stopPropagation();if(state==='air')drawer(tray.hidden)}
+const calls=$('#calls')
+let dialAt=0,towerState=null
+function requests(){
+ const list=[],f=atc.field
+ if(mode||!earth||boat.live||!f||!towerState)return list
+ if(f.hasField&&atc.phase!=='emergency'&&atc.phase!=='lost'){
+  if(grounded)list.push(['Request take-off','depart'])
+  else{
+   list.push(atc.busy?['Cancel the approach','cancel']:[heli?'Request landing':'Request landing  ·  vectors to the runway','land'])
+   list.push(['Request low pass','pass'])
+  }
+ }
+ list.push(['Radio check','check'])
+ return list
+}
+function dial(open){
+ calls.hidden=!open;$('#radio').classList.toggle('lit',open);calls.textContent=''
+ if(!open)return
+ const list=requests()
+ if(!list.length){calls.hidden=true;$('#radio').classList.remove('lit');return}
+ dialAt=elapsed
+ const head=document.createElement('p');head.textContent=atc.field.hasField?atc.field.name+' tower':'Control';calls.append(head)
+ list.forEach(([name,kind],i)=>{
+  const b=document.createElement('button'),k=document.createElement('kbd');k.textContent=i+1;b.append(k,name)
+  b.onclick=e=>{
+   e.stopPropagation();dial(false);if(comm===0||comm===3)tune(1,1)
+   const sent=ok=>{if(ok)ding(880);else{note='NO ANSWER ON THAT ONE';noteUntil=elapsed+2}}
+   if(kind==='land'&&!heli){const at=earth;relief().then(r=>{if(state==='air'&&earth===at&&towerState)sent(atc.ask(kind,{...towerState,relief:r}))})}
+   else sent(atc.ask(kind,towerState))
+  }
+  calls.append(b)
+ })
+}
+async function relief(){
+ const e=earth,sn=Math.sin(e.angle),cs=Math.cos(e.angle),pts=[],at=(k,leg,al,ac)=>pts.push([k,leg,e.x+sn*al+cs*ac,e.z-cs*al+sn*ac])
+ for(const k of [-1,1]){
+  for(let al=2000;al>=-13500;al-=1500){at(k,'out',al,k*3500);at(k,'out',al,k*6000)}
+  for(let ac=5500;ac>=500;ac-=1000)at(k,'cut',-12000+(5500-ac)*.7,k*ac)
+  for(let al=-13000;al<=-5000;al+=1600)at(k,'cut',al,0)
+ }
+ await Promise.race([Promise.all(pts.map(p=>e.land.need(p[2],p[3]).catch(()=>{}))),new Promise(r=>setTimeout(r,2500))])
+ const out={'-1':{out:0,cut:0},1:{out:0,cut:0}}
+ if(earth!==e)return out
+ for(const p of pts){const h=Math.max(0,e.land.raw(p[2],p[3]))-e.base;out[p[0]][p[1]]=Math.max(out[p[0]][p[1]],h)}
+ return out
+}
+function shelf(){
+ const r=$('#radio');if(r.hidden)return
+ const row=[$('#tele'),$('#deck'),$('#more')].filter(b=>b.offsetParent)
+ if(row.length)r.style.right=Math.round(innerWidth-Math.min(...row.map(b=>b.getBoundingClientRect().left))+8)+'px'
+}
+$('#radio').onclick=e=>{e.stopPropagation();if(state==='air')dial(calls.hidden)}
 function screen(s){
  fight.quiet()
- state=s;input.stop();pilot={x:0,y:0};keys={};sx=sy=padX=padY=padR=0;deck.drop();drawer(false);$('#after').hidden=true;$('#stick div').style.transform='';$('main').hidden=s!=='home';$('#flight').hidden=s==='home'||s==='photo';$('#photo').hidden=s!=='photo';setSound()
+ state=s;input.stop();pilot={x:0,y:0};keys={};sx=sy=padX=padY=padR=0;deck.drop();drawer(false);dial(false);$('#after').hidden=true;$('#stick div').style.transform='';$('main').hidden=s!=='home';$('#flight').hidden=s==='home'||s==='photo';$('#photo').hidden=s!=='photo';setSound()
 }
 const blank=()=>({v:1,secs:0,flights:0,landings:0,best:0,traps:0,trapBest:0,bolters:0,kills:0,ejects:0,lost:0,types:{},rows:[]})
 let journal=blank(),entry=null,entryKept=false,entryIn=0,noted=null
@@ -970,7 +1027,7 @@ function start(){
  trails.forEach(o=>o.geometry.attributes.position.array.fill(0))
  coach.textContent=''
  gForce=1;gear.visible=false;gearDown=false;grounded=false
- $('#more').hidden=mode!==0;$('#gear').hidden=mode!==0||heli;$('#flight').classList.toggle('heli',heli&&!mode);$('#plabel').textContent=heli&&!mode?'COL':'THR'
+ $('#more').hidden=mode!==0;$('#radio').hidden=mode!==0||!earth||!!earth.ship;shelf();$('#gear').hidden=mode!==0||heli;$('#flight').classList.toggle('heli',heli&&!mode);$('#plabel').textContent=heli&&!mode?'COL':'THR'
  if(mode===0)freeStart();else{fight.reset();crisis.reset();online=true;gearFraction=aoa=sideslip=0;stall=false;vs=0}
  if(mode===0&&earth&&!earth.ship){const row=chosen.airport;atc.begin({name:chosen.call||(row?(row[3]||row[2]).split(/[,(\/]/)[0].trim():'Area'),runway:earth.ident,wind:{dir:270,kt:windSpeed*1.944},start:chosen.start,hasField:!!row,glide:sim.spec.glide,heli,quiet:!!chosen.combat&&chosen.start!=='ground'||chosen.start==='far'})}else comms.reset()
  if(mode===0&&earth&&earth.ship){atc.quit(chosen.start);boat.begin({ship:earth.ship,sim,spec:sim.spec,heli,start:chosen.start,circuit,wind:windSpeed})}
@@ -1065,6 +1122,11 @@ $('#cam').onclick=camera
  f.onpointerup=f.onpointercancel=f.onlostpointercapture=off;f.oncontextmenu=e=>e.preventDefault()
  $('#wpn').onclick=()=>command('Tab');$('#tgt').onclick=()=>{fight.next();ding(560)}}
 function command(code,soft){
+ if(!calls.hidden){
+  if(/^Digit[1-9]$/.test(code)){const b=calls.querySelectorAll('button')[+code.slice(-1)-1];if(b)b.click();return}
+  if(code==='Escape'||code==='Backslash'){dial(false);return}
+ }
+ if(code==='Backslash'&&!mode&&!$('#radio').hidden){dial(true);return}
  if(code==='Escape'||code==='KeyP'&&!grounded&&!soft)pause()
  if(code==='KeyP'&&grounded)parking=!parking
  else if(code==='KeyP'&&soft){note='PARKING BRAKE  ·  ON THE GROUND ONLY';noteUntil=elapsed+2.5}
@@ -1294,7 +1356,7 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
   const dx=pos.x-earth.x,dz=pos.z-earth.z,al=earth.along(pos.x,pos.z)
   if(!marks||elapsed-marksAt>.7){marks=heli?null:vmarks();marksAt=elapsed}
   surge=damp(surge,(ias-casWas)/Math.max(dt,.001),6,dt);casWas=ias
-  atc.update({afloat:boat.live,cas:ias,vs,alt:pos.y,throttle:boost?1:throttle,flaps,bank,aoa:heli?0:aoa,fixed:heli,hold:hold!==null,feet:aviation,v:marks||{v1:1e9,vr:1e9,v2:1e9,ref:0},along:al,across:earth.across(pos.x,pos.z),over:pos.y-earth.base,accel:surge,gearPos:gearFraction,grounded,agl,kmh:speed*3.6,gear:gearDown,dist:Math.hypot(dx,dz),bearing:(Math.atan2(dx,-dz)*deg+360)%360,cone:al<0&&al>-16000&&Math.abs(earth.across(pos.x,pos.z))<250-al*.5&&forward.x*Math.sin(earth.angle)-forward.z*Math.cos(earth.angle)>.3,mach:machNow,warn:alarm,g:gForce,fuel:capacity?fuel/capacity:null,tense:fight.active&&fight.left>0,dead:!grounded&&sim.eng.every(e=>e.out||!e.run),lost:doomed},dt)
+  atc.update(towerState={hdg:(yaw*deg+360)%360,course:(earth.angle*deg+360)%360,afloat:boat.live,cas:ias,vs,alt:pos.y,throttle:boost?1:throttle,flaps,bank,aoa:heli?0:aoa,fixed:heli,hold:hold!==null,feet:aviation,v:marks||{v1:1e9,vr:1e9,v2:1e9,ref:0},along:al,across:earth.across(pos.x,pos.z),over:pos.y-earth.base,accel:surge,gearPos:gearFraction,grounded,agl,kmh:speed*3.6,gear:gearDown,dist:Math.hypot(dx,dz),bearing:(Math.atan2(dx,-dz)*deg+360)%360,cone:al<0&&al>-16000&&Math.abs(earth.across(pos.x,pos.z))<250-al*.5&&forward.x*Math.sin(earth.angle)-forward.z*Math.cos(earth.angle)>.3,mach:machNow,warn:alarm,g:gForce,fuel:capacity?fuel/capacity:null,tense:fight.active&&fight.left>0,dead:!grounded&&sim.eng.every(e=>e.out||!e.run),lost:doomed},dt)
   if(grounded&&speed>30)atc.rolling()
  }
  talking=comms.tick(dt)
@@ -1354,6 +1416,8 @@ $('#music span').textContent=station()
 function ownMusic(back){const f=document.createElement('input');f.type='file';f.accept='audio/*';f.multiple=true;f.hidden=true;document.body.append(f);f.onchange=()=>{const n=tunes.load(f.files);f.remove();if(n&&sound)engine();labels();back(n)};f.click()}
 function draw(){
  const pit=$('#flight').classList.contains('pit'),X=w/2,Y=h/2
+ if(!calls.hidden&&elapsed-dialAt>14)dial(false)
+ const vecs=!mode&&state==='air'&&earth&&!boat.live?atc.vectors:null
  const sight=new V(0,0,-1).applyQuaternion(cam.quaternion),ct=new V(1,0,0).applyQuaternion(cam.quaternion),cu=new V(0,1,0).applyQuaternion(cam.quaternion)
  const free=Math.abs(input.yaw)+Math.abs(input.tilt)>.01,wide=w>=960&&h>=520&&!coarse
  const seen=p=>{if(p.clone().sub(cam.position).dot(sight)<=0)return null;p.project(cam);return{x:X*(1+p.x),y:Y*(1-p.y)}}
@@ -1406,7 +1470,7 @@ function draw(){
    threats:fight.threats(missilesIn).filter(t=>t.live).map(t=>({clock:t.clock,high:t.high,ang:where(t.pos).ang}))}
  }
  const wantVs=heli&&!mode?(aviation?Math.round(Math.abs(sim.want)*196.85/50)*50+' FPM':Math.abs(sim.want).toFixed(1)+' M/S'):''
- paint({w,h,t:elapsed,pit,top:view===3,heli:heli&&!mode?{tq:sim.torque,nr:sim.nr,row:sim.limited?['POWER LIMIT',2]:sim.law==='hold'?['HEIGHT HOLD',1]:sim.law==='climb'?['CLIMB  +'+wantVs,1]:sim.law==='sink'?['DESCEND  −'+wantVs,1]:sim.law==='auto'?['AUTOROTATION',2]:sim.law==='direct'?['DIRECT',0]:['',0]}:null,free,small:w<750||h<480,thumbs:thumbs()&&w>h&&h<520,pad:thumbs(),mode,earth:!!earth,grounded,mapRight:wide?188:0,fight:duelData,task:!mode&&state==='air'?ops.live?ops.hud:boat.live?boat.hud:null:null,lens:!mode&&boat.live&&state==='air'&&view!==3?boat.lens:null,
+ paint({w,h,t:elapsed,pit,top:view===3,heli:heli&&!mode?{tq:sim.torque,nr:sim.nr,row:sim.limited?['POWER LIMIT',2]:sim.law==='hold'?['HEIGHT HOLD',1]:sim.law==='climb'?['CLIMB  +'+wantVs,1]:sim.law==='sink'?['DESCEND  −'+wantVs,1]:sim.law==='auto'?['AUTOROTATION',2]:sim.law==='direct'?['DIRECT',0]:['',0]}:null,free,small:w<750||h<480,thumbs:thumbs()&&w>h&&h<520,pad:thumbs(),mode,earth:!!earth,grounded,mapRight:wide?188:0,fight:duelData,task:!mode&&state==='air'?ops.live?ops.hud:boat.live?boat.hud:vecs?{text:'RADAR  ·  HDG '+String(Math.round(vecs.hdg)%360||360).padStart(3,'0')+(vecs.alt===null?'':'  ·  '+(aviation?Math.round(vecs.alt*3.28084/100)*100+' FT':Math.round(vecs.alt/50)*50+' M')),sub:({downwind:'DOWNWIND',base:'BASE LEG',inbound:'INBOUND',final:'FINAL',direct:'DIRECT'}[vecs.leg]||'VECTORS')+'  ·  RWY '+earth.ident+'  ·  '+Math.round(vecs.km)+' KM'}:null:null,steer:vecs?[vecs.hdg,'ATC']:null,lens:!mode&&boat.live&&state==='air'&&view!==3?boat.lens:null,
  hdg:(yaw*deg+360)%360,speed:(mode?speed:ias)*(aviation?1.94384:3.6),speedUnit:aviation?'KT':'KM/H',
  alt:pos.y*(aviation?3.28084:1),altUnit:aviation?'FT':'M',agl:agl*(aviation?3.28084:1),showAgl:!grounded&&agl<1500,
  vs:aviation?vs*196.85:vs,vsUnit:aviation?'FPM':'M/S',mach:speed/Math.sqrt(401.87*Math.max(216.65,288.15-.0065*pos.y)),g:gForce,aoa:aoa*deg,
@@ -1440,6 +1504,7 @@ function draw(){
 }
 let slowFrames=0
 let last=performance.now()
+let warp=1
 function frame(now){
  let dt=clamp((now-last)/1000,.0001,.28);last=now;frameTime=dt
  if(state==='home'||state==='air'){
@@ -1453,9 +1518,11 @@ function frame(now){
  else if(state==='photo'){photoView();render()}
  else if(state==='air'){
  pilot=input.sample(dt)
+ for(let k=0;k<warp&&state==='air';k++){
  let n=Math.ceil(dt*90)
  for(let i=0;i<n&&state==='air';i++)physics(dt/n)
- if(state==='air'){flight(dt);render()}}
+ if(state==='air')flight(dt)}
+ if(state==='air')render()}
  tunes.sync(true,comms.busy,state==='air'?tense:0,state==='paused'||state==='photo',(state==='air'||state==='paused'||state==='photo')&&!mode&&fight.active&&fight.left>0,dt)
  requestAnimationFrame(frame)
 }
