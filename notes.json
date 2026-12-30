@@ -69,5 +69,7 @@
 {"id": 68, "text": "Carrier: a new Downwind start puts you beside the ship in the landing pattern, and the coach talks you round the whole circuit. The approach is trimmed for every jet and wind, and the air now sinks behind the ship, so listen for the power call."},
 {"id": 69, "text": "New: a pilot Logbook on the home screen. Hours, landings, deck traps, kills and losses, plus your recent sorties. Kept on your device only."},
 {"id": 70, "text": "Talk to the tower: tap ATC (or press \\) and ask to land. Radar steers you round to the runway with headings and heights, then the tower clears you in. Also take-off, low pass and radio check."},
-{"id": 71, "text": "Fly somewhere: open ATC and pick another airfield, or open the map and tap Navigate here. You get a marker and a heading, and that base's tower takes over when you arrive. The map now shows airfields, landmarks and prohibited areas. Stray into one and radar will have words."}
+{"id": 71, "text": "Fly somewhere: open ATC and pick another airfield, or open the map and tap Navigate here. You get a marker and a heading, and that base's tower takes over when you arrive. The map now shows airfields, landmarks and prohibited areas. Stray into one and radar will have words."},
+{"id": 72, "text": "You are not alone up there any more: airliners with contrails, a transport and a pair of fighters share the sky. Radar calls them out, ATC → Traffic information finds them, and they have something to say if you sit on their wing."},
+{"id": 73, "text": "New TANKER button (or press /). A tanker catches you up in about a minute, moves in front, plugs its basket onto your probe and fills you up. Just fly level and steady. Works in all four jets."}
 ]

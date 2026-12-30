@@ -8,7 +8,7 @@ const NAVAL=new Set(['VOGO','VOPB','VOVZ','VOBX','VOAR','VOCC'])
 export const station=p=>!p[9]?'Civil':NAVAL.has(p[0])||/\bINS\b|Naval|Navy/i.test(p[2])?'Naval air station':p[4]==='IN'?'Air Force Station':'Air base'
 const credit='Powered by Esri · Imagery © Esri, Maxar, Earthstar Geographics & contributors'
 export function picker(dialog,previous,go,cancel,here){
- dialog.className='planner'
+ dialog.className=here?'planner live':'planner'
  dialog.innerHTML=`<div class="row"><h2>Flight planner</h2><button id="close">×</button></div>
  <form class="row"><input placeholder="City, airport code or latitude, longitude" aria-label="Search location"><button>Search</button></form>
  <div id="choices"></div><div id="chart"></div>

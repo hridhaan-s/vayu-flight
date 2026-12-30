@@ -151,6 +151,11 @@ export function hostile(index,tone=0){
  }
  return made
 }
+export function friendly(index){
+ const made=build(index)
+ for(const f of made.flames)f.visible=false
+ return made
+}
 export function reflections(scene,night){
  let c=document.createElement('canvas');c.width=1024;c.height=512
  let p=c.getContext('2d'),g=p.createLinearGradient(0,0,0,512)

@@ -179,3 +179,10 @@ main>footer{position:absolute;left:28px;right:28px;bottom:30px;display:flex;alig
 #calls button:hover{background:#0c2a22f2;border-color:#8dffb8}
 #calls kbd{flex:none;min-width:19px;height:19px;padding:0 4px;display:grid;place-items:center;font:12px C;color:#8dffb8;background:none;border:1px solid #8dffb866;border-radius:3px}
 @media(pointer:coarse){#calls kbd{display:none}#calls button{height:42px}}
+.planner.live #chart{height:clamp(150px,28vh,460px)}
+.planner.live #readout{padding:10px 0}
+.planner #nav{margin:0 0 9px;color:var(--saffron);border-color:#ff9a3d80}
+#flight #fuel{position:absolute;right:242px;top:14px;height:32px;padding:0 12px;font:14px C;letter-spacing:.06em;background:#04101a70;border-color:#8dffb83d;color:#d6f5e4}
+#flight #fuel:hover{background:#0c2a22cc;border-color:#8dffb8}
+#flight #fuel.lit{background:#d6f5e4;border-color:#d6f5e4;color:#04101a}
+#flight.down #fuel{display:none}

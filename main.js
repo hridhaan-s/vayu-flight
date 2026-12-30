@@ -7,7 +7,8 @@ import {ejection} from './src/fx/eject.js'
 import {controls as flightInput} from './input'
 import {displayFlares} from './effects'
 import * as T from 'three'
-import {fleet,reflections,hostile} from './jet'
+import {fleet,reflections,hostile,friendly} from './jet'
+import {traffic} from './src/sim/traffic.js'
 import {chopper} from './src/models/heli.js'
 import {rotorSound} from './src/fx/rotor.js'
 import {arena} from './src/combat/arena.js'
@@ -193,7 +194,7 @@ let perch=0,shipBriefed=false,circuit=false,onSpeed=83,seaTrim=new Map,tutor=tru
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
-window.vayu={spy:null,jukebox,get atc(){return atc},get bound(){return bound},get zones(){return zones},get tower(){return towerState},set warp(v){warp=v},get voices(){return voices},get mix(){return audio?{audio,...mixTap}:null},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get boat(){return boat},set burble(v){burble=v},set wind(v){windSpeed=v},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
+window.vayu={spy:null,jukebox,get skyway(){return skyway},get atc(){return atc},get bound(){return bound},get zones(){return zones},get tower(){return towerState},set warp(v){warp=v},get voices(){return voices},get mix(){return audio?{audio,...mixTap}:null},get heli(){return heli},get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get boat(){return boat},set burble(v){burble=v},set wind(v){windSpeed=v},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
 function lighting(){
  env.configure(zone,day,night);reflections(scene,night);earth?.show(night);labels()
 }
@@ -267,6 +268,25 @@ function trip(){
  picker(dialog,chosen,spot=>{if(spot.start==='nav'){back();setBound(spot)}else depart(spot,back)},back,live)
 }
 let bound=null,fieldAt=0,swapAt=-99,zones=[]
+const skyway=traffic({scene,jet:i=>friendly(i),ground:(x,z)=>Math.max(0,height(x,z)),say:(who,text,kind,extra)=>comms.tx(who,text,kind,{ch:'TWR',...extra}),light:()=>night?.12:day?1:.85,feet:()=>aviation})
+let gasOn=false
+function gas(){
+ if(state!=='air'||mode||!skyway.live||!skyway.tanker||$('#fuel').hidden)return
+ if(comm===0||comm===3)tune(1,1)
+ if(skyway.job){skyway.cancel();atc.point({ask:'we are done with the tanker.',reply:'roger, the tanker is leaving you.'});ding(880);return}
+ const r=skyway.request({pos,vel:sim.vel,hdg:yaw,grounded,fuel:sim.fuel,capacity,k:sim.cas/Math.max(1,sim.tas)})
+ if(r){atc.point({ask:'request the tanker.',reply:r});ding(880)}
+ else{note='THE TANKER MEETS YOU IN THE AIR  ·  TAKE OFF FIRST';noteUntil=elapsed+4}
+}
+function skyEvent(e){
+ if(e.type==='note'){note=e.text;noteUntil=elapsed+e.secs}
+ else if(e.type==='fuel')sim.fuel=Math.min(capacity,sim.fuel+e.add)
+ else if(e.type==='tow'){sim.pos.add(e.move);sim.vel.lerp(e.vel,e.k)}
+ else if(e.type==='wreck'){if(state==='air')wreck(e.why)}
+ else if(e.type==='call')atc.radar(e.text)
+ else if(e.type==='spot'){journal.spots=(journal.spots||0)+1;logSave();note='UP CLOSE  ·  '+({liner:'AIRLINER',cargo:'TRANSPORT',tanker:'TANKER',pair:'FIGHTER PAIR'}[e.role]||'TRAFFIC')+'  ·  '+e.call.toUpperCase();noteUntil=elapsed+4}
+ else if(e.type==='tanked'){note='TANKS FULL  ·  '+e.kg+' KG TAKEN';noteUntil=elapsed+5;journal.tanks=(journal.tanks||0)+1;if(entry){entry.r='Refuelled in the air';logKeep()}}
+}
 const mapPt={x:0,z:0},h3=v=>String(Math.round(v)%360||360).padStart(3,'0'),fieldName=row=>(row[3]||row[2]).split(/[,(\/]/)[0].replace(/\b(International|Intl|Domestic|Civil|Airport|Air Force Station|Air Force Base|Air Base|Airbase|Airfield|Aerodrome|Airstrip|Air Station)\b/gi,'').replace(/\s+/g,' ').trim()||row[1]||row[0]
 const bearTo=(x,z)=>(Math.atan2(x-pos.x,-(z-pos.z))*deg+360)%360,swing=(a,b)=>((b-a)%360+540)%360-180
 function setBound(g){
@@ -439,6 +459,7 @@ function dynamics(dt,a,p,r){
  sync()
  battle(dt,true)
  if(ops.live&&state==='air')for(const e of ops.step(dt,{pos,vel:sim.vel,fwd:forward,right,up,agl,grounded,fuel,tap:coarse}))tasked(e)
+ if(skyway.live&&state==='air'){skyway.update(dt,{pos,vel:sim.vel,hdg:yaw,fwd:forward,right,up,grounded,busy:atc.busy,fuel:sim.fuel,capacity,length:sim.spec.length,k:sim.cas/Math.max(1,sim.tas)});for(const e of skyway.drain())skyEvent(e);if(gasOn!==!!skyway.job){gasOn=!gasOn;$('#fuel').classList.toggle('lit',gasOn)}}
  if(lab.live&&state==='air'){lab.step(dt,{x:pos.x,z:pos.z,y:pos.y,tas:sim.tas,ias:sim.cas,mach:sim.mach,g:sim.nz,aoa:sim.alpha,yaw,vs:sim.vel.y,agl:sim.agl,grounded:sim.wow,throttle});while(lab.events.length)tested(lab.events.shift())}
  if(crisis.active&&state==='air')for(const e of crisis.step(dt,{grounded,agl,airborne,over:earth?pos.y-earth.base:agl,dist:earth?Math.hypot(pos.x-earth.x,pos.z-earth.z):0,engOn,gear:gearDown,fuel,speed}))mishap(e)
  if(boat.live&&state==='air')for(const e of boat.step(dt,{pos,vel:sim.vel,grounded,gear:gearDown&&gearFraction>.9,fuel,ride:sim.ride}))shipped(e)
@@ -664,7 +685,7 @@ const orbit=new V()
 function crashView(dt){
  crashTime+=dt
  battle(dt,false)
- ops.idle(dt,{pos});ops.frame(dt)
+ ops.idle(dt,{pos});ops.frame(dt);if(skyway.live){skyway.update(dt,{pos},true);skyway.drain()}
  boom.update(dt);fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,0)
  if(crashTime<dt*1.5)orbit.copy(cam.position).sub(wreckAt)
  const a=Math.atan2(orbit.x,orbit.z)+crashTime*.07,d=Math.min(230,Math.max(95,Math.hypot(orbit.x,orbit.z))+crashTime*9)
@@ -725,6 +746,7 @@ function advice(){
  else if(grounded&&report)msg=tap?'Throttles up to go again  ·  RESET to restart':coarse?'':'Space  go again  ·  R  restart  ·  M  map'
  else if(grounded&&speed<4)msg=(tap?'Push both throttles up into A/B  ·  Rudder bar steers':coarse?'Slide THR to the top, tap AB  ·  The stick steers':'Hold Space for full power  ·  Q / E steer')+'  ·  Rotate at '+(marks?Math.round(marks.vr*(aviation?1.94384:3.6))+(aviation?' kt':' km/h'):'VR')
  else if(grounded)msg=''
+ else if(skyway.job)msg=[(coarse?'Fly level and steady':'Fly level and steady  ·  L levels the wings')+'  ·  The tanker comes to you','Hold it steady  ·  The basket is coming back onto your probe','Plugged in  ·  Hands off  ·  It lets go when you are full'][skyway.job.stage]||''
  else if(!mode&&earth&&!boat.live&&atc.vectors){
  const o=atc.vectors,d=((o.hdg-yaw*deg)%360+540)%360-180,up=o.alt===null?0:o.alt-pos.y,name=String(Math.round(o.hdg)%360||360).padStart(3,'0')
  msg=(Math.abs(d)<6?'HOLD HEADING '+name:(d>0?'TURN RIGHT TO ':'TURN LEFT TO ')+name)+(Math.abs(up)>80?'  ·  '+(up>0?'CLIMB TO ':'DESCEND TO ')+(aviation?Math.round(o.alt*3.28084/100)*100+' ft':Math.round(o.alt/50)*50+' m'):'')+(!heli&&ias*3.6>560&&o.leg!=='downwind'?'  ·  Slow down, under '+(aviation?'300 kt':'550 km/h'):'')
@@ -942,6 +964,11 @@ function requests(page){
  if(!quiet&&!grounded&&!ops.live&&!crisis.live){
   if(bound)list.push(['Steer for '+bound.name,()=>{const far=Math.hypot(bound.x-pos.x,bound.z-pos.z);atc.point({ask:'request steer for '+bound.name+'.',reply:'steer '+h3(bearTo(bound.x,bound.z))+' for '+bound.name+', '+Math.max(1,Math.round(far/1000))+' km.'})}],['Cancel navigation',()=>{bound=null;note='NAVIGATION OFF';noteUntil=elapsed+2}])
   list.push(['Go to another airfield…',()=>dial(true,'divert')])
+  if(skyway.live){
+   const s={pos,hdg:yaw}
+   list.push(['Traffic information',()=>atc.point({ask:'request traffic information.',reply:skyway.info(s)})])
+   if(skyway.tanker)list.push([skyway.job?'Send the tanker away':'Call the tanker  ·  it comes to you',gas])
+  }
  }
  list.push(['Radio check','check'])
  return list
@@ -979,10 +1006,12 @@ async function relief(){
  return out
 }
 function shelf(){
- const r=$('#radio');if(r.hidden)return
+ const r=$('#radio'),f=$('#fuel');if(r.hidden)return
  const row=[$('#tele'),$('#deck'),$('#more')].filter(b=>b.offsetParent)
  if(row.length)r.style.right=Math.round(innerWidth-Math.min(...row.map(b=>b.getBoundingClientRect().left))+8)+'px'
+ if(!f.hidden)f.style.right=Math.round(innerWidth-r.getBoundingClientRect().left+8)+'px'
 }
+$('#fuel').onclick=e=>{e.stopPropagation();gas()}
 $('#radio').onclick=e=>{e.stopPropagation();if(state==='air')dial(calls.hidden)}
 function screen(s){
  fight.quiet()
@@ -1018,11 +1047,11 @@ function logbook(){
  const types=Object.entries(journal.types).sort((a,b)=>b[1]-a[1]).map(([n,v])=>safe(n)+'  '+hm(v)).join('  ·  ')
  const rows=journal.rows.slice(0,12).map(r=>'<li><b>'+day(r.d)+'  ·  '+safe(r.a)+'  ·  '+safe(r.m)+(r.p?'  ·  '+safe(r.p):'')+'</b><span>'+safe(r.r||'Flight')+'</span><em>'+ms(r.s)+'</em></li>').join('')
  const wipe=()=>modal('Clear the logbook?','<p>Every hour and entry kept on this device will be erased.</p>',[['Keep it',logbook],['Erase',()=>{journal=blank();if(entry){entry.s=0;entryIn=0;entryKept=false}logSave();logbook()}]])
- modal('Logbook',journal.flights?'<div class="tiles">'+tile('Hours',hm(journal.secs))+tile('Flights',journal.flights)+tile('Landings',journal.landings,journal.best?'best '+journal.best:'')+tile('Deck traps',journal.traps,journal.trapBest?'best '+journal.trapBest:journal.bolters?journal.bolters+(journal.bolters>1?' bolters':' bolter'):'')+tile('Kills',journal.kills)+tile('Losses',journal.lost,journal.ejects?journal.ejects+(journal.ejects>1?' ejections':' ejection'):'')+'</div><p class="types">'+types+(journal.busts?'  ·  '+journal.busts+(journal.busts>1?' airspace violations':' airspace violation'):'')+'</p><ol class="log">'+rows+'</ol>':'<p>Nothing logged yet. Every sortie in the real simulator is written up here: hours, landings, deck traps and kills. It is kept on this device only.</p>',[['Close',()=>{}],...(journal.flights?[['Clear logbook',wipe]]:[])])
+ modal('Logbook',journal.flights?'<div class="tiles">'+tile('Hours',hm(journal.secs))+tile('Flights',journal.flights)+tile('Landings',journal.landings,journal.best?'best '+journal.best:'')+tile('Deck traps',journal.traps,journal.trapBest?'best '+journal.trapBest:journal.bolters?journal.bolters+(journal.bolters>1?' bolters':' bolter'):'')+tile('Kills',journal.kills)+tile('Losses',journal.lost,journal.ejects?journal.ejects+(journal.ejects>1?' ejections':' ejection'):'')+'</div><p class="types">'+types+(journal.tanks?'  ·  '+journal.tanks+(journal.tanks>1?' air refuellings':' air refuelling'):'')+(journal.spots?'  ·  '+journal.spots+' aircraft met up close':'')+(journal.busts?'  ·  '+journal.busts+(journal.busts>1?' airspace violations':' airspace violation'):'')+'</p><ol class="log">'+rows+'</ol>':'<p>Nothing logged yet. Every sortie in the real simulator is written up here: hours, landings, deck traps and kills. It is kept on this device only.</p>',[['Close',()=>{}],...(journal.flights?[['Clear logbook',wipe]]:[])])
 }
 addEventListener('pagehide',logKeep)
 function home(){
- logKeep();entry=null
+ logKeep();entry=null;skyway.reset()
  fight.reset();crisis.reset();ops.reset();lab.stop();$('#card').hidden=true;{const st=frames[plane];if(sim.spec!==st){sim.spec=st;sim.build()}}if(before){({day,night,weather}=before);before=null;lighting()}sentinel.stop();env.corridor(false);fireworks.reset();boom.reset();seat.reset();ghost=null;shadow.visible=false;earth?.dispose();earth=null;env.earth(null);gear.visible=false;$('#credits').textContent='';screen('home');jet.visible=true;gates.visible=false;cam.up.set(0,1,0);ctx.clearRect(0,0,w,h);trails.forEach(o=>o.visible=false);comms.reset()
 }
 function resume(){screen(seat.active?'eject':wreckAt?'crash':'air');try{speechSynthesis.resume()}catch{}}
@@ -1109,8 +1138,10 @@ function start(){
  trails.forEach(o=>o.geometry.attributes.position.array.fill(0))
  coach.textContent=''
  gForce=1;gear.visible=false;gearDown=false;grounded=false
- $('#more').hidden=mode!==0;$('#radio').hidden=mode!==0||!earth||!!earth.ship;shelf();$('#gear').hidden=mode!==0||heli;$('#flight').classList.toggle('heli',heli&&!mode);$('#plabel').textContent=heli&&!mode?'COL':'THR'
+ $('#more').hidden=mode!==0;$('#radio').hidden=mode!==0||!earth||!!earth.ship;$('#fuel').hidden=true;$('#fuel').classList.remove('lit');gasOn=false;shelf();$('#gear').hidden=mode!==0||heli;$('#flight').classList.toggle('heli',heli&&!mode);$('#plabel').textContent=heli&&!mode?'COL':'THR'
  if(mode===0)freeStart();else{fight.reset();crisis.reset();online=true;gearFraction=aoa=sideslip=0;stall=false;vs=0}
+ if(mode===0&&earth&&!earth.ship&&!chosen.combat&&!chosen.crisis&&!chosen.mission&&!chosen.rig)skyway.begin({field:{x:earth.x,z:earth.z,angle:earth.angle,length:earth.length,base:earth.base},pos,hdg:yaw,jets:!heli,types:4});else skyway.reset()
+ $('#fuel').hidden=!skyway.tanker||$('#radio').hidden;shelf()
  if(mode===0&&earth&&!earth.ship){const row=chosen.airport;atc.begin({name:chosen.call||(row?(row[3]||row[2]).split(/[,(\/]/)[0].trim():'Area'),runway:earth.ident,wind:{dir:270,kt:windSpeed*1.944},start:chosen.start,hasField:!!row,glide:sim.spec.glide,heli,quiet:!!chosen.combat&&chosen.start!=='ground'||chosen.start==='far'})}else comms.reset()
  if(mode===0&&earth&&earth.ship){atc.quit(chosen.start);boat.begin({ship:earth.ship,sim,spec:sim.spec,heli,start:chosen.start,circuit,wind:windSpeed})}
  if(mode===0&&earth&&chosen.combat&&fight.bandits.length){const b=fight.bandits[0].sim.pos;sentinel.begin({count:chosen.combat.count,setup:chosen.combat.setup,drone:!chosen.combat.skill,range:b.distanceTo(pos),bearing:Math.atan2(b.x-pos.x,-(b.z-pos.z))*deg})}else sentinel.stop()
@@ -1148,7 +1179,7 @@ function verdict(){
 const seatWind=new V()
 function ejectView(dt){
  elapsed+=dt
- ops.idle(dt,{pos});ops.frame(dt)
+ ops.idle(dt,{pos});ops.frame(dt);if(skyway.live){skyway.update(dt,{pos},true);skyway.drain()}
  const g=ghost
  if(!g.down){
   ctl.pitch=damp(ctl.pitch,.05,.8,dt);ctl.roll=damp(ctl.roll,g.roll,.8,dt);ctl.yaw=0;ctl.hold=null;ctl.level=false;ctl.turn=null;ctl.assist=ctl.autoLevel=false;ctl.brake=ctl.airbrake=0
@@ -1209,6 +1240,7 @@ function command(code,soft){
   if(code==='Escape'||code==='Backslash'){dial(false);return}
  }
  if(code==='Backslash'&&!mode&&!$('#radio').hidden){dial(true);return}
+ if(code==='Slash'&&!mode){gas();return}
  if(code==='Escape'||code==='KeyP'&&!grounded&&!soft)pause()
  if(code==='KeyP'&&grounded)parking=!parking
  else if(code==='KeyP'&&soft){note='PARKING BRAKE  ·  ON THE GROUND ONLY';noteUntil=elapsed+2.5}
@@ -1514,8 +1546,17 @@ function draw(){
  path=seen(pos.clone().addScaledVector(mode?forward:velDir,1400))
  nose=view===1?null:seen(pos.clone().addScaledVector(forward,1400))
  }
+ const spots=[]
+ let fuelMark=null
+ if(!mode&&skyway.live&&view!==3&&state==='air')for(const c of skyway.list){
+  if(!c.mark)continue
+  const tag=c.label+'  '+(c.range<1000?Math.round(c.range/10)*10+' M':(c.range/1000).toFixed(1)+' KM'),q=seen(c.pos.clone())
+  if(q&&q.x>40&&q.x<w-40&&q.y>24&&q.y<h-deck.height-40){if(c.range>160)spots.push({x:q.x,y:q.y,label:tag})}
+  else if(c.role==='tanker'&&skyway.job){const side=c.pos.clone().sub(cam.position),rx=q?q.x-X:side.dot(ct),ry=side.dot(cu);fuelMark={x:rx>0?w-78:78,y:q?clamp(q.y,96,h-150):clamp(Y-ry/(Math.abs(side.dot(ct))+1)*X,96,h-150),label:rx>0?tag+'  ›':'‹  '+tag}}
+ }
  const wp=!mode&&ops.live&&view!==3?ops.mark:null
  if(wp){const spot=seen(new V(wp.x,wp.y,wp.z));if(spot)target={x:clamp(spot.x,30,w-30),y:clamp(spot.y,96,h-150),label:wp.label}}
+ else if(fuelMark)target=fuelMark
  else if(!mode&&earth&&earth.ship&&view!==3&&!grounded){
  const b=earth.ship,far=Math.hypot(b.x-pos.x,b.z-pos.z),at=new V(b.x,b.height+14,b.z),side=at.clone().sub(cam.position),spot=seen(at),tag='MOTHER  '+(far/1000).toFixed(1)+' KM'
  if(far>1200&&!boat.lens){
@@ -1563,7 +1604,7 @@ function draw(){
    threats:fight.threats(missilesIn).filter(t=>t.live).map(t=>({clock:t.clock,high:t.high,ang:where(t.pos).ang}))}
  }
  const wantVs=heli&&!mode?(aviation?Math.round(Math.abs(sim.want)*196.85/50)*50+' FPM':Math.abs(sim.want).toFixed(1)+' M/S'):''
- paint({w,h,t:elapsed,pit,top:view===3,heli:heli&&!mode?{tq:sim.torque,nr:sim.nr,row:sim.limited?['POWER LIMIT',2]:sim.law==='hold'?['HEIGHT HOLD',1]:sim.law==='climb'?['CLIMB  +'+wantVs,1]:sim.law==='sink'?['DESCEND  −'+wantVs,1]:sim.law==='auto'?['AUTOROTATION',2]:sim.law==='direct'?['DIRECT',0]:['',0]}:null,free,small:w<750||h<480,thumbs:thumbs()&&w>h&&h<520,pad:thumbs(),mode,earth:!!earth,grounded,mapRight:wide?188:0,fight:duelData,task:!mode&&state==='air'?ops.live?ops.hud:boat.live?boat.hud:banner:null,steer:vecs?[vecs.hdg,'ATC']:route?[route.brg,'NAV']:null,lens:!mode&&boat.live&&state==='air'&&view!==3?boat.lens:null,
+ paint({w,h,t:elapsed,pit,top:view===3,heli:heli&&!mode?{tq:sim.torque,nr:sim.nr,row:sim.limited?['POWER LIMIT',2]:sim.law==='hold'?['HEIGHT HOLD',1]:sim.law==='climb'?['CLIMB  +'+wantVs,1]:sim.law==='sink'?['DESCEND  −'+wantVs,1]:sim.law==='auto'?['AUTOROTATION',2]:sim.law==='direct'?['DIRECT',0]:['',0]}:null,free,small:w<750||h<480,thumbs:thumbs()&&w>h&&h<520,pad:thumbs(),mode,earth:!!earth,grounded,mapRight:wide?188:0,fight:duelData,task:!mode&&state==='air'?ops.live?ops.hud:boat.live?boat.hud:skyway.hud||banner:null,spots,steer:vecs?[vecs.hdg,'ATC']:route?[route.brg,'NAV']:null,lens:!mode&&boat.live&&state==='air'&&view!==3?boat.lens:null,
  hdg:(yaw*deg+360)%360,speed:(mode?speed:ias)*(aviation?1.94384:3.6),speedUnit:aviation?'KT':'KM/H',
  alt:pos.y*(aviation?3.28084:1),altUnit:aviation?'FT':'M',agl:agl*(aviation?3.28084:1),showAgl:!grounded&&agl<1500,
  vs:aviation?vs*196.85:vs,vsUnit:aviation?'FPM':'M/S',mach:speed/Math.sqrt(401.87*Math.max(216.65,288.15-.0065*pos.y)),g:gForce,aoa:aoa*deg,
@@ -1575,7 +1616,7 @@ function draw(){
  alarm=warn
  if(earth)earth.land.frame.geo(pos.x,pos.z,geo)
  const foes=fight.active&&!mode?fight.contacts(blips).filter(c=>!c.dead).map(c=>({x:c.pos.x-pos.x,z:c.pos.z-pos.z,hdg:Math.atan2(c.b.body.fwd.x,-c.b.body.fwd.z),focus:c.focus})).concat(fight.threats(missilesIn).map(t=>({x:t.pos.x-pos.x,z:t.pos.z-pos.z,shot:true}))).concat(ops.live?ops.tracks.map(tr=>({x:tr.f.pos.x-pos.x,z:tr.f.pos.z-pos.z,hdg:tr.f.hdg,friend:true})):[]).concat(ops.live&&ops.mark?[{x:ops.mark.x-pos.x,z:ops.mark.z-pos.z,mark:true}]:[]):null
- const blips2=(foes||[]).concat(bound&&!mode?[{x:bound.x-pos.x,z:bound.z-pos.z,mark:true}]:[])
+ const blips2=(foes||[]).concat(bound&&!mode?[{x:bound.x-pos.x,z:bound.z-pos.z,mark:true}]:[]).concat(skyway.live&&!mode?skyway.list.map(c=>({x:c.pos.x-pos.x,z:c.pos.z-pos.z,hdg:c.hdg,friend:true})):[])
  const plot=(c,x,y,r,range)=>earth?chart(c,{x,y,r,lat:geo.lat,lon:geo.lon,yaw,range,foes:blips2,zones:mode?null:zones.filter(z=>z.far<range*2.5).map(z=>({x:z.x-pos.x,z:z.z-pos.z,r:z.r})),fields:earth.land.pads.filter(p=>p.ready&&Math.hypot(p.x-pos.x,p.z-pos.z)<range*1.8).map(p=>({code:p.row[1]||p.row[0],home:p===earth.land.home,x:p.x-pos.x,z:p.z-pos.z,strips:p.strips.map(s=>[s.ax-pos.x,s.az-pos.z,s.bx-pos.x,s.bz-pos.z])})).concat(earth.ship?[afloatMark()]:[])}):radar(c,x,y,r/72)
  if(deck.shown){
  let nav=null

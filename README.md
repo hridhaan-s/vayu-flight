@@ -65,6 +65,7 @@ Free flight starts you on the runway. Hold Space for full power and steer with Q
 | U | HUD mode: full, declutter (fewer symbols), off. The HUD (head-up display) is the green flight data drawn over the view |
 | J | Radio channel: all, tower only, fighter controller only, off |
 | \\ (or the ATC button) | Call the tower. A short menu opens: request landing and the radar steers you round to the runway with headings and heights, request take-off, ask for a low pass, or a radio check. Pick with the number keys. The same menu lists the nearest airfields: pick one and you get a marker and a heading to follow, and its own tower takes over as you arrive |
+| / (or the TANKER button) | Call a tanker in free flight. It catches you up from behind in about a minute, moves in front, backs its basket onto your refuelling probe and fills your tanks. Fly level and steady and it does the rest. Press again to send it away. Jets only |
 | ; | Music station. ' skips to the next track |
 | N | Instrument panel show / hide |
 | R | Restart the flight |
@@ -167,6 +168,7 @@ Game code in the root folder:
 - `atmosphere.js`: the standard atmosphere. Air temperature, pressure and density at a given height, and the airspeed a cockpit gauge would show.
 - `trouble.js`: the Emergency mode. It breaks things (engine fire, dead engines, hydraulics, jammed gear, fuel leak, battle damage, bird strike, and for the helicopter a tail rotor failure) and scores how you handled it.
 - `boat.js`: the Carrier mode. It holds the jet on the chocks until full power, tracks the approach against the glideslope and centreline of the angled deck, works out which arresting wire the hook catches (or calls a bolter or a wave-off), pulls the aircraft to a stop and grades the pass.
+- `traffic.js`: the other aircraft in free flight: airliners with contrails, a transport and a pair of fighters working the airfield. Radar calls them out, they answer if you fly up beside them, and hitting one ends the flight. The tanker you call for fuel lives here too.
 - `testbed.js`: the Test pilot mode. It builds a changed copy of an aircraft's numbers and works out the before and after figures for the card.
 
 `src/combat/` (fighting):

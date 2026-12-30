@@ -135,6 +135,14 @@ export function createHud(c) {
       c.beginPath(); c.arc(x, y, 7.5, 0, 7); c.stroke()
       seg(x - 26, y, x - 7.5, y); seg(x + 7.5, y, x + 26, y); seg(x, y - 7.5, x, y - 16)
     }
+    if (d.spots) for (const t of d.spots) {
+      c.strokeStyle = GREEN
+      c.lineWidth = 1.6
+      c.beginPath()
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { c.moveTo(t.x + sx * 12, t.y + sy * 6); c.lineTo(t.x + sx * 12, t.y + sy * 12); c.lineTo(t.x + sx * 6, t.y + sy * 12) }
+      c.stroke()
+      txt(t.label, t.x, t.y + 29, 13, 'center', GREEN)
+    }
     if (d.target) {
       const t = d.target
       c.strokeStyle = AMBER
