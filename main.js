@@ -821,7 +821,7 @@ function launch(){
  const s=sortie()
  if(s.soon){ding(220);return}
  if(duel()&&!briefed){briefed=true;try{if(!localStorage.vayuEngage){localStorage.vayuEngage=1;engage(launch);return}}catch{}}
- if(s.key==='carrier'&&!shipBriefed){shipBriefed=true;try{if(!localStorage.vayuDeck){localStorage.vayuDeck=1;aboard(launch);return}}catch{}}
+ if(s.key==='carrier'&&!shipBriefed){shipBriefed=true;try{if(!localStorage.vayuShip){localStorage.vayuShip=1;aboard(launch);return}}catch{}}
  mode=s.mode
  if(mode===0){
  const b=bases[base],row=ports.find(p=>p[0]===b[0]),combat=duel(),risk=plight(),far=risk&&crisis.plan(risk.kind,heli),job=tasking(),mods=trial()
