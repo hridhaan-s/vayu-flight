@@ -88,6 +88,8 @@ main aside button{height:34px;padding:0 13px;font:14px C;letter-spacing:.08em;te
 .opt label{width:100%;font:10.5px C;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
 .opt button{height:30px;padding:0 11px;font:14px C;letter-spacing:.06em;text-transform:uppercase;color:#ece6d6c2}
 .opt button.sel{background:var(--ivory);border-color:var(--ivory);color:var(--ink)}
+.opt.tight{flex-wrap:nowrap;margin-top:7px}.opt.tight label{width:62px;flex:none;display:block}.opt.tight button{padding:0 9px}
+@media(max-width:1100px){.opt.tight{margin-left:-44px}}
 #plate{position:absolute;right:28px;bottom:118px;width:292px}
 .who{display:flex;align-items:flex-end;gap:10px}
 .who>div{flex:1;min-width:0}
@@ -100,6 +102,7 @@ main aside button{height:34px;padding:0 13px;font:14px C;letter-spacing:.08em;te
 #stats dt{font:11px C;letter-spacing:.17em;text-transform:uppercase;color:var(--mute)}
 #stats dd{margin:0;font:18px C;letter-spacing:.03em;font-variant-numeric:tabular-nums}
 #stats span{grid-column:1/3;height:2px;margin-top:5px;background:var(--faint);position:relative}
+#stats dt b{margin-left:8px;font-weight:400;letter-spacing:.06em;color:var(--saffron)}#stats .dn dt b{color:#8fa3b5}#stats.lab span:before{content:'';position:absolute;left:calc(var(--w)*100%);top:-3px;width:1px;height:8px;background:var(--mute)}
 #stats span:after{content:'';position:absolute;inset:0;background:var(--ivory);transform-origin:0 50%;transform:scaleX(var(--v));transition:transform .24s cubic-bezier(.2,.8,.2,1)}
 main>footer{position:absolute;left:28px;right:28px;bottom:30px;display:flex;align-items:stretch;gap:10px}
 .location{display:flex;gap:8px;flex:1;min-width:0}
@@ -129,3 +132,13 @@ main>footer{position:absolute;left:28px;right:28px;bottom:30px;display:flex;alig
 @media(pointer:fine){#arms{display:none}}
 @media(pointer:coarse) and (max-height:520px){#fire{width:62px;height:62px}#flight:not(.decked) #arms{right:64px;bottom:6px}}
 @media(pointer:coarse){#flight:not(.decked) #coach{bottom:auto;top:21%}}
+#card{position:absolute;right:14px;top:58px;width:218px;padding:9px 11px 8px;background:#04101ab8;border:1px solid #8dffb82e;color:#e6fff1;font:13px C;letter-spacing:.05em;text-transform:uppercase;pointer-events:none}
+#card h4{display:flex;justify-content:space-between;margin:0 0 5px;padding-bottom:5px;border-bottom:1px solid #8dffb82e;font:11px C;letter-spacing:.2em;color:#ffbb55}
+#card h4 i,#card p i{font-style:normal;color:#9fb8ab}
+#card p{display:grid;grid-template-columns:1fr auto 56px;gap:8px;margin:0;line-height:1.55;white-space:nowrap}
+#card p b{font-weight:400;color:#e6fff1}#card p.ok b{color:#8dffb8}#card p.no b{color:#ffbb55}
+#card p i{text-align:right;font-size:12px}
+#flight.down #card{display:none}
+@media(max-width:1100px){#card{width:196px;font-size:12px;top:54px;right:10px}#card p{grid-template-columns:1fr auto 50px;gap:6px}}
+@media(pointer:coarse){#flight:not(.decked) #card{top:106px}}
+@media(max-width:760px),(max-height:430px){#card{width:112px;right:8px;font-size:10.5px;padding:6px 8px;top:50px}#card p{grid-template-columns:1fr auto;gap:5px;line-height:1.3}#card p i,#card h4 i{display:none}#card p span{font-size:0}#card p span:before{content:attr(data-s);font-size:10.5px}#card h4{font-size:9.5px;margin-bottom:3px;padding-bottom:3px}}

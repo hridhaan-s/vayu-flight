@@ -77,8 +77,7 @@ const list = [
   }
 ]
 
-export const specs = list.map(item => {
-  const s = {...base, ...item}
+export function finish(s) {
   s.refMass = s.empty + s.payload + s.fuelStart
   s.ixx = s.span * s.span * s.refMass * 0.24 * 0.24 / 4
   s.iyy = s.length * s.length * s.refMass * 0.37 * 0.37 / 4
@@ -86,6 +85,8 @@ export const specs = list.map(item => {
   s.sfcAbInc = (s.sfcAb * s.ab - s.sfc * s.dry) / (s.ab - s.dry)
   s.tvArm = s.length * 0.4
   return s
-})
+}
+
+export const specs = list.map(item => finish({...base, ...item}))
 
 export const specFor = name => specs.find(s => s.name === name)

@@ -17,6 +17,7 @@ import {picker,station as posting} from './atlas'
 import {world as realm} from './src/world/world.js'
 import {statue} from './src/world/base.js'
 import {missions,MISSIONS} from './src/missions/ops.js'
+import {RIG,rig,book,bench,tag} from './src/sim/testbed.js'
 import {createHud} from './src/ui/hud.js'
 import {minimap} from './src/ui/minimap.js'
 import {radio,controller} from './src/ui/radio.js'
@@ -172,7 +173,7 @@ let endless=false,raid=false,tense=0,hull=100,hydr=false,doomAt=0,doomed=false,d
 const fight=arena({scene,world:air,specs:airframes,hostile,fx:war,flares:fireworks,unlimited:()=>endless,sound:{gun:gunSound,tone:seekTone,boom:farBoom,far:farGun,launch:whoosh}})
 const ctl={pitch:0,roll:0,yaw:0,throttle:0,ab:false,brake:0,airbrake:0,gear:false,flaps:0,parking:false,engine:true,assist:false,autoLevel:false,hold:null,level:false,turn:null}
 const velDir=new V(0,0,-1),air0={}
-window.vayu={spy:null,jukebox,get ops(){return ops},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
+window.vayu={spy:null,jukebox,get ops(){return ops},get lab(){return lab},get tunes(){return tunes},get crisis(){return crisis},get landing(){return landing},get marks(){return marks},get fight(){return fight},get hull(){return hull},get seat(){return seat},get ghost(){return ghost},get report(){return report},get deck(){return deck},get talk(){return talking.map(l=>l.who+': '+l.text)},get cue(){return comms.cue&&comms.cue.text},get sim(){return sim},get state(){return state},get mode(){return mode},get earth(){return earth},get cam(){return cam},get scene(){return scene},brief(){return {s:state,m:mode,at:(chosen&&chosen.name||'').slice(0,40),alt:Math.round(pos.y),agl:Math.round(agl),kmh:Math.round(speed*3.6),view,gear:+gearDown,gnd:+grounded,msg:(state==='crash'?coach.textContent:touchdown||'').slice(0,70)}}}
 function lighting(){
  env.configure(zone,day,night);reflections(scene,night);earth?.show(night);labels()
 }
@@ -219,6 +220,8 @@ function depart(spot,back=()=>{}){
  if(state==='home'&&spot.combat===undefined&&duel())spot={...spot,start:duel().setup===3?'ground':'over',combat:duel()}
  else if(state==='home'&&spot.crisis===undefined&&plight()&&spot.airport){const r=plight(),far=crisis.plan(r.kind);spot={...spot,start:far.ground?'ground':'far',crisis:{...r,plan:far}}}
  else if(state==='home'&&spot.mission===undefined&&tasking()&&spot.airport){const j=tasking();spot={...spot,start:j.start,mission:j.key,far:j.far}}
+ else if(state==='home'&&spot.rig===undefined&&trial())spot={...spot,rig:trial()}
+ else if(state!=='home'&&chosen&&chosen.rig&&spot.rig===undefined)spot={...spot,rig:chosen.rig}
  if(spot.mission){const j=MISSIONS.find(m=>m.key===spot.mission);if(j&&j.night&&!night){before={day,night,weather};day=false;night=true;if(j.cover!=null)weather=j.cover;lighting()}}
  const newEarth=realm(scene,spot,{anisotropy:Math.min(8,renderer.capabilities.getMaxAnisotropy()),renderer,cover:()=>skies[weather][1],parked:i=>statues[i]||(statues[i]=statue(planes[i])),type:()=>plane,fleet:()=>planes.length,wind:()=>({x:windSpeed,z:0})})
  pending=newEarth
@@ -239,6 +242,7 @@ function trip(){
  picker(dialog,chosen,spot=>depart(spot,back),back)
 }
 function freeStart(){
+ {const want=earth&&chosen&&chosen.rig?fitted(plane,chosen.rig):airframes[plane];if(sim.spec!==want){sim.spec=want;sim.build()}}
  const runway=chosen?.start==='ground'&&!!earth,final=!!earth&&chosen.start==='final',p=sim.spec,combat=earth&&chosen.combat||null,risk=earth&&chosen.crisis||null,job=earth&&chosen.mission&&MISSIONS.find(m=>m.key===chosen.mission)||null,far=earth&&chosen.start==='far'?(risk?risk.plan:chosen.far):null
  hull=100;hydr=false;doomAt=0;doomed=false;jolt=0;tense=0
  capacity=p.fuelMax;online=!!risk||!!job||!(runway&&(combat&&combat.cold!=null?combat.cold:cold));parking=!online;engOn=[online,online];split=[0,0];leverBurn=[false,false];hdgHold=false;altPinAt=hdgPinAt=ejectAt=-99
@@ -260,6 +264,7 @@ function freeStart(){
  else fight.range({sim,spec:p})
  if(risk)crisis.begin({kind:risk.kind,sim});else crisis.reset()
  if(job){if(job.fuel)sim.fuel=Math.min(job.fuel,p.fuelMax);ops.begin(job.key,{sim,spec:p,earth,hdg,capacity,name:chosen.call||'Base',side:earth.yard.stats.find(q=>q.code===chosen.airport?.[0])?.side||1})}else ops.reset()
+ if(earth&&chosen.rig)lab.begin({name:p.name,tag:tag(chosen.rig),spec:p,field:earth.base,custom:p.custom});else lab.stop()
  $('#credits').textContent=earth?'Powered by Esri · Imagery © Esri, Maxar, Earthstar Geographics & contributors  ·  Elevation © Mapzen  ·  Map data © OpenStreetMap, OpenFreeMap  ·  OurAirports':''
 }
 function sync(){
@@ -285,6 +290,7 @@ function dynamics(dt,a,p,r){
  sync()
  battle(dt,true)
  if(ops.live&&state==='air')for(const e of ops.step(dt,{pos,vel:sim.vel,fwd:forward,right,up,agl,grounded,fuel,tap:coarse}))tasked(e)
+ if(lab.live&&state==='air'){lab.step(dt,{x:pos.x,z:pos.z,y:pos.y,tas:sim.tas,ias:sim.cas,mach:sim.mach,g:sim.nz,aoa:sim.alpha,yaw,vs:sim.vel.y,agl:sim.agl,grounded:sim.wow,throttle});while(lab.events.length)tested(lab.events.shift())}
  if(crisis.active&&state==='air')for(const e of crisis.step(dt,{grounded,agl,airborne,over:earth?pos.y-earth.base:agl,dist:earth?Math.hypot(pos.x-earth.x,pos.z-earth.z):0,engOn,gear:gearDown,fuel}))mishap(e)
  if(doomAt&&elapsed>doomAt&&state==='air'){doomAt=0;jolt=1.6;war.blast(pos,sim.vel,1.5);burst(700,50,4,2.2);doomRoll=Math.sign(doomRoll)}
  if(fuel<=0){online=false;engOn=[false,false]}
@@ -411,6 +417,14 @@ function tally(){
  if(k.setup===3)rows.splice(1,0,['The base',raid?'Hit':'Untouched',raid?2:0])
  return {title:(k.setup===3?'SCRAMBLE':'DOGFIGHT')+'  ·  '+spec.name.toUpperCase(),score:null,keep:true,grade:k.setup===3&&raid?'Too late for the base':hull>=100?'Clean sweep':hull<40?'Won it the hard way':'Picture clean',rows}
 }
+function tested(e){
+ const say=(t,x)=>comms.tx('FLIGHT TEST',t,'tower',x),r=chosen.rig||{},n=v=>String(Math.round(v))
+ if(e.type==='brief')say('Vayu 1, Flight Test. Your card: take-off roll, best climb, a level speed run, a sustained turn, then slow flight. Book figures are on the card.'+(r.fbw?' Limiter is off. The airframe is still only rated for '+n(sim.spec.rated)+' g.':'')+' Bring it back in one piece.')
+ else if(e.type==='roll'&&e.book)say('Vayu 1, airborne in '+n(e.run)+' metres. Book says '+n(e.book)+'.')
+ else if(e.type==='cobra'){note='COBRA  ·  PEAK ALPHA '+n(e.peak*deg)+'°';noteUntil=elapsed+5;say('Flight Test saw '+n(e.peak*deg)+' degrees of alpha. Very nice.',{rate:1.05})}
+ else if(e.type==='over')say('Vayu 1, that was '+e.g.toFixed(1)+' g on a '+n(e.limit)+' g airframe. Knock it off.',{rate:1.12,pitch:1.08})
+ else if(e.type==='done')say('Vayu 1, card complete. Good numbers. Bring it home for the debrief.')
+}
 function tasked(e){
  if(e.type==='note'){note=e.text;noteUntil=elapsed+e.secs}
  else if(e.type==='fuel')sim.fuel=Math.min(capacity,sim.fuel+e.add)
@@ -523,12 +537,17 @@ const sorties=[
  {key:'scramble',mode:0,name:'Scramble',brief:'Raid inbound, forty kilometres out. You are still on the runway.',opts:[['foes','Bandits',['One','Two','Three']],['skill','They fly like',['Rookie','Veteran','Ace']],['jet','Your jet',['Engines running','Cold']]]},
  {key:'emergency',mode:0,name:'Emergency',brief:'Something breaks at the worst moment. Bring it home.',opts:[['fail','What breaks',FAILURES.map(f=>f.name)]]},
  {key:'missions',mode:0,name:'Missions',brief:()=>MISSIONS[choice.task||0].brief,opts:[['task','Tasking',MISSIONS.map(m=>m.name)]]},
- {key:'test',mode:0,name:'Test pilot',brief:'Change the jet. Fly the numbers.',soon:true},
+ {key:'test',mode:0,name:'Test pilot',brief:'Bolt on thrust, clip the wing, pull the limiter. Then go and find out what you did.',opts:RIG.map(r=>[r[0],r[1],r[2]])},
  {key:'academy',mode:1,name:'Academy',brief:'Five manoeuvres, taught properly.',opts:[['lesson','Lesson',lessons]]},
  {key:'trial',mode:2,name:'Time trial',brief:'Fourteen gates against the clock.'}
 ]
 const sheet={'Su-30MKI':['Twin-engine air dominance  ·  Thrust vectoring','Big, loud, and bends the rules at low speed.',2.25,305],'Rafale':['Twin-engine omnirole  ·  Canard delta','Does everything. Knows it.',1.87,281],'Tejas Mk 1':['Single-engine light fighter  ·  Tailless delta','Small jet, sharp turn, short legs.',1.55,191],'Mirage 2000':['Single-engine interceptor  ·  Delta','Fast in a straight line. Lands fast too.',2.07,277]}
-let pick=0,choice={start:0,lesson:0,foes:0,skill:0,setup:0,jet:0,fail:0,task:0},before=null
+let pick=0,choice={start:0,lesson:0,foes:0,skill:0,setup:0,jet:0,fail:0,task:0,eng:0,load:0,wing:0,tvc:0,fbw:0},before=null
+const trial=()=>sortie().key==='test'?{eng:choice.eng||0,load:choice.load||0,wing:choice.wing||0,tvc:choice.tvc||0,fbw:choice.fbw||0}:null
+const books={},rigs={}
+const fitted=(i,t)=>{const k=i+JSON.stringify(t);return rigs[k]||(rigs[k]=rig(airframes[i],t))}
+const booked=(i,t)=>{const k=i+(t?JSON.stringify(t):'');return books[k]||(books[k]=book(t?fitted(i,t):airframes[i]))}
+const lab=bench()
 const tasking=()=>sortie().key==='missions'?MISSIONS[choice.task||0]||MISSIONS[0]:null
 const plight=()=>sortie().key==='emergency'?{kind:(FAILURES[choice.fail]||FAILURES[0]).key}:null
 const duel=()=>sortie().key==='dogfight'?{count:(choice.foes||0)+1,skill:choice.skill||0,setup:choice.setup||0}:sortie().key==='scramble'?{count:(choice.foes||0)+1,skill:choice.skill||0,setup:3,cold:choice.jet===1}:null
@@ -545,8 +564,8 @@ function strips(){
   if(i===pick){
    const more=document.createElement('div');more.className='more';more.innerHTML='<p>'+(typeof s.brief==='function'?s.brief():s.brief)+'</p>'
    for(const [key,label,list] of s.opts||[]){
-    const row=document.createElement('div');row.className='opt';row.innerHTML='<label>'+label+'</label>'
-    list.forEach((name,j)=>{const b=document.createElement('button');b.textContent=name;if((choice[key]||0)===j)b.className='sel';b.onclick=()=>{choice[key]=j;strips();keep();ding(560)};row.append(b)})
+    const row=document.createElement('div');row.className=s.key==='test'?'opt tight':'opt';row.innerHTML='<label>'+label+'</label>'
+    list.forEach((name,j)=>{const b=document.createElement('button');b.textContent=name;if((choice[key]||0)===j)b.className='sel';b.onclick=()=>{choice[key]=j;strips();labels();keep();ding(560)};row.append(b)})
     more.append(row)
    }
    el.append(more)
@@ -557,10 +576,12 @@ function strips(){
  const on=box.querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})
 }
 function plate(){
- const s=sim.spec,[role,quip,mach,climb]=sheet[s.name],all=sims.map(x=>x.spec),tw=x=>x.ab*1000/(x.refMass*9.80665),wl=x=>x.refMass/x.area,top=f=>Math.max(...all.map(f))
- $('#plane').textContent=s.name;$('#role').textContent=role;$('#quip').textContent=quip
- const rows=[['Thrust : weight',tw(s).toFixed(2),tw(s)/top(tw)],['Top speed','Mach '+mach.toFixed(2),mach/2.25],['Climb, sea level',climb+' m/s',climb/305],['Roll rate',Math.round(s.rollMax*deg)+'°/s',s.rollMax/top(x=>x.rollMax)],['Wing loading',Math.round(wl(s))+' kg/m²',wl(s)/top(wl)]]
- $('#stats').innerHTML=rows.map(r=>'<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd><span style="--v:'+r[2].toFixed(3)+'"></span></div>').join('')
+ const t=trial(),stock=airframes[plane],s=t?fitted(plane,t):stock,[role,quip,mach,climb]=sheet[s.name],all=airframes,tw=x=>x.ab*1000/(x.refMass*9.80665),wl=x=>x.refMass/x.area,top=f=>Math.max(...all.map(f))
+ $('#plane').textContent=s.name;$('#role').textContent=t&&s.custom?tag(t):role;$('#quip').textContent=t?s.custom?'Nobody has flown this one. Bring it back.':'Factory fit. Fly it for a baseline, then start changing things.':quip
+ const b1=t&&booked(plane,t),b0=t&&booked(plane,null),k=t?1.5:1,m=t?mach*b1.mach/b0.mach:mach,c=t?climb*b1.climb/b0.climb:climb
+ const rows=[['Thrust : weight',tw(s).toFixed(2),tw(s)/top(tw),tw(stock)/top(tw)],['Top speed','Mach '+m.toFixed(2),m/2.25,mach/2.25],['Climb, sea level',Math.round(c)+' m/s',c/305,climb/305],['Roll rate',Math.round(s.rollMax*deg)+'°/s',s.rollMax/top(x=>x.rollMax),stock.rollMax/top(x=>x.rollMax)],t?['Sustained turn',b1.turn.toFixed(1)+'°/s',b1.turn/24,b0.turn/24]:['Wing loading',Math.round(wl(s))+' kg/m²',wl(s)/top(wl),1]]
+ $('#stats').innerHTML=rows.map(r=>{const d=t?Math.round((r[2]/r[3]-1)*100):0;return '<div'+(d?' class="'+(d>0?'up':'dn')+'"':'')+'><dt>'+r[0]+(d?'<b>'+(d>0?'+':'−')+Math.abs(d)+'%</b>':'')+'</dt><dd>'+r[1]+'</dd><span style="--v:'+Math.min(1,r[2]/k).toFixed(3)+';--w:'+Math.min(1,r[3]/k).toFixed(3)+'"></span></div>'}).join('')
+ $('#stats').classList.toggle('lab',!!t)
 }
 function labels(){
  plate();$('#place').textContent=bases[base][1].replace(/\s+·\s+/,' · ');{const row=ports.find(p=>p[0]===bases[base][0]),kind=row?posting(row):'Base';$('#region i').textContent=kind==='Civil'?'Civil airport':kind}$('#time span').textContent=night?'Night':day?'Daylight':'Golden hour';$('#weather span').textContent=skies[weather][0]
@@ -597,8 +618,8 @@ function launch(){
  if(s.soon){ding(220);return}
  mode=s.mode
  if(mode===0){
- const b=bases[base],row=ports.find(p=>p[0]===b[0]),combat=duel(),risk=plight(),far=risk&&crisis.plan(risk.kind),job=tasking()
- if(row){depart({lat:row[5],lon:row[6],name:b[1],call:b[1].split('·')[0].trim(),airport:row,start:job?job.start:combat?(combat.setup===3?'ground':'over'):risk?(far.ground?'ground':'far'):['ground','final','over'][choice.start]||'ground',strip:0,end:choice.start===1&&!combat&&!risk&&!job||risk&&!far.ground?1-b[3]:b[3],combat,crisis:risk?{...risk,plan:far}:null,mission:job?job.key:null,far:job?job.far:null});return}
+ const b=bases[base],row=ports.find(p=>p[0]===b[0]),combat=duel(),risk=plight(),far=risk&&crisis.plan(risk.kind),job=tasking(),mods=trial()
+ if(row){depart({lat:row[5],lon:row[6],name:b[1],call:b[1].split('·')[0].trim(),airport:row,start:job?job.start:combat?(combat.setup===3?'ground':'over'):risk?(far.ground?'ground':'far'):mods?'ground':['ground','final','over'][choice.start]||'ground',strip:0,end:choice.start===1&&!combat&&!risk&&!job&&!mods||risk&&!far.ground?1-b[3]:b[3],combat,crisis:risk?{...risk,plan:far}:null,mission:job?job.key:null,far:job?job.far:null,rig:mods});return}
  }
  if(mode===1)lesson=choice.lesson||0
  start()
@@ -609,7 +630,7 @@ function screen(s){
  state=s;input.stop();pilot={x:0,y:0};keys={};sx=sy=padX=padY=padR=0;deck.drop();$('#after').hidden=true;$('#stick div').style.transform='';$('main').hidden=s!=='home';$('#flight').hidden=s==='home';setSound()
 }
 function home(){
- fight.reset();crisis.reset();ops.reset();if(before){({day,night,weather}=before);before=null;lighting()}sentinel.stop();env.corridor(false);fireworks.reset();boom.reset();seat.reset();ghost=null;shadow.visible=false;earth?.dispose();earth=null;env.earth(null);gear.visible=false;$('#credits').textContent='';screen('home');jet.visible=true;gates.visible=false;cam.up.set(0,1,0);ctx.clearRect(0,0,w,h);trails.forEach(o=>o.visible=false);comms.reset()
+ fight.reset();crisis.reset();ops.reset();lab.stop();$('#card').hidden=true;{const st=airframes[plane];if(sim.spec!==st){sim.spec=st;sim.build()}}if(before){({day,night,weather}=before);before=null;lighting()}sentinel.stop();env.corridor(false);fireworks.reset();boom.reset();seat.reset();ghost=null;shadow.visible=false;earth?.dispose();earth=null;env.earth(null);gear.visible=false;$('#credits').textContent='';screen('home');jet.visible=true;gates.visible=false;cam.up.set(0,1,0);ctx.clearRect(0,0,w,h);trails.forEach(o=>o.visible=false);comms.reset()
 }
 function resume(){screen(seat.active?'eject':wreckAt?'crash':'air');try{speechSynthesis.resume()}catch{}}
 function pause(){
@@ -638,7 +659,7 @@ function start(){
  earth?.crew(0)
  engine();wreckAt=null;seat.reset();ghost=null;screen('air');view=0;input.reset();deck.reset();$('#flight').classList.remove('down','done')
  env.corridor(!mode&&!earth&&zone===0)
- airborne=0;landing=null;report=null;strain=redout=vapour=0;machWas=9;marks=null;surge=0;casWas=0
+ airborne=0;landing=null;report=null;strain=redout=vapour=0;machWas=9;marks=null;surge=0;casWas=0;cardAt=-1;$('#card').hidden=true
  lockedBurn=airbrake=false;flares=12;lastBurst=-10;followerBank=0;fireworks.reset();boom.reset();jet.visible=true
  cam.clearViewOffset();cam.up.set(0,1,0);cam.far=earth&&!mode?900000:42000;cam.near=earth&&!mode?.6:.45
  gates.visible=mode===2;passed=0
@@ -953,7 +974,7 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
  {const on=fight.active&&fight.armed&&!mode&&coarse,a=$('#arms');if(a.hidden===on)a.hidden=!on;if(on){const t=fight.weapon==='GUN'?'GUN '+(endless?'∞':fight.rounds):fight.weapon==='BOMB'?'BOMB ×'+fight.bombs:fight.kit.ir.name+' ×'+fight.heaters,b=$('#wpn');if(b.textContent!==t)b.textContent=t}}
  if(!grounded)airborne+=dt
  if(landing&&!grounded&&airborne>3){landing=null;report=null}
- if(landing&&!report&&grounded&&speed<1.5){landing.roll=Math.hypot(pos.x-landing.x,pos.z-landing.z);if(crisis.live&&!crisis.over){report=rescue();crisis.finish();ding(880);earth?.crew(2,pos.x,pos.z)}else{report=debrief();if(ops.live)report=ops.report(report);if(report.belly)earth?.crew(2,pos.x,pos.z)}reportAt=elapsed;atc.landed(report)}
+ if(landing&&!report&&grounded&&speed<1.5){landing.roll=Math.hypot(pos.x-landing.x,pos.z-landing.z);if(crisis.live&&!crisis.over){report=rescue();crisis.finish();ding(880);earth?.crew(2,pos.x,pos.z)}else{report=debrief();if(ops.live)report=ops.report(report);else if(lab.live)report=lab.report({...report,hull});if(report.belly)earth?.crew(2,pos.x,pos.z)}reportAt=elapsed;atc.landed(report)}
  if(report&&report.done&&elapsed-reportAt>3&&$('#after').hidden){$('#after').hidden=false;$('#flight').classList.add('done')}
  if(speed>22&&$('#flight').classList.contains('done')){$('#after').hidden=true;$('#flight').classList.remove('done');report=null;landing=null}
  if(!mode&&earth){
@@ -966,6 +987,8 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
  talking=comms.tick(dt)
  if(report&&(report.keep?elapsed-reportAt>(report.keep===true?16:report.keep):elapsed-reportAt>24||speed>22)){report=null;landing=null}
  strain=clamp(strain+(gForce>7?(gForce-7)*.13:gForce<5.5?-.55:-.1)*dt,0,1)
+ if(lab.live&&!doomed&&!grounded&&gForce>sim.spec.rated+1.2){hull-=(gForce-sim.spec.rated-1.2)*11*dt;if(hull<=0)lose();else{if(!/OVERSTRESS/.test(note)||elapsed>noteUntil-1){note='AIRFRAME OVERSTRESS  ·  EASE OFF';noteUntil=elapsed+3}if(hull<70&&!sim.leak)sim.leak=2;if(hull<40)hydr=true}}
+ if(lab.live&&elapsed-cardAt>.3){cardAt=elapsed;const el=$('#card');el.hidden=!!report;if(!report)el.innerHTML='<h4>Test card<i>Book</i></h4>'+lab.lines().map(l=>'<p'+(l[4]===true?' class="ok"':l[4]===false?' class="no"':'')+'><span data-s="'+l[1]+'">'+l[0]+'</span><b>'+(l[2]||'—')+'</b><i>'+l[3]+'</i></p>').join('')}
  redout=clamp(redout+(gForce<-1.6?(-1.6-gForce)*.35:-.8)*dt,0,1)
  {
   const mach=machNow=speed/Math.sqrt(401.87*Math.max(216.65,288.15-.0065*pos.y)),cone=planes.find(p=>p.jet===jet).cone
@@ -990,7 +1013,7 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
  cam.updateMatrixWorld();draw()
 }
 const paint=createHud(ctx),chart=minimap(),geo={lat:0,lon:0}
-let chatter=true,alarm=null,machNow=0,talking=[],marksAt=-9,marks=null,casWas=0,surge=0
+let chatter=true,alarm=null,machNow=0,talking=[],marksAt=-9,marks=null,casWas=0,surge=0,cardAt=-1
 function vmarks(){
  const p=sim.spec,q=2*sim.mass*9.80665/(1.225*p.area),r5=v=>Math.round(v*3.6/5)*5/3.6
  const lof=Math.sqrt(q/sim.lift(p.alphaRot,.2,flaps/2,1.06)),vr=r5(lof*.9)
