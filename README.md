@@ -2,7 +2,9 @@
 
 ## What it is
 
-VAYU is a fighter jet flight simulator that runs in a web browser. In Free flight you fly a Su-30MKI, Rafale, Tejas Mk 1, Mirage 2000 or the LCH Prachand attack helicopter over the real Earth, drawn from satellite photos and real ground heights, and you can take off and land at about 6,400 real airports. It also has a flight academy with five lessons and a time trial through 14 gates, both on made-up terrain that works offline.
+VAYU is a fighter jet flight simulator that runs in a web browser. You fly a Su-30MKI, Rafale, Tejas Mk 1, Mirage 2000 or the LCH Prachand attack helicopter over the real Earth, drawn from satellite photos and real ground heights, and you can take off and land at about 6,400 real airports. On top of free flying there are dogfights against computer pilots, scrambles, emergencies, scripted missions and a test pilot mode where you change the aircraft and see what happens. It also has a flight academy with five lessons and a time trial through 14 gates, both on made-up terrain that works offline.
+
+Play it at https://vayu-flight.vercel.app. It works with a keyboard and mouse, a gamepad, and by touch on tablets and phones.
 
 Fan-made. Not affiliated with the Indian Air Force.
 
@@ -10,7 +12,20 @@ For entertainment. Not for flight training or navigation.
 
 ## How to play
 
-On the menu, pick an aircraft, an air base, the time of day and the clouds. Pick a mode (Free flight, Academy or Time trial), then press `Fly now` or Enter. `World map` lets you start at any airport or map point instead.
+On the menu, pick a mode on the left, then an aircraft, an air base, the time of day and the clouds. Press `Fly now` or Enter. `World map` lets you start at any airport or map point instead.
+
+The modes:
+
+| Mode | What you do |
+| --- | --- |
+| Free flight | Fly anywhere. Start on the runway, on final approach (lined up to land) or already in the air. The helicopter is here too |
+| Dogfight | Fight one to three bandits (enemy aircraft flown by the computer) with a gun and heat-seeking missiles. They shoot back. You choose how good they are and who starts behind whom |
+| Scramble | A raid is 40 km away and you are still on the runway. Take off, find them, stop them |
+| Emergency | Something fails in flight: an engine fire, both engines dead, hydraulics, a jammed wheel, a fuel leak or battle damage. Get it back on the ground |
+| Missions | Five scripted jobs with radio calls and a score at the end: identify an unknown aircraft, bomb a radar site, refuel from a tanker in the air, land at night with little fuel, and a helicopter rescue of a pilot who ejected |
+| Test pilot | Change the engine thrust, the weight, the wing, the nozzles or the fly-by-wire limiter, then fly the result. A card shows how the numbers changed |
+| Academy | Five lessons on made-up terrain |
+| Time trial | Fourteen gates against the clock on made-up terrain |
 
 Free flight starts you on the runway. Hold Space for full power and steer with Q and E. Pull back with the Down arrow when you hear or see `ROTATE`, the call to lift the nose. Press G to raise the landing gear (the wheels) once you are climbing.
 
@@ -27,9 +42,16 @@ Free flight starts you on the runway. Hold Space for full power and steer with Q
 | F | Flaps (wing panels that add lift at low speed), three positions. Only the Su-30MKI has them in this model |
 | B | Brake, while held: wheel brakes on the ground, airbrake (a panel that opens to slow the jet) in the air |
 | L | Level the wings and fly level |
-| H | Hold the current altitude |
-| X | Release flares (bright decoys, only for show here). You get 12 per flight |
+| H | Hold the current altitude. `[` and `]` change the selected altitude |
+| K | Hold the selected heading. `-` and `=` change it |
+| X | Release flares: bright decoys that pull heat-seeking missiles away from you. You get 12 per flight |
+| Y | Master arm: weapons live / safe |
+| Tab | Next weapon: gun, missiles, and bombs on the missions that carry them |
+| Enter | Fire the gun (while held), launch a missile or drop a bomb |
+| ` (backtick) | Next target |
+| Backspace, twice | Eject. The canopy goes, the seat fires and you come down under a parachute |
 | I | Engine start / stop |
+| , and . | Left engine / right engine start or stop, on the twin-engine jets |
 | P | Parking brake on the ground. Pause in the air |
 | C | Next camera: chase, cockpit, far chase |
 | V | Top view on / off |
@@ -38,13 +60,14 @@ Free flight starts you on the runway. Hold Space for full power and steer with Q
 | T | Time of day: golden hour, daylight, night |
 | O | Clouds: clear, few, scattered, broken |
 | U | HUD mode: full, declutter (fewer symbols), off. The HUD (head-up display) is the green flight data drawn over the view |
-| J | Radio calls on / off |
+| J | Radio channel: all, tower only, fighter controller only, off |
+| ; | Music station. ' skips to the next track |
 | N | Instrument panel show / hide |
 | R | Restart the flight |
 | Esc | Pause menu |
 | ? | Pause and show the controls list |
 
-G, F, H and I work in Free flight only. Moving the stick cancels L and H.
+G, F, H, K, I and the weapon keys do nothing in Academy and Time trial. Moving the stick cancels L and H.
 
 The helicopter (last aircraft in Free flight) uses the same keys in a different way:
 
@@ -60,9 +83,10 @@ The helicopter (last aircraft in Free flight) uses the same keys in a different 
 There is no afterburner, no flaps, no gear lever and no ejection seat. If both engines stop it autorotates: the air flowing up through the rotor keeps it spinning, and the computer flares it on to the ground. `Setup` has a `Helicopter controls` switch. `Direct` gives you the raw lever and stick with none of this help.
 
 - Mouse: left-drag to steer. Right-drag or Shift-drag to look around. The wheel changes the throttle. Shift + wheel zooms the camera.
-- Touch screen: a stick appears at the bottom left, and a throttle lever with AB (afterburner) and BRK (brake) buttons at the bottom right. Drag on the sky to look around.
+- Tablet: the instrument panel has a stick, rudder buttons, two throttle levers and every switch drawn as a control you can touch, so the whole aircraft can be flown from the panel. Drag on the sky to look around.
+- Phone: a stick appears at the bottom left, and a throttle lever with AB (afterburner) and BRK (brake) buttons at the bottom right, plus FIRE, weapon and flare buttons when you are armed. The `MORE` tray has the rest.
 - Gamepad: the left stick flies, the right stick looks around, the triggers change the throttle.
-- The instrument panel needs a window at least 980 pixels wide. Its buttons do the same as the keys.
+- The instrument panel needs a window at least 980 pixels wide (900 on a touch screen). Its buttons do the same as the keys, and each one shows its key.
 
 ## Run it yourself
 
@@ -137,6 +161,21 @@ Game code in the root folder:
 - `fdm.js`: the flight dynamics model, which is the physics. It works out the forces and torques (turning forces) on the jet, and it models the engine, fuel, landing gear springs, tyres and crashes. It also has the fly-by-wire logic: a computer between the stick and the control surfaces that keeps the jet inside safe limits. The helicopter lives here too: its rotor is worked out from blade pitch, rotor speed and the air flowing through it, with its own fly-by-wire and engine-out logic.
 - `specs.js`: the numbers for each aircraft: size, mass, fuel, thrust, lift, drag and wheel positions. The helicopter's rotor, engine power and gearbox limit are here too.
 - `atmosphere.js`: the standard atmosphere. Air temperature, pressure and density at a given height, and the airspeed a cockpit gauge would show.
+- `trouble.js`: the Emergency mode. It breaks things (engine fire, dead engines, hydraulics, jammed gear, fuel leak, battle damage, bird strike) and scores how you handled it.
+- `testbed.js`: the Test pilot mode. It builds a changed copy of an aircraft's numbers and works out the before and after figures for the card.
+
+`src/combat/` (fighting):
+
+- `arena.js`: runs a fight. It creates the bandits, steps their physics, keeps score and decides who has been hit.
+- `pilot.js`: the computer pilot. It chooses what a bandit does each moment (turn in, climb away, shoot, break, drop flares) at three skill levels.
+- `weapons.js`: the gun and missile numbers for each aircraft, bullet flight, missile guidance (how a missile steers at its target) and how flares fool it.
+- `fx.js`: tracers (glowing bullets), missile trails, explosions and smoke. All of it is drawn with a few shared particle clouds so it stays fast.
+- `gci.js`: the fighter controller on the radio, who calls out where the bandits are.
+
+`src/missions/` (the scripted missions):
+
+- `ops.js`: the five missions. Each one is a small script with stages, radio lines, a marker to fly to and a score. The bombs and the ground targets are here too.
+- `craft.js`: the other aircraft you meet on missions: the airliner you intercept and the tanker you refuel from.
 
 `src/world/` (the real Earth):
 
@@ -151,6 +190,7 @@ Game code in the root folder:
 - `lights.js`: runway edge, threshold (runway start) and approach lights, and PAPI (four lights beside the runway that show if you are too high or too low).
 - `clouds.js`: the 3D clouds, the white-out inside them, and their shadows.
 - `shade.js`: shadows of the buildings and of the jet on the ground.
+- `base.js`: what makes an airfield look military: shelters, hangars, a control tower, parked aircraft, trucks, the crash crew and a gate guardian (an old jet on a plinth).
 - `geo.js`: map math. Turns latitude and longitude into local metres and tile numbers.
 - `airports.json`: the airport database. About 6,400 airports with their runways.
 
@@ -159,8 +199,10 @@ Game code in the root folder:
 - `src/ui/hud.js`: the green head-up display. Speed and altitude tapes, heading, pitch ladder, flight path marker, warnings, the landing score card and the radio text.
 - `src/ui/minimap.js`: the moving map, made of satellite tiles with nearby runways drawn on it.
 - `src/ui/radio.js`: tower and radar calls, other pilots on the radio, and the cockpit voice call-outs and warnings.
-- `src/ui/panel.js`: the instrument panel. Gauges, warning lamps and buttons you can click.
-- `src/fx/crash.js`: crash fire, smoke and debris. Also tyre smoke and sparks.
+- `src/ui/panel.js`: the instrument panel. Gauges, warning lamps, a stick, throttle levers, switches and knobs you can click or touch.
+- `src/ui/music.js`: the music. Three stations are composed by the code as it plays, note by note, and one plays your own files.
+- `src/fx/crash.js`: crash fire, smoke and debris. Also tyre smoke, sparks and the dust a rotor blows up.
+- `src/fx/eject.js`: the ejection. Canopy, rocket seat, the pilot, the parachute and the landing.
 - `src/fx/rotor.js`: the helicopter's sound. Blade thump, blade slap under load and the turbine whine.
 - `src/models/heli.js`: builds the LCH Prachand helicopter model, its camouflage and its spinning rotor.
 
@@ -179,6 +221,8 @@ Build and tools:
 - `tools/fdm-check.mjs`: physics check. Prints top speed, turn, take-off and landing numbers for each aircraft.
 - `tools/heli-check.mjs`: helicopter physics check. Start, lift-off, hover, dash, turn, quick stop, landing and an engine failure, at sea level, at Leh and at 5,000 m.
 - `tools/trace.mjs`: physics check. Prints one Su-30MKI landing approach step by step.
+- `tools/duel.mjs`: lets two computer pilots fight each other without a browser, to check that the bandits fly sensibly.
+- `tools/glide.mjs`: physics check. Prints how far each jet glides with its engines off.
 - `tools/airports.mjs`: downloads the OurAirports tables and builds `src/world/airports.json`.
 
 Older leftovers from the first version. The current build does not use them:
@@ -197,7 +241,7 @@ Older leftovers from the first version. The current build does not use them:
 For every new picture on the screen (a frame), usually 60 times a second, the browser calls `frame()` in `main.js`, which does these steps in order:
 
 1. Read the controls: held keys and the touch stick, plus mouse and gamepad through `input.js`.
-2. Step the physics: in Free flight `src/sim/fdm.js` works out the forces on the jet and moves it in fixed steps of 1/240 second, while Academy and Time trial use a simpler model inside `main.js`.
+2. Step the physics: `src/sim/fdm.js` works out the forces on the aircraft and moves it in fixed steps of 1/240 second, while Academy and Time trial use a simpler model inside `main.js`. Bandits, missiles and the mission script are stepped here too.
 3. Copy the new position to the 3D jet model and place the camera.
 4. Update the effects and the engine sound, and run the radio logic in `src/ui/radio.js`, which decides if the tower or the cockpit voice should speak.
 5. Redraw the HUD and the instrument panel on their 2D canvases.
