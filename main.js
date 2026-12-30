@@ -120,7 +120,7 @@ const fireworks=displayFlares(scene)
 let flares=12,lastBurst=-10,lockedBurn=false,airbrake=false,pilot={x:0,y:0},followerBank=0
 function changeControl(action,value){
  if(state!=='air')return
- if(action==='throttle'){throttle=value;if(heli)hold=null;lockedBurn=false;leverBurn=[false,false];if(value>.03)airbrake=false}
+ if(action==='throttle'){throttle=value;sprung=false;if(heli)hold=null;lockedBurn=false;leverBurn=[false,false];if(value>.03)airbrake=false}
  if(action==='burn'){lockedBurn=!lockedBurn;leverBurn=[false,false];if(lockedBurn)airbrake=false}
  if(action==='brake'){airbrake=!airbrake;if(airbrake){lockedBurn=false;leverBurn=[false,false]}}
  if(action==='flare'&&flares>0&&elapsed-lastBurst>1.08){
@@ -138,7 +138,7 @@ let split=[0,0],engOn=[true,true],leverBurn=[false,false],apAlt=0,apHdg=0,altPin
 const lever=i=>clamp(throttle+split[i],0,1)
 function levers(which,v,burn){
  const n=mode?1:sim.spec.engines
- lockedBurn=false
+ lockedBurn=false;sprung=false;if(heli)hold=null
  if(which===2||n<2){throttle=v;split=[0,0];leverBurn=[burn,burn];if(v>.03)airbrake=false}
  else{const other=lever(1-which);throttle=(v+other)/2;split[which]=v-throttle;split[1-which]=other-throttle;leverBurn[which]=burn}
 }
@@ -183,7 +183,7 @@ function cycle(){
  if(day){day=false;night=true}else if(night)night=false;else day=true
  lighting()
 }
-let plane=0,heli=false,lastJet=0,direct=false,rotorAudio=null
+let plane=0,heli=false,lastJet=0,direct=false,rotorAudio=null,sprung=false,washAt=0
 const statues=[]
 function choosePlane(i){
  plane=i;scene.remove(jet);({jet,flames,spec,gear,plumes}=planes[i]);scene.add(jet);sim=sims[i]
@@ -508,8 +508,8 @@ function tips(){
  if(note&&elapsed<noteUntil)return note
  if(grounded&&touchdown&&elapsed<noteUntil)return touchdown+(speed>6?(tap?'  ·  Hold BRAKE':coarse?'  ·  Tap BRK':'  ·  Hold B to brake'):'')
  if(sim.limited&&!grounded)return 'POWER LIMIT  ·  TORQUE '+Math.round(sim.torque*100)+'%'+(speed<20?'  ·  FLY FORWARD FOR LIFT':'')
- if(grounded)return report?'':tap?'Push the levers up past the middle to lift off':coarse?'Slide the lever up past the middle to lift off':'Hold W to raise the lever and lift off  ·  Lever in the middle holds height'
- if(airborne<34)return tap?'Stick forward to fly  ·  Rudder bar turns  ·  Let go and it hovers':coarse?'Stick forward to fly  ·  Let go below '+(aviation?'30 kt':'55 km/h')+' and it hovers':'Arrows fly  ·  Q / E turn  ·  W / S climb and descend  ·  Let go below '+(aviation?'30 kt':'55 km/h')+' and it hovers  ·  L auto hover'
+ if(grounded)return report?'':tap?'Push the levers up past the middle to lift off':coarse?'Slide the lever up past the middle to lift off':direct?'Hold W to raise the lever and lift off':'Hold W to lift off  ·  Let go and it holds its height'
+ if(airborne<34)return tap?'Stick forward to fly  ·  Rudder bar turns  ·  Let go and it hovers':coarse?'Stick forward to fly  ·  Let go below '+(aviation?'30 kt':'55 km/h')+' and it hovers':'Arrows fly  ·  Q / E turn  ·  Hold W / S to climb and descend  ·  Let go below '+(aviation?'30 kt':'55 km/h')+' and it hovers  ·  L auto hover'
  return ''
 }
 function advice(){
@@ -634,7 +634,7 @@ function modal(title,copy,actions){
  if(!dialog.open)dialog.showModal()
 }
 function controls(){
- modal('Flight controls','<p>Steer and climb <b>Left drag toward sky</b><br>Free look / Reset <b>Right drag / Z</b><br>Zoom <b>Shift + wheel</b><br>Set throttle <b>Lever / wheel / 0–9</b><br>Fire or drop / Next weapon <b>Enter / Tab</b><br>Master arm / Next target <b>Y / `</b><br>Flares <b>X</b><br>Eject <b>Backspace twice</b><br>Pitch up / down <b>↓ / ↑</b><br>Roll left / right <b>A / D or ← / →</b><br>Rudder <b>Q / E</b><br>Throttle <b>W / S</b><br>Afterburner <b>Hold Space, or W at 100%</b><br>Air brake <b>Hold B</b><br>Level flight <b>L</b><br>Camera <b>C</b><br>Engine start / stop <b>I</b><br>Parking brake (ground) <b>P</b><br>Gear / Cycle flaps <b>G / F</b><br>Wheel brake <b>B</b><br>Altitude hold <b>H</b><br>Map / Teleport <b>M</b><br>Overhead view <b>V</b><br>Time of day <b>T</b><br>Clouds <b>O</b><br>Radio channel <b>J</b><br>Music station / Next track <b>; / \'</b><br>HUD / Cockpit panel <b>U / N</b><br>Restart <b>R</b><br>Pause <b>Esc / P</b></p><p>Bank to turn. Pull back to tighten the turn. In the helicopter W / S move the lever (middle holds height), the arrows fly it, Q / E turn it and L brings it to a hover. On touch, drag the left stick and hold +, − or AB for power.</p>',[['Back',()=>{if(state==='paused')pause()}],['Roll assist  ·  '+(assist?'On':'Off'),()=>{assist=!assist;controls()}]])
+ modal('Flight controls','<p>Steer and climb <b>Left drag toward sky</b><br>Free look / Reset <b>Right drag / Z</b><br>Zoom <b>Shift + wheel</b><br>Set throttle <b>Lever / wheel / 0–9</b><br>Fire or drop / Next weapon <b>Enter / Tab</b><br>Master arm / Next target <b>Y / `</b><br>Flares <b>X</b><br>Eject <b>Backspace twice</b><br>Pitch up / down <b>↓ / ↑</b><br>Roll left / right <b>A / D or ← / →</b><br>Rudder <b>Q / E</b><br>Throttle <b>W / S</b><br>Afterburner <b>Hold Space, or W at 100%</b><br>Air brake <b>Hold B</b><br>Level flight <b>L</b><br>Camera <b>C</b><br>Engine start / stop <b>I</b><br>Parking brake (ground) <b>P</b><br>Gear / Cycle flaps <b>G / F</b><br>Wheel brake <b>B</b><br>Altitude hold <b>H</b><br>Map / Teleport <b>M</b><br>Overhead view <b>V</b><br>Time of day <b>T</b><br>Clouds <b>O</b><br>Radio channel <b>J</b><br>Music station / Next track <b>; / \'</b><br>HUD / Cockpit panel <b>U / N</b><br>Restart <b>R</b><br>Pause <b>Esc / P</b></p><p>Bank to turn. Pull back to tighten the turn. In the helicopter hold W / S to climb and descend (let go and it holds its height), the arrows fly it, Q / E turn it and L brings it to a hover. On touch, drag the left stick and hold +, − or AB for power.</p>',[['Back',()=>{if(state==='paused')pause()}],['Roll assist  ·  '+(assist?'On':'Off'),()=>{assist=!assist;controls()}]])
 }
 $('#controls').onclick=controls
 $('#sound').onclick=()=>{sound=!sound;labels();if(sound){engine();ding()}}
@@ -708,7 +708,7 @@ function start(){
  earth?.crew(0)
  engine();wreckAt=null;seat.reset();ghost=null;screen('air');view=0;input.reset();deck.reset();$('#flight').classList.remove('down','done')
  env.corridor(!mode&&!earth&&zone===0)
- airborne=0;landing=null;report=null;strain=redout=vapour=0;machWas=9;marks=null;surge=0;casWas=0;cardAt=-1;$('#card').hidden=true
+ airborne=0;landing=null;report=null;washAt=0;strain=redout=vapour=0;machWas=9;marks=null;surge=0;casWas=0;cardAt=-1;$('#card').hidden=true
  lockedBurn=airbrake=false;flares=12;lastBurst=-10;followerBank=0;fireworks.reset();boom.reset();jet.visible=true
  cam.clearViewOffset();cam.up.set(0,1,0);cam.far=earth&&!mode?900000:42000;cam.near=earth&&!mode?.6:.45
  gates.visible=mode===2;passed=0
@@ -884,7 +884,12 @@ function physics(dt){
  if(step===1&&bank<-.76&&a>0)a=.001
  }
  if(a||p||r)level=false
- {const push=key('KeyW')-key('KeyS');throttle=clamp(throttle+dt*push*.41,0,1);if(push&&heli&&!mode)hold=null
+ {const push=key('KeyW')-key('KeyS')
+ if(heli&&!mode&&!direct){
+  if(push){throttle=clamp(throttle+dt*push*.9,0,1);hold=null;sprung=true}
+  else if(sprung&&(!grounded||throttle>.5)){throttle+=clamp(.5-throttle,-dt*1.7,dt*1.7);if(Math.abs(throttle-.5)<1e-4){throttle=.5;sprung=false}}
+  else sprung=false
+ }else throttle=clamp(throttle+dt*push*.41,0,1)
  if(push>0&&throttle>=1||push<0&&throttle<=0||key('Space')){split[0]=damp(split[0],0,5,dt);split[1]=damp(split[1],0,5,dt)}}
  boost=(lockedBurn||!!key('Space')||leverBurn[0]&&leverBurn[1])&&(mode||online)&&!(heli&&!mode)
  if(boost&&!mode)throttle=Math.min(1,throttle+dt*1.8)
@@ -1054,6 +1059,11 @@ fireworks.update(dt,renderer.domElement.height,pos,forward,right,up,speed);boom.
  if(!hdgHold&&elapsed-hdgPinAt>20)apHdg=(yaw*deg+360)%360
  }
  if(heli)planes[plane].spin(mode?1:sim.nr,mode?elapsed*32.9:sim.spin,dt,gForce)
+ if(heli&&!mode&&agl<16&&sim.nr>.6&&elapsed>washAt){
+  const k=clamp(1-agl/16,0,1)*clamp(sim.thrust/(sim.mass*9.81),.15,1.3)*sim.nr
+  washAt=elapsed+.035/Math.max(.2,k)
+  boom.wash(pos.x,pos.y-agl-2,pos.z,7,earth?earth.kind(pos.x,pos.z):air.surface(pos.x,pos.z),clamp(k*1.2,.25,1))
+ }
  trails.forEach((o,i)=>{
  if(heli&&!mode){o.visible=false;return}
  let a=o.geometry.attributes.position,v=new V((i?1:-1)*spec.span*.49,.2,spec.length*.22).applyQuaternion(rot).add(pos)

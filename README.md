@@ -50,7 +50,7 @@ The helicopter (last aircraft in Free flight) uses the same keys in a different 
 
 | Key | What it does in the helicopter |
 | --- | --- |
-| W / S | The lever (collective). Above the middle it climbs, below the middle it descends, in the middle it holds its height |
+| W / S | Hold to climb / descend. Let go and it holds its height. They move the lever (collective): above the middle it climbs, below it descends. On a touch screen the lever stays where you put it |
 | Up / Down arrow | Speed up / slow down. Let go and it keeps that speed. Let go below 55 km/h and it stops in a hover |
 | A / D, or Left / Right arrow | Slide sideways at low speed, bank and turn at speed |
 | Q / E | Turn on the spot at low speed |

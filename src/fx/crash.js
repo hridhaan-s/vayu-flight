@@ -135,6 +135,12 @@ export function crashFx(scene) {
     for (let i = 0; i < 3; i++) add(soft ? puffs[i] : spray, false, x + rnd(-0.4, 0.4), y + 0.4, z + rnd(-0.4, 0.4), {life: rnd(0.7, 1.3), from: 1, to: rnd(2.6, 4.4), alpha: soft ? 0.5 : 0.3, vx: rnd(-1, 1), vy: rnd(0.6, 1.8), vz: rnd(-1, 1), drag: 1, tint: soft ? [SAND, SAND, SAND] : null})
   }
 
+  function wash(x, y, z, r, kind, power) {
+    if (items.length > 200) return
+    const a = Math.random() * 6.283, d = r * rnd(0.55, 1.05), out = rnd(5, 11) * power, cx = Math.cos(a), cz = Math.sin(a)
+    add(kind === 2 ? spray : puffs[Math.random() * 3 | 0], false, x + cx * d, y + 0.5, z + cz * d, {life: rnd(1.1, 2), from: rnd(2.2, 3.4), to: rnd(7, 11), alpha: (kind === 2 ? 0.5 : kind ? 0.7 : 0.2) * power, vx: cx * out, vy: rnd(0.4, 1.6), vz: cz * out, drag: 1.1, lift: 0.5, still: true, tint: kind === 2 ? null : kind ? [SAND, SAND, SAND] : [ASH, ASH, ASH]})
+  }
+
   function sparks(x, y, z) {
     if (items.length > 240 || Math.random() > 0.35) return
     add(fire, true, x, y + 0.2, z, {life: rnd(0.25, 0.6), from: rnd(0.5, 1.1), to: 0.2, vx: rnd(-5, 5), vy: rnd(1, 6), vz: rnd(-5, 5), drag: 0.5, lift: -9.81, floor: y})
@@ -146,5 +152,5 @@ export function crashFx(scene) {
     fires = []
   }
 
-  return {fireball, update, puff, sparks, reset}
+  return {fireball, update, puff, wash, sparks, reset}
 }

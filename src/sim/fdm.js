@@ -675,6 +675,7 @@ export class Rotorcraft extends Aircraft {
         law = 'hold'
       }
       rate = 0.9
+      if (want < 0) want = Math.max(want, -Math.max(0.9, this.agl * 0.3 + 0.4))
       if (this.wow && want <= 0.3) { collT = 0; this.holding = false; law = 'ground' }
       else {
         const az = clamp((want - this.vel.y) * 1.1, -4, 5)
