@@ -91,34 +91,88 @@ function chip(g, text, x, y, lit) {
   word(g, text, x, y + .5, 8.5, lit ? '#12161a' : 'rgba(232,226,208,.82)')
 }
 
-function nut(g, x, y) {
+function screw(g, x, y, r = 1.9) {
   g.fillStyle = '#07090b'
-  g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill()
-  g.strokeStyle = '#4b555e'
-  g.lineWidth = 1.4
-  g.beginPath(); g.arc(x, y, 7.3, 0, 7); g.stroke()
+  g.beginPath(); g.arc(x, y + .4, r + .7, 0, 7); g.fill()
+  g.fillStyle = '#5d6871'
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fill()
+  g.strokeStyle = '#1a1f24'
+  g.lineWidth = .8
+  g.beginPath(); g.moveTo(x - r * .75, y - r * .5); g.lineTo(x + r * .75, y + r * .5); g.stroke()
+}
+
+function nut(g, x, y) {
+  g.fillStyle = 'rgba(0,0,0,.55)'
+  g.beginPath(); g.arc(x + .8, y + 1.8, 11, 0, 7); g.fill()
+  const washer = g.createLinearGradient(x - 9, y - 9, x + 9, y + 9)
+  washer.addColorStop(0, '#7d878f')
+  washer.addColorStop(1, '#2b3238')
+  g.fillStyle = washer
+  g.beginPath(); g.arc(x, y, 10.4, 0, 7); g.fill()
+  g.strokeStyle = 'rgba(0,0,0,.5)'
+  g.lineWidth = .7
+  g.stroke()
+  const facet = ['#59636b', '#3b434a', '#535d65', '#89939b', '#b4bdc3', '#939da5']
+  for (let i = 0; i < 6; i++) {
+    const a = i * 60 * RAD, b = (i + 1) * 60 * RAD
+    g.fillStyle = facet[i]
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9); g.lineTo(x + Math.cos(b) * 9, y + Math.sin(b) * 9); g.closePath(); g.fill()
+  }
+  const collar = g.createLinearGradient(x - 5, y - 6, x + 5, y + 6)
+  collar.addColorStop(0, '#dfe4e7')
+  collar.addColorStop(.5, '#7c868e')
+  collar.addColorStop(1, '#353c43')
+  g.fillStyle = collar
+  g.beginPath(); g.arc(x, y, 6.1, 0, 7); g.fill()
+  g.fillStyle = '#08090b'
+  g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fill()
 }
 
 function bat(g, x, y, t) {
-  const ty = y - t * 7, r = 3.1 + (1 - Math.abs(t)) * 1
+  const ty = y - t * 13, r = 4 + (1 - Math.abs(t)) * .8
+  g.strokeStyle = 'rgba(0,0,0,.4)'
   g.lineCap = 'round'
-  g.strokeStyle = 'rgba(0,0,0,.42)'
-  g.lineWidth = 5.4
-  g.beginPath(); g.moveTo(x + 1.4, y + 1.8); g.lineTo(x + 2.4, ty + 2.8); g.stroke()
+  g.lineWidth = 6.4
+  g.beginPath(); g.moveTo(x + 1.6, y + 2); g.lineTo(x + 3, ty + 3.4); g.stroke()
   g.lineCap = 'butt'
-  const shaft = g.createLinearGradient(x - 3.4, 0, x + 3.4, 0)
-  shaft.addColorStop(0, '#f6f8f9')
-  shaft.addColorStop(.36, '#c4cbd1')
-  shaft.addColorStop(.72, '#7a838b')
-  shaft.addColorStop(1, '#474f57')
-  g.fillStyle = shaft
-  g.beginPath(); g.moveTo(x - 1.9, y); g.lineTo(x - 3.2, ty); g.lineTo(x + 3.2, ty); g.lineTo(x + 1.9, y); g.closePath(); g.fill()
-  const ball = g.createRadialGradient(x - 1.1, ty - 1.3, .3, x, ty, r)
-  ball.addColorStop(0, '#ffffff')
-  ball.addColorStop(.42, '#cbd2d7')
-  ball.addColorStop(1, '#59626a')
-  g.fillStyle = ball
+  const metal = g.createLinearGradient(x - r, 0, x + r, 0)
+  metal.addColorStop(0, '#6d767e')
+  metal.addColorStop(.2, '#e9edef')
+  metal.addColorStop(.38, '#ffffff')
+  metal.addColorStop(.62, '#98a2aa')
+  metal.addColorStop(.88, '#474f57')
+  metal.addColorStop(1, '#707a82')
+  g.fillStyle = metal
+  g.beginPath(); g.moveTo(x - 2.1, y); g.lineTo(x - r, ty); g.arc(x, ty, r, Math.PI, 0, t < 0); g.lineTo(x + 2.1, y); g.closePath(); g.fill()
+  g.strokeStyle = 'rgba(0,0,0,.45)'
+  g.lineWidth = .6
+  g.stroke()
+  const tip = g.createRadialGradient(x - 1.3, ty - 1.5, .2, x, ty, r)
+  tip.addColorStop(0, 'rgba(255,255,255,.95)')
+  tip.addColorStop(.5, 'rgba(255,255,255,.15)')
+  tip.addColorStop(1, 'rgba(0,0,0,.28)')
+  g.fillStyle = tip
   g.beginPath(); g.arc(x, ty, r, 0, 7); g.fill()
+}
+
+function guard(g, x, y, open) {
+  const top = y - 15, h = 31 - open * 22, w = 19
+  g.fillStyle = 'rgba(0,0,0,.45)'
+  g.beginPath(); g.roundRect(x - w / 2 + 1.5, top + 2.5, w, h, 3); g.fill()
+  const red = g.createLinearGradient(0, top, 0, top + h)
+  red.addColorStop(0, open > .5 ? '#8e1d13' : '#e2503d')
+  red.addColorStop(.3, open > .5 ? '#b32a1c' : '#c93222')
+  red.addColorStop(1, '#7c170e')
+  g.fillStyle = red
+  g.beginPath(); g.roundRect(x - w / 2, top, w, h, 3); g.fill()
+  g.fillStyle = 'rgba(255,255,255,.28)'
+  g.fillRect(x - w / 2 + 2.5, top + 2, 1.6, Math.max(1, h - 5))
+  g.fillStyle = 'rgba(0,0,0,.26)'
+  if (open < .5) for (const dy of [0, 3, 6]) g.fillRect(x - 5, top + h - 11 + dy, 10, 1.1)
+  g.fillStyle = '#4f5961'
+  g.beginPath(); g.roundRect(x - w / 2 - 1.5, top - 1.5, w + 3, 3.6, 1.5); g.fill()
+  g.fillStyle = '#aab3ba'
+  g.fillRect(x - w / 2, top - 1, w, .9)
 }
 
 function turner(g, x, y, r, a) {
@@ -161,18 +215,29 @@ function turner(g, x, y, r, a) {
 }
 
 function korry(g, x, y, w, h, text, lit, col, down, px = 9.5) {
-  g.fillStyle = down ? '#3a444d' : '#151a1f'
-  g.beginPath(); g.roundRect(x, y, w, h, 3); g.fill()
+  g.fillStyle = '#030405'
+  g.beginPath(); g.roundRect(x, y, w, h, 3.5); g.fill()
+  g.strokeStyle = 'rgba(255,255,255,.13)'
+  g.lineWidth = 1
+  g.beginPath(); g.moveTo(x + 3, y + h + .5); g.lineTo(x + w - 3, y + h + .5); g.stroke()
+  const i = down ? 2.4 : 1.6, rim = g.createLinearGradient(0, y, 0, y + h)
+  rim.addColorStop(0, down ? '#20262b' : '#6a757e')
+  rim.addColorStop(.18, down ? '#1c2126' : '#3b444c')
+  rim.addColorStop(1, down ? '#2a3138' : '#1b2025')
+  g.fillStyle = rim
+  g.beginPath(); g.roundRect(x + i, y + i, w - 2 * i, h - 2 * i, 2.6); g.fill()
+  const e = i + 2.4, face = g.createLinearGradient(0, y + e, 0, y + h - e)
+  face.addColorStop(0, '#1b2024')
+  face.addColorStop(1, '#0c0f11')
+  g.fillStyle = face
+  g.beginPath(); g.roundRect(x + e, y + e, w - 2 * e, h - 2 * e, 1.4); g.fill()
   if (lit) {
     g.fillStyle = col
-    g.globalAlpha = .16
-    g.beginPath(); g.roundRect(x, y, w, h, 3); g.fill()
+    g.globalAlpha = .24
+    g.beginPath(); g.roundRect(x + e, y + e, w - 2 * e, h - 2 * e, 1.4); g.fill()
     g.globalAlpha = 1
   }
-  g.strokeStyle = lit ? col : '#4b555e'
-  g.lineWidth = 1
-  g.beginPath(); g.roundRect(x + .5, y + .5, w - 1, h - 1, 3); g.stroke()
-  word(g, text, x + w / 2, y + h / 2 + .5, px, lit ? col : IVORY)
+  word(g, text, x + w / 2, y + h / 2 + (down ? 1 : .5), px, lit ? col : IVORY)
 }
 
 function grip(g, x, y, w, h, hot) {
@@ -199,22 +264,27 @@ export function panel(root, o) {
   const glide = (key, target, rate, dt) => { const v = ease[key] ?? target; return ease[key] = v + clamp(target - v, -rate * dt, rate * dt) }
   const part = p => { parts.push({s: 1, ox: 0, oy: 0, pad: 0, ...p}); return p }
 
-  function flick(x, y, sc, label, legend, get, act, id) {
-    part({x, y, s: sc, w: 38, h: 42, cursor: 'pointer',
-      still(g) { word(g, label, 19, 5.5, 8.5, FAINT); nut(g, 19, 20.5); if (legend) chip(g, legend, 19, 38) },
-      live(g, d) { bat(g, 19, 20.5, glide(id, get(d) ? 1 : -1, 10, d.dt)) },
+  function flick(x, y, sc, label, legend, get, act, id, cover) {
+    part({x, y, s: sc, w: 38, h: touch ? 44 : 57, cursor: 'pointer',
+      still(g) { word(g, label, 19, 6, 8.5, FAINT); nut(g, 19, 28); if (legend) chip(g, legend, 19, 51) },
+      live(g, d) {
+        const t = glide(id, get(d) ? 1 : -1, 10, d.dt)
+        if (!cover) { bat(g, 19, 28, t); return }
+        const open = clamp((t + 1) / 1.2, 0, 1)
+        if (open > .4) { guard(g, 19, 29.5, open); bat(g, 19, 31, t * .75) } else guard(g, 19, 29.5, open)
+      },
       down: act
     })
     return 38 * sc
   }
 
   function three(x, y, sc, label, legend, names, get, act, id) {
-    part({x, y, s: sc, w: 54, h: 42, cursor: 'pointer',
-      still(g) { word(g, label, 15, 5.5, 8.5, FAINT); nut(g, 15, 20.5); if (legend) chip(g, legend, 15, 38) },
+    part({x, y, s: sc, w: 54, h: touch ? 44 : 57, cursor: 'pointer',
+      still(g) { word(g, label, 15, 6, 8.5, FAINT); nut(g, 15, 28); if (legend) chip(g, legend, 15, 51) },
       live(g, d) {
         const at = get(d)
-        bat(g, 15, 20.5, glide(id, 1 - at, 10, d.dt))
-        names.forEach((t, i) => word(g, t, 29, 13 + i * 9.5, 8, at === i ? IVORY : 'rgba(232,226,208,.42)', 'left'))
+        bat(g, 15, 28, glide(id, 1 - at, 10, d.dt))
+        names.forEach((t, i) => word(g, t, 30, 17 + i * 11, 8, at === i ? IVORY : 'rgba(232,226,208,.42)', 'left'))
       },
       down: act
     })
@@ -223,15 +293,16 @@ export function panel(root, o) {
 
   function dial(x, y, sc, w, label, legends, read, angle, turn, tap) {
     let acc = 0, px = 0, py = 0, moved = false
-    part({x, y, s: sc, w, h: 42, cursor: 'ew-resize',
+    part({x, y, s: sc, w, h: touch ? 44 : 57, cursor: 'ew-resize',
       still(g) {
-        word(g, label, 6, 5.5, 8.5, FAINT, 'left')
-        if (read) slot(g, 31, 14, w - 34, 16, 2)
-        if (legends) legends.forEach((t, i) => chip(g, t, 31 + (w - 34) / 2 + (i - (legends.length - 1) / 2) * 15, 38))
+        word(g, label, 5, 6, 8.5, FAINT, 'left')
+        for (let i = 0; i <= 10; i++) tick(g, 16, 28, -135 + i * 27, 13.2, i % 5 ? 14.6 : 15.6, .9, FAINT)
+        if (read) slot(g, 33, 20, w - 36, 16, 2)
+        if (legends) legends.forEach((t, i) => chip(g, t, 33 + (w - 36) / 2 + (i - (legends.length - 1) / 2) * 15, 51))
       },
       live(g, d) {
-        turner(g, 16, 22, 9.5, angle(d))
-        if (read) word(g, read(d), 31 + (w - 34) / 2, 22.5, 11.5, AMBER)
+        turner(g, 16, 28, 10.2, angle(d))
+        if (read) word(g, read(d), 33 + (w - 36) / 2, 28.5, 11.5, AMBER)
       },
       down(lx, ly) { px = lx; py = ly; acc = 0; moved = false },
       up() { if (tap && !moved) tap() },
@@ -250,9 +321,9 @@ export function panel(root, o) {
 
   function push(x, y, sc, w, text, legend, lit, col, act, hold) {
     let down = false
-    part({x, y, s: sc, w, h: 42, cursor: 'pointer',
-      still(g) { if (legend) chip(g, legend, w / 2, 38) },
-      live(g, d) { korry(g, 2, 8, w - 4, 22, typeof text === 'function' ? text(d) : text, lit(d), col, down || !!(legend && d.keys[legend === 'SPC' ? 'Space' : 'Key' + legend])) },
+    part({x, y, s: sc, w, h: touch ? 44 : 57, cursor: 'pointer',
+      still(g) { if (legend) chip(g, legend, w / 2, 51) },
+      live(g, d) { korry(g, 1.5, touch ? 10 : 13, w - 3, 30, typeof text === 'function' ? text(d) : text, lit(d), col, down || !!(legend && d.keys[legend === 'SPC' ? 'Space' : 'Key' + legend])) },
       down() { down = true; if (hold) hold(1); else act() },
       up() { down = false; if (hold) hold(0) }
     })
@@ -261,9 +332,9 @@ export function panel(root, o) {
 
   function simkey(x, y, sc, name, legend, code, lit) {
     let down = false
-    part({x, y, s: sc, w: 36, h: 42, cursor: 'pointer',
-      still(g) { if (!touch) chip(g, legend, 18, 38) },
-      live(g, d) { korry(g, 1, touch ? 2 : 8, 34, touch ? 36 : 22, name, lit && lit(d), GREEN, down) },
+    part({x, y, s: sc, w: 36, h: touch ? 44 : 57, cursor: 'pointer',
+      still(g) { if (!touch) chip(g, legend, 18, 51) },
+      live(g, d) { korry(g, .5, touch ? 2 : 13, 35, touch ? 38 : 30, name, lit && lit(d), GREEN, down) },
       down() { down = true; o.command(code) },
       up() { down = false }
     })
@@ -839,13 +910,13 @@ export function panel(root, o) {
   function arrange() {
     parts = []
     const chips = !touch
-    H = touch ? 244 : 178
-    top = touch ? 62 : 46
+    H = touch ? 244 : 192
+    top = touch ? 62 : 60
     const sc = touch ? 1.24 : 1, gap = touch ? 8 : 4
     let x = touch ? 280 : 158
     const split = () => { rules.push(x + gap / 2); x += gap }
     rules = []
-    const y = touch ? 4 : 2
+    const y = touch ? 1 : 2
     if (twin) {
       x += flick(x, y, sc, 'ENG L', chips && ',', d => d.eng[0].on, () => o.command('Comma'), 'e0')
       x += flick(x, y, sc, 'ENG R', chips && '.', d => d.eng[1].on, () => o.command('Period'), 'e1')
@@ -870,22 +941,22 @@ export function panel(root, o) {
       split()
       x += push(x, y, sc, 44, d => 'FLR ' + d.flares, 'X', d => d.flares < 1, AMBER, () => o.command('KeyX'))
       x += push(x, y, sc, 44, 'BRAKE', 'B', d => d.brake, AMBER, null, on => o.hold('KeyB', on))
-      x += flick(x, y, sc, 'ARM', 'Y', d => d.armed, () => o.command('KeyY'), 'arm')
+      x += flick(x, y, sc, 'ARM', 'Y', d => d.armed, () => o.command('KeyY'), 'arm', true)
       x += push(x, y, sc, 34, d => d.weapon || 'GUN', 'TAB', d => d.armed, GREEN, () => o.command('Tab'))
       x += push(x, y, sc, 36, 'FIRE', '↵', d => d.firing, RED, null, on => o.hold('Enter', on))
       let kx = 1052
       for (const [name, legend, code, lit] of [['VIEW', 'C', 'KeyC', d => d.view === 1], ['TOP', 'V', 'KeyV', d => d.view === 3], ['MAP', 'M', 'KeyM'], ['TIME', 'T', 'KeyT'], ['SKY', 'O', 'KeyO'], ['RESET', 'R', 'KeyR'], ['PAUSE', 'ESC', 'Escape'], ['HIDE', 'N', 'KeyN']]) kx += simkey(kx, 2, 1, name, legend, code, lit) + 3
-      mfd(5, 6, 144, 167)
-      instruments([216, 332, 448, 564, 680, 796], 116, 1, [[884, 88], [942, 88], [884, 146], [942, 146]])
-      quadrant(974, 50, 1)
-      stick(1092, 100, 1)
-      rudder(1092, 162, 1)
-      gearLever(1142, 50, 1)
-      flapLever(1178, 50, 1)
-      lamps(1216, 52, 2, 58.5, 17.4)
-      eject(1336, 50, 26, 124)
+      mfd(5, 6, 144, 181)
+      instruments([216, 332, 448, 564, 680, 796], 130, 1, [[884, 102], [942, 102], [884, 160], [942, 160]])
+      quadrant(974, 64, 1)
+      stick(1092, 114, 1)
+      rudder(1092, 176, 1)
+      gearLever(1142, 64, 1)
+      flapLever(1178, 64, 1)
+      lamps(1216, 66, 2, 58.5, 17.4)
+      eject(1336, 64, 26, 124)
     } else {
-      flick(x + gap, y, sc, 'ARM', null, d => d.armed, () => o.command('KeyY'), 'arm')
+      flick(x + gap, y, sc, 'ARM', null, d => d.armed, () => o.command('KeyY'), 'arm', true)
       simkey(8, 4, 1.35, 'HIDE', 'N', 'KeyN')
       simkey(60, 4, 1.35, 'VIEW', 'C', 'KeyC', d => d.view === 1)
       simkey(112, 4, 1.35, 'MAP', 'M', 'KeyM')
@@ -921,8 +992,20 @@ export function panel(root, o) {
     g.fillRect(from, top - 1, W - from, 1)
     g.fillStyle = 'rgba(255,255,255,.05)'
     g.fillRect(from, top, W - from, 1)
-    g.fillStyle = 'rgba(232,226,208,.14)'
-    for (const at of rules) g.fillRect(at - .5, 8, 1, top - 16)
+    const edges = [touch ? 276 : 155, ...rules, touch ? 1236 : 1048, ...(touch ? [] : [W - 2])]
+    for (let i = 0; i < edges.length - 1; i++) {
+      const px = edges[i] + 1.5, pw = edges[i + 1] - edges[i] - 3, ph = top - 5
+      const sheet = g.createLinearGradient(0, 2, 0, ph)
+      sheet.addColorStop(0, '#2d353c')
+      sheet.addColorStop(1, '#20262c')
+      g.fillStyle = '#07090b'
+      g.beginPath(); g.roundRect(px - 1, 1, pw + 2, ph + 2.5, 3.5); g.fill()
+      g.fillStyle = sheet
+      g.beginPath(); g.roundRect(px, 2, pw, ph, 3); g.fill()
+      g.fillStyle = 'rgba(255,255,255,.13)'
+      g.fillRect(px + 3, 2, pw - 6, .9)
+      if (!touch) for (const sx of [px + 5, px + pw - 5]) screw(g, sx, ph - 4)
+    }
     for (const p of parts) if (p.still) {
       g.save()
       g.translate(p.x + p.ox * p.s, p.y + p.oy * p.s)
