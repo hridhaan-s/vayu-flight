@@ -2,7 +2,7 @@
 
 ## Game trailer
 
-[![Watch the VAYU game trailer](media/trailer.gif)](https://vayu-flight.vercel.app/trailer.mp4)
+[![Watch the VAYU game trailer](media/trailer.gif)](https://hridhaan-s.github.io/vayu-flight/trailer.mp4)
 
 Click the picture to watch the full trailer with sound (1 minute 36 seconds). It shows a take-off from Leh, the ten aircraft, the cockpit panel, the flight planner and radio navigation, mid-air refuelling, a carrier launch and landing, a dogfight and an ejection. Every shot was recorded in the game. The music was written for this trailer, so nobody else owns it. The file is also in this repo at [`media/trailer.mp4`](media/trailer.mp4).
 
