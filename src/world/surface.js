@@ -181,13 +181,25 @@ void main() {
   if (cloudBox.w > 0.) col *= mix(vec3(1.), vec3(.56, .6, .7), min(1., texture2D(cloudShade, (vWorld - cloudBox.xy) * cloudBox.z + .5).r) * cloudBox.w);
   float wet = smoothstep(1.25, 2., raw.b / max(raw.r, .004)) * smoothstep(.8, 1., raw.b / max(raw.g, .004)) * (1. - smoothstep(.2, .4, dot(raw, vec3(.33)))) * smoothstep(.99, .9995, n.y);
   if (wet > .01) {
-    vec2 wv = vec2(texture2D(grain, q / 37. + clock * vec2(.011, .007)).r, texture2D(grain, q / 23. - clock * vec2(.009, -.012)).r) - .5;
-    vec3 nv = normalize(viewMatrix[1].xyz + (viewMatrix[0].xyz * wv.x + viewMatrix[2].xyz * wv.y) * (.03 + .34 * (1. - smoothstep(3000., 30000., dist))));
+    float near = 1. - smoothstep(3000., 30000., dist), fine = 1. - smoothstep(60., 1400., dist);
+    vec2 wv = (vec2(texture2D(grain, q / 38.4 + clock * vec2(.011, .007)).r, texture2D(grain, q / 24. - clock * vec2(.009, -.012)).r) - .5) * (.03 + .3 * near);
+    wv += (vec2(texture2D(grain, q / 240. + clock * vec2(.0042, .0016)).r, texture2D(grain, q / 160. - clock * vec2(.0021, -.0037)).r) - .5) * (.05 + .2 * near);
+    float swell = texture2D(grain, q / 960. + clock * vec2(.0013, .0004)).r;
+    wv += (vec2(swell, texture2D(grain, q / 960. + vec2(.37, .61) + clock * vec2(.0011, .0006)).r) - .5) * .16;
+    if (fine > 0.) wv += (vec2(texture2D(grain, q / 4.8 + clock * vec2(.05, .031)).r, texture2D(grain, q / 6.4 - clock * vec2(.043, -.038)).r) - .5) * .3 * fine;
+    vec3 nv = normalize(viewMatrix[1].xyz + viewMatrix[0].xyz * wv.x + viewMatrix[2].xyz * wv.y);
     vec3 e = normalize(vView), r = reflect(e, nv);
+    float facing = max(dot(-e, nv), 0.), mirror = .02 + .98 * pow(1. - facing, 5.);
+    float rise = max(dot(r, viewMatrix[1].xyz), 0.), light = clamp(sun.y * 2.2 + .22, .1, 1.) * (1. - night * .9);
+    vec3 above = mix(haze, haze * vec3(.4, .58, .96) + vec3(0., .012, .04), pow(rise, .55));
+    vec3 body = col * (1.25 + .5 * swell) + vec3(.004, .03, .042) * light;
     float gleam = max(dot(r, mat3(viewMatrix) * sun), 0.);
     vec3 warm = mix(vec3(1., .7, .42), vec3(1., .97, .9), smoothstep(.15, .5, sun.y)) * (1. - night * .85);
-    col = mix(col, haze * .9, pow(1. - max(dot(-e, nv), 0.), 4.) * .6 * wet);
-    col += warm * (pow(gleam, 140.) * 2.4 + pow(gleam, 14.) * .12) * wet * (1. - dark);
+    vec3 sea = mix(body, above, mirror * .86);
+    sea += warm * (pow(gleam, 180.) * 3. + pow(gleam, 22.) * .2) * (1. - dark);
+    float cap = smoothstep(.66, .74, texture2D(grain, q / 96. + clock * vec2(.006, .003)).r) * smoothstep(.56, .7, swell) * (1. - smoothstep(500., 4200., dist)) * step(vTop, 2.);
+    sea = mix(sea, vec3(.82, .86, .88) * light * (1. - .4 * dark), cap * .7);
+    col = mix(col, sea, wet);
   }
   if (night > 0.) {
     float lum = dot(col, vec3(.33));
